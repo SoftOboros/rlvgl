@@ -171,6 +171,42 @@ One owner per concept; Consumer Projects cite these, never restate them.
    compilation. Keep actual failures visible and every strict guard intact;
    no scheduled publication is admitted. See §15 amendment 0.1.15.
 
+7. Owner-accepted PCDN-45 adds compiler lanes beside item 6, which is
+   unchanged. A *build unit* is one package × target × feature set ×
+   compiler-invoking command. Each unit CI runs belongs to exactly one set:
+
+   - **Intersection set** — MUST pass on both the current-stable cohort and the
+     newest-nightly cohort.
+   - **Nightly-only set** — MUST pass on the newest-nightly cohort. Each member
+     MUST name the nightly feature it uses.
+   - **Quarantine set** — known failing on both lanes. Each member MUST cite an
+     open errata entry, MUST run with its real exit status visible, and is
+     excluded from the release decision only while that entry is open.
+
+   Membership is recorded once, in `scripts/ci_lanes.json`, and checked by
+   `scripts/test_ci_lanes.py`; workflows execute units through
+   `scripts/ci_lanes.py` and MUST NOT restate membership. Moving a unit from the
+   intersection set to the nightly-only set requires a §15 amendment naming the
+   nightly feature (Specification Required). Moving a unit into the
+   intersection set is Expert Review. Adding a quarantine member requires its
+   errata entry first.
+
+   Resolve the current stable channel manifest once per workflow into an
+   immutable dated cohort with the same provenance, fail-closed inputs and
+   actual-identity verification as the nightly cohort in item 6.
+
+   On pull requests the stable lane over the intersection set is required. The
+   nightly lane runs on every pull request with its result visible; it is
+   required for nightly-only units and advisory for intersection units. Required checks are a repository setting outside the
+   source tree and are set by the owner. Every release MUST pass the
+   intersection set on both cohorts and the nightly-only set on the
+   newest-nightly cohort, on the exact release ref, in addition to item 6. The
+   daily main build runs both lanes.
+
+   No `rust-version` floor is declared by this item. Builder environments
+   install the dated cohorts resolved by the workflow rather than relying on a
+   toolchain baked into the image. See §15 amendments 0.1.26 and 0.1.27.
+
 ## §6 Frozen decision — Staged Registry mechanism (Specification Required)
 
 *(Amended 2026-06-10 during CRATES-CI-01 validation, per the original
@@ -352,6 +388,11 @@ upstream — the standard pre-publish mechanism.)*
   checkout).
 - **INV-C7** — Layer W's stdout handshake string `PLAYIT_READY tcp://…` is
   byte-compatible with `playit/node/src/index.js` expectations.
+- **INV-C8** — No intersection-set unit depends on a nightly-only feature; every
+  nightly-only unit names the feature that requires nightly (§5 item 7).
+- **INV-C9** — No qualifying CI step masks its exit status (`|| true`,
+  `continue-on-error`, or equivalent). A known failure is a quarantine member
+  with an errata citation, not a silent pass (§5 item 7).
 
 ## §10 Reconciliation vs adjacent repo primitives
 
@@ -2130,3 +2171,47 @@ it should not also be the only gate on unrelated pull requests. Declaring the
 intersection makes the nightly dependency an explicit, reviewable list rather
 than an implicit property of every build, and the quarantine rule removes the
 one masked job without hiding its failure.
+
+### 0.1.27 — 2026-11-14 — ratified
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of PCDN-45
+**Change kind:** semantic
+**Touches:** §5 item 7 (new); §9 INV-C8, INV-C9 (new); ERRATA-003
+**Summary:** The owner accepted PCDN-45 as recommended. §5 item 7 and the two
+invariants take effect; item 6 is unchanged.
+
+#### Decisions accepted
+
+- **(a)** The nightly lane is advisory on pull requests for intersection units
+  and required for nightly-only units. The stable lane over the intersection
+  set is required on pull requests. Both lanes are required at release.
+- **(b)** No `rust-version` floor is declared now. A later amendment proposes a
+  floor from measurement.
+- **(c)** Membership lives in `scripts/ci_lanes.json`, executed by
+  `scripts/ci_lanes.py` and checked by `scripts/test_ci_lanes.py`.
+- **(d)** Builder environments install the workflow-resolved dated cohorts;
+  `scripts/setup-ci-env.sh` gains a stable channel with the same provenance and
+  fail-closed checks as the nightly cohort.
+
+#### Staged implementation
+
+Implementation lands in two stages, each in its own commit after this entry:
+
+1. `ci.yml` units are classified and executed through the lane runner; the
+   stable cohort and stable lane are added; the fatfs job becomes a quarantine
+   member (ERRATA-003).
+2. `creator-e2e.yml` and the Gate P / Gate R workflows are classified and given
+   their stable execution.
+
+Until stage 2 lands, those workflows remain newest-nightly-only under item 6
+and are recorded in `scripts/ci_lanes.json` as staged entries. No release may be
+qualified under item 7 while a staged entry remains. Required-check
+configuration is set by the owner in repository settings and is not changed by
+any commit.
+
+#### Rationale
+
+Recording acceptance before implementation keeps the authority ahead of the
+change, as SBC requires. Staging bounds each implementation commit to one
+reviewable set of workflows while preventing a partial lane from being cited as
+release qualification.
