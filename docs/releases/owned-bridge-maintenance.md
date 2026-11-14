@@ -3,8 +3,9 @@ owned-bridge-maintenance.md — Current Unreleased candidate, native API and rel
 -->
 # Unreleased owned-bridge maintenance
 
-Status as of **2026-10-17**. This is the current source/API guide for the accepted
-maintenance candidate. Released v0.2.7 / A2 remains unchanged. Package allocations
+Status as of **2026-11-14**. This is the current source/API guide for the accepted
+maintenance candidate, which now ships in the Unreleased 0.3.0 line (DISCO
+ERRATA-004, owner decision EOQ-003 of 2026-11-14). Released v0.2.7 / A2 remains unchanged. Package allocations
 below do not assert registry availability or select a future release tag.
 The [October 13 family snapshot](v0.2.7-successor-family-state-20261013.md)
 retains the allocations, decisions and evidence recorded on that date. This
@@ -16,8 +17,12 @@ original scope; this guide does not ratify a phase or close a gate.
 
 | Component | Candidate version or source | Meaning |
 | --- | --- | --- |
-| `rlvgl` | 0.2.8 | Selective umbrella-package allocation |
-| `rlvgl-platform` | 0.2.7 | Selective allocation including the accepted one-line compile-diagnostic correction; typed front-buffer write prohibition remains |
+| `rlvgl` | 0.3.0 | Umbrella package; re-exports platform, widgets and ui, so it follows their breaking change |
+| `rlvgl-platform` | 0.3.0 | Breaking safety change (DISCO ERRATA-004); includes the earlier one-line compile-diagnostic correction; typed front-buffer write prohibition remains |
+| `rlvgl-widgets` | 0.3.0 | Public API uses platform types (`Effect`, `Surface`, `Blitter`) |
+| `rlvgl-ui` | 0.3.0 | Re-exports widgets types |
+| `rlvgl-app-disco-demo` | 0.3.0 | Public API uses `rlvgl_platform::Screen` |
+| `rlvgl-app-demo` | 0.2.6 | Dependency requirements only; no affected type in its public API |
 | `ratatui-rlvgl` | 0.1.2 | Owned carrier at `crates/ratatui-rlvgl` |
 | `rlvgl-api` | 0.2.2 | Accepted PCDN-18 iterator compatibility allocation |
 | `rlvgl-core` | 0.2.8 | Accepted PCDN-19 const-safe slice correction; published core 0.2.7/A2 remains unchanged |
@@ -142,8 +147,9 @@ permission to admit future descriptors automatically. The current authority is
 [CRATES-CI](../crates-ci/CRATES-CI-00-CONCEPTS.md).
 
 The accepted maintenance allocations include `rlvgl-api` 0.2.2 →
-`rlvgl-core` 0.2.8 → `ratatui-rlvgl` 0.1.2 → `rlvgl-platform` 0.2.7 →
-`rlvgl` 0.2.8 in the existing full order. Determine the actual publish cohort
+`rlvgl-core` 0.2.8 → `ratatui-rlvgl` 0.1.2 → `rlvgl-platform` 0.3.0 →
+`rlvgl-widgets` 0.3.0 → `rlvgl-ui` 0.3.0 → `rlvgl` 0.3.0 in the existing full
+order, with `rlvgl-app-demo` 0.2.6 and `rlvgl-app-disco-demo` 0.3.0. Determine the actual publish cohort
 from the intended release baseline and complete candidate diff, then verify
 registry and package state through the existing gates. Comparing only the
 latest helper/docs commit with its parent does not establish that cohort.

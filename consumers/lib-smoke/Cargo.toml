@@ -23,4 +23,4 @@ description = "CRATES-CI-01 Consumer Project: P-RESOLVE smoke for rlvgl-core/wid
 # fontdue feature resolution in core/Cargo.toml only broke when resolved
 # OUTSIDE the workspace, from the packaged crate.
 rlvgl-core = { version = "0.2", features = ["png", "fontdue"] }
-rlvgl-widgets = { version = "0.2" }
+rlvgl-widgets = { version = "0.3" }

@@ -11,13 +11,18 @@ rlvgl preserves the widget-based UI paradigm of LVGL while eliminating unsafe C-
 
 The C version of LVGL is included as a git submodule for reference and test vector extraction, but not linked or compiled into this library.
 
-## Current release status — 2026-10-17
+## Current release status — 2026-11-14
 
-Released **v0.2.7 / A2** remains the immutable source release. The next owned-bridge
-maintenance candidate is **Unreleased**: package allocations are `rlvgl` 0.2.8,
-`rlvgl-api` 0.2.2, `rlvgl-core` 0.2.8, `rlvgl-platform` 0.2.7 and
-`ratatui-rlvgl` 0.1.2. These retain the accepted selective allocations; published
-core 0.2.7 remains part of the unchanged A2 release.
+Released **v0.2.7 / A2** remains the immutable source release. The next release is
+the **Unreleased 0.3.0 line**: package allocations are `rlvgl` 0.3.0,
+`rlvgl-platform` 0.3.0, `rlvgl-widgets` 0.3.0, `rlvgl-ui` 0.3.0,
+`rlvgl-app-disco-demo` 0.3.0 and `rlvgl-app-demo` 0.2.6, with the earlier
+owned-bridge allocations `rlvgl-api` 0.2.2, `rlvgl-core` 0.2.8 and `ratatui-rlvgl`
+0.1.2. The major step is a breaking safety change: `rlvgl-platform` APIs that
+hand raw pointers to DMA engines are now `unsafe fn`, and `MicCapture::init`
+takes `&'static mut` buffers (see
+[DISCO ERRATA-004](docs/disco-platform-guide/ERRATA.md)). Published core 0.2.7
+remains part of the unchanged A2 release.
 These are candidate allocations, not a registry installation promise or a new
 release tag. Source release, package publication and family/hardware qualification
 have separate gates.
@@ -352,7 +357,7 @@ cargo add rlvgl
 ```
 Or add the following line to your Cargo.toml:
 ```toml
-rlvgl = "0.2.5"
+rlvgl = "0.3.0"
 ```
 
 ## Community
