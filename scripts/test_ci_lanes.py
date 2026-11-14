@@ -1,0 +1,191 @@
+"""test_ci_lanes.py - Controls for CI compiler-lane membership (CRATES-CI-00 section 5 item 7).
+
+Checks the real `scripts/ci_lanes.json` and workflows, and proves each guard can
+fail with a mutated copy (negative controls). Runs no compiler. Needs PyYAML.
+"""
+import copy
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+from unittest import mock
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("ci_lanes", ROOT / "scripts" / "ci_lanes.py")
+lanes = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(lanes)
+LOAD_YAML = yaml.safe_load
+
+
+def unit(doc, uid):
+    return next(u for u in doc["units"] if u["id"] == uid)
+
+
+class MembershipRecordTests(unittest.TestCase):
+    def setUp(self):
+        self.doc = lanes.load()
+
+    def assertRefused(self, doc, fragment, root=ROOT):
+        errors = lanes.validate_doc(doc, root)
+        self.assertTrue(any(fragment in e for e in errors),
+                        "expected %r in %r" % (fragment, errors))
+
+    def test_real_record_is_valid(self):
+        self.assertEqual(lanes.validate_doc(self.doc), [])
+
+    def test_every_unit_in_exactly_one_set(self):
+        ids = [u["id"] for u in self.doc["units"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        for u in self.doc["units"]:
+            self.assertIn(u["set"], lanes.SETS)
+        doc = copy.deepcopy(self.doc)
+        doc["units"].append(copy.deepcopy(doc["units"][0]))
+        self.assertRefused(doc, "duplicate id")
+        doc = copy.deepcopy(self.doc)
+        doc["units"][0]["set"] = "beta"
+        self.assertRefused(doc, "set must be one of")
+
+    def test_nightly_only_must_name_its_feature(self):
+        doc = copy.deepcopy(self.doc)
+        del unit(doc, "host-docs")["nightly_feature"]
+        self.assertRefused(doc, "must name its nightly feature")
+        doc = copy.deepcopy(self.doc)
+        unit(doc, "host-clippy")["nightly_feature"] = "none"
+        self.assertRefused(doc, "only nightly-only units name")
+
+    def test_intersection_units_use_no_nightly_feature(self):
+        for text in ("cargo +nightly build", "cargo build -Zbuild-std=core",
+                     "RUSTDOCFLAGS=--cfg nightly cargo doc", "RUSTC_BOOTSTRAP=1 cargo build"):
+            with self.subTest(text=text):
+                doc = copy.deepcopy(self.doc)
+                unit(doc, "host-build")["run"] = [text]
+                self.assertRefused(doc, "INV-C8")
+        doc = copy.deepcopy(self.doc)
+        unit(doc, "host-build")["env"] = {"RUSTDOCFLAGS": "--cfg nightly"}
+        self.assertRefused(doc, "INV-C8")
+
+    def test_quarantine_cites_an_open_errata_entry(self):
+        doc = copy.deepcopy(self.doc)
+        unit(doc, "disco-firmware-fatfs")["errata"] = "docs/crates-ci/ERRATA.md#ERRATA-999"
+        self.assertRefused(doc, "must cite an existing errata")
+        doc = copy.deepcopy(self.doc)
+        del unit(doc, "disco-firmware-fatfs")["errata"]
+        self.assertRefused(doc, "must cite an existing errata")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / "docs/crates-ci/ERRATA.md"
+            target.parent.mkdir(parents=True)
+            text = (ROOT / "docs/crates-ci/ERRATA.md").read_text(encoding="utf-8")
+            head, tail = text.split("## ERRATA-003 ", 1)
+            resolved = tail.replace("**Status:** \U0001F7E1", "**Status:** \U0001F7E2", 1)
+            target.write_text(head + "## ERRATA-003 " + resolved, encoding="utf-8")
+            shutil.copytree(ROOT / "platform/tests", root / "platform/tests")
+            self.assertRefused(self.doc, "cited errata is resolved", root)
+
+    def test_skipped_test_is_unique_and_covered(self):
+        doc = copy.deepcopy(self.doc)
+        unit(doc, "host-test")["excludes"][0]["covered_by"] = "no-such-unit"
+        self.assertRefused(doc, "covered_by must name")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            shutil.copytree(ROOT / "platform/tests", root / "platform/tests")
+            shutil.copytree(ROOT / "docs/crates-ci", root / "docs/crates-ci")
+            shutil.copytree(ROOT / ".github/workflows", root / ".github/workflows")
+            self.assertEqual(lanes.validate_doc(self.doc, root), [])
+            (root / "core/tests").mkdir(parents=True)
+            (root / "core/tests/other.rs").write_text("#[test]\nfn ui() {}\n")
+            self.assertRefused(self.doc, "test name is not unique", root)
+
+    def test_lane_selection(self):
+        stable = {u["id"] for u in lanes.select(self.doc, "stable")}
+        nightly = {u["id"] for u in lanes.select(self.doc, "nightly")}
+        by_set = {s: {u["id"] for u in self.doc["units"] if u["set"] == s} for s in lanes.SETS}
+        self.assertEqual(stable, by_set["intersection"])
+        self.assertEqual(nightly, {u["id"] for u in self.doc["units"]})
+        self.assertFalse(stable & (by_set["nightly-only"] | by_set["quarantine"]))
+        self.assertTrue(by_set["intersection"] and by_set["nightly-only"] and by_set["quarantine"])
+
+    def test_runner_refuses_mismatched_cohort(self):
+        with mock.patch.dict(os.environ, {"RLVGL_COHORT_CHANNEL": "nightly"}), \
+             mock.patch.object(lanes, "execute", side_effect=AssertionError("must not run")):
+            self.assertEqual(lanes.main(["run", "--channel", "stable", "--set", "intersection"]), 2)
+
+
+class WorkflowTests(unittest.TestCase):
+    def setUp(self):
+        self.doc = lanes.load()
+        self.temp = tempfile.TemporaryDirectory(prefix="rlvgl-lanes-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        shutil.copytree(ROOT / ".github/workflows", self.root / ".github/workflows")
+        self.ci = self.root / ".github/workflows/ci.yml"
+
+    def errors(self, doc=None):
+        return lanes.validate_workflows(doc or self.doc, LOAD_YAML, self.root)
+
+    def mutate(self, old, new):
+        text = self.ci.read_text(encoding="utf-8")
+        self.assertEqual(text.count(old), 1, old)
+        self.ci.write_text(text.replace(old, new), encoding="utf-8")
+
+    def assertRefused(self, fragment, doc=None):
+        errors = self.errors(doc)
+        self.assertTrue(any(fragment in e for e in errors), "expected %r in %r" % (fragment, errors))
+
+    def test_real_workflows_hold(self):
+        self.assertEqual(lanes.validate_workflows(self.doc, LOAD_YAML, ROOT), [])
+
+    def test_masked_results_are_refused(self):
+        self.mutate("  stm32h747i-disco-fatfs:\n    needs: nightly-cohort\n",
+                    "  stm32h747i-disco-fatfs:\n    needs: nightly-cohort\n    continue-on-error: true\n")
+        self.assertRefused("INV-C9")
+
+    def test_or_true_is_refused(self):
+        self.mutate("python3 scripts/ci_lanes.py run --channel nightly --job stm32h747i-disco-fatfs",
+                    "python3 scripts/ci_lanes.py run --channel nightly --job stm32h747i-disco-fatfs || true")
+        self.assertRefused("INV-C9")
+
+    def test_membership_is_not_restated(self):
+        self.mutate("      - name: Nightly lane units (scripts/ci_lanes.json)\n"
+                    "        run: python3 scripts/ci_lanes.py run --channel nightly --job chipdb\n",
+                    "      - name: Nightly lane units (scripts/ci_lanes.json)\n"
+                    "        run: python3 scripts/ci_lanes.py run --channel nightly --job chipdb\n"
+                    "      - run: cargo build -p rlvgl-chips-stm\n")
+        self.assertRefused("invokes cargo directly")
+
+    def test_every_unit_job_runs_on_nightly(self):
+        doc = copy.deepcopy(self.doc)
+        unit(doc, "boards-afdb")["job"] = "stable"
+        self.assertRefused("never run on the nightly lane", doc)
+        doc = copy.deepcopy(self.doc)
+        unit(doc, "boards-afdb")["job"] = "no-such-job"
+        self.assertRefused("which ci.yml does not define", doc)
+
+    def test_nightly_call_selects_its_own_job(self):
+        self.mutate("python3 scripts/ci_lanes.py run --channel nightly --job boards",
+                    "python3 scripts/ci_lanes.py run --channel nightly --job chipdb")
+        self.assertRefused("nightly lane call must select --job boards")
+
+    def test_stable_lane_must_exist(self):
+        self.mutate("python3 scripts/ci_lanes.py run --channel stable --set intersection",
+                    "python3 scripts/ci_lanes.py run --channel stable --job build")
+        self.assertRefused("no stable lane runs the intersection set")
+
+    def test_stable_lane_needs_stable_cohort(self):
+        self.mutate("bash scripts/setup-ci-env.sh prepare --channel stable",
+                    "bash scripts/setup-ci-env.sh prepare")
+        self.assertRefused("stable lane call without a stable cohort")
+
+    def test_unlisted_compiler_job_is_refused(self):
+        doc = copy.deepcopy(self.doc)
+        doc["staged"] = [s for s in doc["staged"] if s["job"] != "polish"]
+        self.assertRefused("prepares a compiler but runs no lane units", doc)
+
+
+if __name__ == "__main__":
+    unittest.main()

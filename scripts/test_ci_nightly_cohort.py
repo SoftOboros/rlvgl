@@ -86,6 +86,12 @@ def manifest(module, date="2026-10-13", cargo_archive=None):
     return ("\n".join(lines) + "\n").encode()
 
 
+def stable_manifest(module, date="2026-10-13", cargo_archive=None):
+    body = manifest(module, date, cargo_archive)
+    return (body.replace(b'"1.101.0-nightly (aaaaaaaaa', b'"1.101.0 (aaaaaaaaa')
+                .replace(b'"0.102.0-nightly (bbbbbbbbb', b'"0.102.0 (bbbbbbbbb'))
+
+
 class NightlyCohortTests(unittest.TestCase):
     def setUp(self):
         self.runtime = load_helper()
@@ -336,6 +342,10 @@ class NightlyCohortTests(unittest.TestCase):
              mock.patch.object(self.runtime, "fetch_bytes", return_value=self.archive), \
              contextlib.redirect_stdout(io.StringIO()):
             self.runtime.prepare(self.check, self.helper)
+        exports_text = (self.directory / "environment").read_text()
+        self.assertIn("RLVGL_COHORT_CHANNEL=nightly\n", exports_text)
+        self.assertIn("RLVGL_NIGHTLY_COHORT_SHA256=" + self.cohort["manifest_sha256"], exports_text)
+        self.assertNotIn("channel", self.cohort, "Nightly cohorts keep their original key set")
         installs = [c for c, env in calls if c[1:3] == ["toolchain", "install"]]
         self.assertEqual(len(installs), 1)
         self.assertEqual(installs[0][3], "nightly-2026-10-13")
@@ -359,6 +369,113 @@ class NightlyCohortTests(unittest.TestCase):
             self.runtime.prepare(self.check, self.helper)
 
 
+class StableCohortTests(unittest.TestCase):
+    """CRATES-CI-00 section 5 item 7: the same refusals bind a stable cohort."""
+    setUp = NightlyCohortTests.setUp
+    versions = NightlyCohortTests.versions
+
+    def stable(self):
+        body = stable_manifest(self.runtime, cargo_archive=self.archive)
+        args = argparse.Namespace(source_sha=self.commit, workflow_sha=self.commit, channel="stable",
+                                  output_dir=str(self.directory / "stable-cohort"))
+        with mock.patch.object(self.runtime, "latest_manifest", return_value=body) as latest:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.runtime.produce(args, str(self.helper))
+        latest.assert_called_once_with("stable")
+        out = Path(args.output_dir)
+        check = argparse.Namespace(source_sha=self.commit, workflow_sha=self.commit, channel="stable",
+                                   cohort=str(out / "cohort.json"),
+                                   manifest=str(out / "channel-rust-stable.toml"),
+                                   expected_manifest_sha=self.runtime.digest(body),
+                                   output_dir=str(self.directory / "stable-freshness"))
+        return body, check, json.loads(Path(check.cohort).read_text())
+
+    def stable_versions(self):
+        rust, cargo = self.versions()
+        return rust.replace("1.101.0-nightly", "1.101.0"), cargo.replace("1.101.0-nightly", "1.101.0")
+
+    def test_stable_resolve_records_channel_and_official_url(self):
+        body, check, cohort = self.stable()
+        self.assertEqual(cohort["channel"], "stable")
+        self.assertEqual(cohort["rustc"]["version"], "1.101.0")
+        self.assertEqual(Path(check.manifest).read_bytes(), body)
+        self.assertFalse((Path(check.cohort).parent / "channel-rust-nightly.toml").exists())
+        self.assertEqual(self.runtime.verify(check, self.helper)[1], cohort)
+        self.assertEqual(self.runtime.latest_url("stable"),
+                         "https://static.rust-lang.org/dist/channel-rust-stable.toml")
+        self.assertEqual(self.runtime.latest_url("nightly"), self.runtime.LATEST)
+        with self.assertRaises(self.runtime.CohortError):
+            self.runtime.latest_url("beta")
+
+    def test_channels_cannot_be_exchanged(self):
+        body, check, cohort = self.stable()
+        with self.assertRaisesRegex(self.runtime.CohortError, "does not belong"):
+            self.runtime.validate_manifest(self.body, "stable")
+        with self.assertRaisesRegex(self.runtime.CohortError, "does not belong"):
+            self.runtime.validate_manifest(body, "nightly")
+        as_nightly = copy.copy(check)
+        as_nightly.channel = "nightly"
+        with self.assertRaises(self.runtime.CohortError):
+            self.runtime.verify(as_nightly, self.helper)
+        relabeled = copy.copy(self.check)
+        relabeled.channel = "stable"
+        with self.assertRaises(self.runtime.CohortError):
+            self.runtime.verify(relabeled, self.helper)
+        Path(check.cohort).write_text(json.dumps(dict(cohort, channel="nightly")))
+        with self.assertRaisesRegex(self.runtime.CohortError, "channel mismatch"):
+            self.runtime.verify(check, self.helper)
+
+    def test_stable_cargo_reports_toolchain_release(self):
+        _, _, cohort = self.stable()
+        rust, cargo = self.stable_versions()
+        self.runtime.verify_actual(cohort, rust, cargo, HOST)
+        for wrong in (cargo.replace("release: 1.101.0", "release: 1.101.0-nightly"),
+                      cargo.replace("release: 1.101.0", "release: 1.100.0")):
+            with self.assertRaises(self.runtime.CohortError):
+                self.runtime.verify_actual(cohort, rust, wrong, HOST)
+
+    def test_stable_prepare_installs_dated_stable_and_exports_channel(self):
+        _, check, cohort = self.stable()
+        rust, cargo = self.stable_versions()
+        manager = self.directory / "rustup-manager"
+        manager.write_bytes(b"fixture manager identity, never executed")
+        original_run = self.runtime.run
+        installs = []
+
+        def commands(command, env=None):
+            if command[0] == "git":
+                return original_run(command, env)
+            binaries = Path(env["RUSTUP_HOME"]) / "toolchains" / ("stable-2026-10-13-" + HOST) / "bin"
+            if command[1:3] == ["toolchain", "install"]:
+                installs.append(command[3])
+                binaries.mkdir(parents=True)
+                for name in ("rustc", "cargo", "rustdoc"):
+                    (binaries / name).write_bytes(b"trusted Cargo executable")
+                return "recorder\n"
+            if command[1] == "which":
+                return str(binaries / command[-1]) + "\n"
+            if command[-2:] == ["--version", "--verbose"]:
+                return cargo if command[0].endswith("/cargo") else rust
+            if command[1:3] == ["component", "list"]:
+                return "\n".join(["rustfmt-" + HOST, "clippy-" + HOST, "rust-src", "llvm-tools-" + HOST])
+            if command[1:3] == ["target", "list"]:
+                return "\n".join([HOST, *self.runtime.CROSS_TARGETS])
+            self.fail("Unexpected qualification command: %r" % command)
+
+        with mock.patch.object(self.runtime, "run", side_effect=commands), \
+             mock.patch.object(self.runtime.shutil, "which", return_value=str(manager)), \
+             mock.patch.object(self.runtime, "native_host", return_value=HOST), \
+             mock.patch.object(self.runtime, "fetch_bytes", return_value=self.archive), \
+             contextlib.redirect_stdout(io.StringIO()):
+            self.runtime.prepare(check, self.helper)
+        self.assertEqual(installs, ["stable-2026-10-13"])
+        exports = dict(line.split("=", 1) for line in (self.directory / "environment").read_text().splitlines())
+        self.assertEqual(exports["RUSTUP_TOOLCHAIN"], "stable-2026-10-13")
+        self.assertEqual(exports["RLVGL_COHORT_CHANNEL"], "stable")
+        self.assertEqual(exports["RLVGL_STABLE_COHORT_SHA256"], cohort["manifest_sha256"])
+        self.assertNotIn("RLVGL_NIGHTLY_COHORT_SHA256", exports)
+
+
 class NightlyWorkflowTests(unittest.TestCase):
     def test_duplicate_checkout_keys_are_refused(self):
         with self.assertRaisesRegex(yaml.constructor.ConstructorError, "duplicate key: with"):
@@ -378,9 +495,20 @@ class NightlyWorkflowTests(unittest.TestCase):
                         text = step.get("run", "")
                         for match in invoke.finditer(text):
                             calls.append((match[1], job_id, index, text))
+                def channel(text):
+                    return "stable" if re.search(r"--channel\s+stable\b", text) else "nightly"
                 resolvers = [c for c in calls if c[0] == "resolve"]
                 prepares = [c for c in calls if c[0] == "prepare"]
-                self.assertEqual(len(resolvers), 1, "Resolve latest once per workflow")
+                by_channel = {}
+                for call in resolvers:
+                    by_channel.setdefault(channel(call[3]), []).append(call)
+                self.assertEqual(len(by_channel.get("nightly", [])), 1,
+                                 "Resolve newest nightly once per workflow")
+                self.assertLessEqual(len(by_channel.get("stable", [])), 1,
+                                     "Resolve current stable at most once per workflow")
+                self.assertTrue(name == "ci" or "stable" not in by_channel,
+                                "Stage 1 of section 15 0.1.27 adds stable to ci.yml only")
+                resolvers = by_channel["nightly"]
                 if reusable:
                     gate = document["jobs"]["gate-p"]
                     self.assertEqual(gate["uses"], "./.github/workflows/gate-p-shards.yml")
@@ -395,8 +523,9 @@ class NightlyWorkflowTests(unittest.TestCase):
                                 calls.append((match[1], "shard", index, text))
                     prepares = [c for c in calls if c[0] == "prepare"]
                 self.assertTrue(prepares, "Actual qualification consumers must prepare explicit cohort")
-                producer = resolvers[0]
+                producers = {key: value[0] for key, value in by_channel.items()}
                 for mode, job_id, index, text in calls:
+                    producer = producers[channel(text)]
                     for option in ("--source-sha", "--workflow-sha"):
                         self.assertIn(option, text)
                     if mode != "resolve":
@@ -453,8 +582,8 @@ class NightlyWorkflowTests(unittest.TestCase):
         # is explicit, even for one ID. Prepare consumes the two flat files.
         for name in ("ci", "publish", "publish-continue"):
             document = load_workflow((ROOT / ".github/workflows" / (name + ".yml")).read_text())
-            producer = {"ci": "nightly-cohort", "publish": "resolve-release",
-                        "publish-continue": "resolve-release"}[name]
+            nightly_producer = {"ci": "nightly-cohort", "publish": "resolve-release",
+                                "publish-continue": "resolve-release"}[name]
             downloads = [step for job in document["jobs"].values()
                          for step in job.get("steps", [])
                          if step.get("uses", "").startswith("actions/download-artifact@")]
@@ -462,6 +591,8 @@ class NightlyWorkflowTests(unittest.TestCase):
             for step in downloads:
                 with self.subTest(workflow=name, step=step.get("name")):
                     inputs = step["with"]
+                    producer = ("stable-cohort" if "rlvgl-stable-cohort" in inputs.get("path", "")
+                                else nightly_producer)
                     self.assertIs(inputs.get("merge-multiple"), True)
                     self.assertEqual(inputs["artifact-ids"],
                                      "${{ needs." + producer + ".outputs.artifact_id }}")
@@ -509,11 +640,20 @@ class NightlyWorkflowTests(unittest.TestCase):
         self.assertIn("main", triggers["pull_request"]["branches"])
         build = document["jobs"]["build"]
         self.assertNotIn("if", build, "Daily main must actually reach required build")
-        commands = "\n".join(step.get("run", "") for step in build["steps"])
+        steps = "\n".join(step.get("run", "") for step in build["steps"])
+        self.assertIn("spec-index-check", steps)
+        self.assertIn("ci_lanes.py run --channel nightly --job build", steps)
+        lanes = json.loads((ROOT / "scripts/ci_lanes.json").read_text())
+        commands = "\n".join(c for unit in lanes["units"] if unit["job"] == "build" for c in unit["run"])
         for command in ("cargo build --workspace", "cargo fmt --all -- --check",
                         "cargo clippy --workspace", "cargo test --workspace",
-                        "cargo doc --all-features", "spec-index-check"):
+                        "cargo doc --all-features", "--test discipline_compile",
+                        "--test discipline"):
             self.assertIn(command, commands)
+        stable = document["jobs"]["stable"]
+        self.assertNotIn("if", stable, "Daily main must also reach the stable lane")
+        stable_steps = "\n".join(step.get("run", "") for step in stable["steps"])
+        self.assertIn("ci_lanes.py run --channel stable --set intersection", stable_steps)
         registry = load_workflow((ROOT / ".github/workflows/gate-r.yml").read_text())
         triggers = registry.get("on", registry.get(True))
         self.assertEqual(triggers["schedule"], [{"cron": "30 16 * * *"}])

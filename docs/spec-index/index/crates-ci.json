@@ -396,14 +396,14 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 198,
+      "line": 200,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "INV-C9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 212,
+      "line": 214,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-003-ERRATA-003"
     },
