@@ -18,6 +18,7 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | EOQ id | Errata | Ask |
 | --- | --- | --- |
+| `EOQ-005-ERRATA-006` | `ERRATA-006` | Open: PCDN-48 (CRATES-CI-00 §15 0.1.36) asks how the declared floor reaches packages already published at their current versions. |
 | `EOQ-004-ERRATA-005` | `ERRATA-005` | Resolved by owner 2026-11-14: PCDN-47 accepted as recommended (CRATES-CI-00 §15 0.1.35). In-repo fix and floor lane pending; published 0.2.4 keeps 1.85 until a new `rlvgl-playit` version is allocated and published. |
 | `EOQ-003-ERRATA-003` | `ERRATA-003` | Resolved by owner 2026-11-14: PCDN-45 accepted (CRATES-CI-00 §15 0.1.27); the fatfs build becomes a quarantine member under INV-C9. Workflow change and the `core_io` repair pending. |
 | `EOQ-002-ERRATA-002` | `ERRATA-002` | Resolved by owner 2026-10-06: frozen tagged source, same-ref Gate P and manual-only continuation. Provider/full Gate P verification pending. |
@@ -27,11 +28,61 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | Id | Title | Status | Phase | First seen |
 | --- | --- | --- | --- | --- |
+| `ERRATA-006` | Declaring the floor on already-published versions fails the Gate P drift check | ⚪ | CRATES-CI-00 §5 item 7, §15 0.1.35 | 2026-11-14 |
 | `ERRATA-005` | `rlvgl-playit` declares Rust 1.85 but needs 1.88 | 🟡 | CRATES-CI-00 §5 item 7 (PCDN-45 (b)) | 2026-11-14 |
 | `ERRATA-004` | `polish` CI job can never run | 🟡 | CRATES-CI-00 §5 (`ci.yml`) | 2026-11-14 |
 | `ERRATA-003` | fatfs firmware CI job cannot fail; the build fails on every current compiler | 🟡 | CRATES-CI-00 §5 (`ci.yml`) | 2026-11-14 |
 | `ERRATA-002` | Continuation can publish workflow-HEAD sources without same-ref Gate P | 🟡 | CRATES-CI-00 §5 | 2026-10-05 |
 | `ERRATA-001` | Core/bridge deferral breaks unpublished core resolution | 🟡 | CRATES-CI-01b | 2026-10-05 |
+
+## ERRATA-006 — Declaring the floor on already-published versions fails the Gate P drift check
+
+**Status:** ⚪ deviation pending ratification — implementation held on local
+branch `pcdn-47-floor` (`ef04958`); PCDN-48 proposed in CRATES-CI-00 §15 0.1.36
+**First seen:** 2026-11-14
+**Owning phase:** CRATES-CI-00 §5 item 7 and §15 0.1.35; `scripts/crates_ci_stage.sh`
+`check_published_drift`
+**EOQ:** `EOQ-005-ERRATA-006`
+
+### Symptom
+
+With 0.1.35 implemented (`ef04958`), online Gate P staging in a container-local
+snapshot (never pushed) refuses 22 packages: "already on crates.io with
+DIFFERENT content (changed: Cargo.toml.orig)". They are every publishable
+package still at a published version except the two asset-bearing crates,
+which are exempt: `disco-assets` 0.2.2, `rlvgl-api` 0.2.2,
+`rlvgl-audio-meters-core` 0.2.0, the seven non-STM `rlvgl-chips-*` crates,
+`rlvgl-core` 0.2.8, `rlvgl-decomp` 0.2.3, the four `rlvgl-device-*` crates and
+`rlvgl-kria-i2c` 0.2.5, `rlvgl-fs-sim` 0.2.4, `rlvgl-i18n` 0.2.2,
+`rlvgl-micropython` 0.2.3 and `rlvgl-playit` 0.2.4. Before the edit, the
+published `Cargo.toml.orig` of `rlvgl-core` 0.2.8 and `rlvgl-chips-ti` 0.2.1 is
+byte-identical to the committed manifest; the only difference is the added
+`rust-version` line.
+
+### Root cause
+
+`check_published_drift` ignores the normalized `Cargo.toml` but compares
+`Cargo.toml.orig`, the original manifest Cargo packs into every crate. This is
+correct: an edited manifest at a published version would never reach users.
+§15 0.1.35's Consequences paragraph states the opposite ("the drift check
+ignores `Cargo.toml`, so it does not require a bump for this field"); the
+maintainer wrote it without checking `Cargo.toml.orig`. PCDN-47 (a) therefore
+requires either new versions for those packages or a different rollout.
+
+### Fix
+
+Owner decision PCDN-48 (CRATES-CI-00 §15 0.1.36). The drift check is not
+changed by any option.
+
+### Verification
+
+On resolution, online Gate P staging passes with the declared floor in place,
+and the floor lane is green on the release ref.
+
+### Tracking
+
+CRATES-CI-00 §15 0.1.35 (ratified; its Consequences paragraph is wrong) and
+0.1.36 (PCDN-48). ERRATA-005 depends on this entry for its crates.io fix.
 
 ## ERRATA-005 — `rlvgl-playit` declares Rust 1.85 but needs 1.88
 
