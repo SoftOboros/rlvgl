@@ -38,7 +38,7 @@ records no inferred historical issues beyond the entries below.
 
 | EOQ id | Errata | Ask |
 |---|---|---|
-| *(none)* | — | — |
+| `EOQ-002-ERRATA-004` | [ERRATA-004](#errata-004--safe-public-apis-hand-unchecked-raw-pointers-to-dma-engines) | Approve the minimal API change (six `unsafe fn` conversions, a private-field constructor and one `# Safety` extension) and the resulting breaking `rlvgl-platform` 0.3.0 release? |
 
 ---
 
@@ -49,6 +49,7 @@ records no inferred historical issues beyond the entries below.
 | `ERRATA-001` | Unsafe block hygiene rule is normative but not mechanically enforced | 🟡 diagnosed (owner chose Clippy lint, 2026-11-14) | Register-Mashing Discipline rule 7 (`CLAUDE.md`) | 2026-11-14 |
 | `ERRATA-002` | ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent | 🟡 fix landed (`aac8c86`); hosted verification pending | Pre-Publish Validation Phase 1 (`CLAUDE.md`); `.github/workflows/ci.yml` | 2026-11-14 |
 | `ERRATA-003` | Zephyr builds always send the second panel reset pulse | 🟡 diagnosed | DISCO Zephyr port; `platform/src/display_init.rs` | 2026-11-14 |
+| `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🔴 open | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
 
 ---
 
@@ -313,6 +314,118 @@ keep both pulses.
 
 Found while fixing ERRATA-002 (`aac8c86`). Related: the FT5336 note in
 `display_init.rs` and the Zephyr port guide.
+
+## ERRATA-004 — Safe public APIs hand unchecked raw pointers to DMA engines
+
+**Status:** 🔴 open — diagnosed; minimal API change proposed, awaiting owner approval
+**First seen:** 2026-11-14
+**Owning phase:** Register-Mashing Discipline rule 3 (DMA as ownership transfer)
+and rule 7 (`CLAUDE.md`); DCB-00 §8 (engine submission contract) for the typed
+successors
+**EOQ:** `EOQ-002-ERRATA-004` — approve the minimal API change below and the
+resulting breaking release of `rlvgl-platform`?
+
+### Symptom
+
+Pinned to `40cd134`. Found while documenting unsafe blocks for ERRATA-001. Six
+public, safe entry points in `rlvgl-platform` let safe code point a DMA engine
+at arbitrary memory. Safe Rust that passes a dangling, misaligned, too-small or
+otherwise-borrowed pointer gets undefined behavior with no `unsafe` at the call
+site:
+
+| # | API | What the hardware does with the pointer |
+|---|---|---|
+| A | `bdma::BdmaSai4Rx::configure(&mut self, periph_addr: u32, buf0: *mut u16, buf1: *mut u16, buf_bytes: usize)` | BDMA writes `buf0`/`buf1` circularly until `stop()`; reads `periph_addr` |
+| B | `dma_sai::DmaSai1Tx::configure(&mut self, periph_addr: u32, buf0: *const u8, buf1: *const u8, buf_bytes: usize)` | DMA1 reads `buf0`/`buf1` circularly until `stop()` and writes `periph_addr` |
+| C | `dma2d::Dma2dBlitter::fill_raw(&mut self, dst: *mut u8, dst_stride, width, height, color, fmt)` | DMA2D writes the `dst` rectangle |
+| D | `dma2d::Dma2dBlitter::blit_raw(&mut self, src: *const u8, src_stride, dst: *mut u8, dst_stride, width, height, fmt)` | DMA2D reads `src`, writes `dst` |
+| E | `dma2d::Dma2dBlitter::start_blend_a8_color` and `blend_a8_color(&mut self, a8_src: *const u8, width, height, fg_color, dst: *mut u8, dst_stride)` | DMA2D reads `a8_src`, read-modify-writes `dst`; `start_…` returns before the transfer finishes |
+| F | `dma2d_draw::Dma2dOverlayCtx` public fields `fb: *mut u8` and `dma2d: Option<*mut Dma2dBlitter>` | every safe drawing method writes through `fb` and dereferences `dma2d` |
+
+A seventh item is a documentation gap only: `compositor::Compositor::restore`
+is already `unsafe`, but its `# Safety` covers `back_buffer` and not the
+`pristine_addr` given to `Compositor::new`, which `restore` also reads.
+
+Checked and not affected: `Stm32h747iDiscoDisplay::set_back_buffer` only
+stores an address, and every write through it goes via an `unsafe fn` whose
+`# Safety` covers it; the QSPI `addr` parameters are flash offsets, not memory
+pointers; `fill_engine_raw` and `blit_engine_raw` are `pub(crate)`.
+
+### Root cause
+
+These entry points predate the typed DMA ownership API (`InFlight<'dma, T>`,
+`DcaBuf`, `DcaDoubleBuf`) that rule 3 and DCB-00 introduced. DCB grandfathered
+the existing raw call sites (INV-D10) and closed the DMA2D destination retrofit
+with deferral (DCB-03-A), but the raw functions stayed `pub fn` rather than
+`pub unsafe fn`, so their obligations never reached callers.
+
+### Fix (proposed minimal API change)
+
+Close the soundness gap without redesigning anything: move each obligation to
+the caller with `unsafe` and a `# Safety` section, keep every name, parameter
+and behavior, and leave the typed DCB path as the safe alternative.
+
+1. **A and B:** `pub fn configure` becomes `pub unsafe fn configure`. `# Safety`:
+   `buf0` and `buf1` must each be valid for `buf_bytes`, aligned for 16-bit
+   transfers and in memory the engine can reach (SRAM4 for BDMA; AXI/D2 SRAM or
+   SDRAM for DMA1); they must stay valid until `stop()` returns, and the CPU may
+   touch only the bank the engine is not targeting (`current_target()`);
+   `periph_addr` must be the SAI data register (`tx_data_register_addr()` or its
+   SAI4 equivalent).
+2. **C, D and E:** the four functions become `pub unsafe fn`. `# Safety`: `src`
+   and `dst` must be valid for `stride × height` bytes in the stated pixel
+   format and reachable by DMA2D, and must not be accessed by the CPU until the
+   transfer completes: for `fill_raw`, `blit_raw` and `blend_a8_color` that is
+   when the call returns; for `start_blend_a8_color` it is when
+   `poll_complete()` (or `is_complete()`) first reports completion.
+3. **F:** `fb` and `dma2d` become private. Add `pub unsafe fn new(fb: *mut u8,
+   fb_stride: u32, fb_w: u32, fb_h: u32, dma2d: Option<*mut Dma2dBlitter>) ->
+   Self` whose `# Safety` requires `fb` to cover `fb_stride × fb_h` writable
+   bytes and `dma2d` to stay valid for the context's lifetime, plus read-only
+   accessors `fb()` and `has_dma2d()`. `eor_gated`, `eor_wait_cycles` and the
+   geometry fields stay public.
+4. **G:** extend `Compositor::restore`'s `# Safety` to cover `pristine_addr`. No
+   signature change.
+
+Call sites that change (each gains an `unsafe` block with a `// SAFETY:`
+comment stating why its pointers satisfy the new contract):
+
+- `platform/src/audio_player.rs` (A/B: `self.dma.configure`) and
+  `platform/src/mic_capture.rs` (`self.bdma.configure`);
+- `platform/src/dma2d_draw.rs` (`fill_raw`, `blend_a8_color`);
+- `examples/stm32h747i-disco/src/star_crawl.rs` (four calls) and
+  `event_overlay.rs` (one call).
+
+`Dma2dOverlayCtx` is never constructed in the tree; the example only receives
+it by `&mut`, so item F changes no in-tree caller.
+
+**Version impact.** Items 1 to 3 are breaking for `rlvgl-platform` users
+outside this repository. Under Cargo's 0.x rules the next release of
+`rlvgl-platform` must be 0.3.0, and every crate that depends on it in the
+publish order (`rlvgl` and the example and consumer crates) needs its
+dependency requirement updated. Those manifest and version changes need a
+CRATES-CI §15 admission before implementation.
+
+**Not proposed here.** Retiring the raw functions in favor of the typed
+`InFlight`/`DcaBuf` API is the right long-term fix and belongs to a DCB
+amendment (DCB-03-A's reopen trigger).
+
+### Verification
+
+- A compile-fail (trybuild) case per item shows a call without `unsafe` no
+  longer compiles; each must be shown to compile before the change (negative
+  control).
+- The existing DMA2D, audio and microphone paths compile on both lanes with no
+  behavior change: same firmware `.text` apart from the inlined call sites.
+- `clippy::undocumented_unsafe_blocks` passes on the new call-site blocks.
+
+### Tracking
+
+Found during ERRATA-001 (rule 7) work. The unsafe blocks inside items A and B
+already carry SAFETY comments that cite this entry. Related: DCB-00 INV-D9,
+INV-D10, DCB-03-A.
+
+---
 
 ## How to add an entry
 
