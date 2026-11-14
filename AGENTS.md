@@ -384,6 +384,12 @@ points; their commands live in `scripts/ci_lanes.json` under Gate P jobs
 `precommit`, `supplements` and `nightly-only`. Edit commands there, not in the
 scripts or workflows. Gate P runs both lanes for them.
 
+[CRATES-CI §15 amendment 0.1.33](docs/crates-ci/CRATES-CI-00-CONCEPTS.md) admits the
+0.3.0 line (DISCO ERRATA-004, owner EOQ-002/003): `rlvgl`, `rlvgl-platform`,
+`rlvgl-widgets`, `rlvgl-ui` and `rlvgl-app-disco-demo` 0.3.0, `rlvgl-app-demo`
+0.2.6, with exactly ten receipt-hash replacements. Gate R stays red until 0.3.0
+is published. Any further manifest or README change needs its own admission.
+
 Owner-accepted PCDN-49 admits only [CRATES-CI §15 amendment 0.1.42](docs/crates-ci/CRATES-CI-00-CONCEPTS.md).
 Numbered 0.1.42/PCDN-49 by owner choice because the 0.3.0 candidate already uses
 0.1.26-0.1.41 and PCDN-45-48; the v0.2.9 pair is now PCDN-51 / 0.1.44 (cited
