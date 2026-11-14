@@ -4,14 +4,14 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 99,
+      "line": 101,
       "source": "docs/spec-index/SBC-COMPATIBILITY.md",
       "target": "PCDN-CPY-00-001"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 100,
+      "line": 102,
       "source": "docs/spec-index/SBC-COMPATIBILITY.md",
       "target": "PCDN-CPY-00-003"
     }
