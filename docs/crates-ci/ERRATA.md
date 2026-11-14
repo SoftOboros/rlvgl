@@ -18,7 +18,7 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | EOQ id | Errata | Ask |
 | --- | --- | --- |
-| `EOQ-004-ERRATA-005` | `ERRATA-005` | Open: PCDN-47 (CRATES-CI-00 §15 0.1.34) asks for the floor value and whether a floor check gates pull requests. |
+| `EOQ-004-ERRATA-005` | `ERRATA-005` | Resolved by owner 2026-11-14: PCDN-47 accepted as recommended (CRATES-CI-00 §15 0.1.35). In-repo fix and floor lane pending; published 0.2.4 keeps 1.85 until a new `rlvgl-playit` version is allocated and published. |
 | `EOQ-003-ERRATA-003` | `ERRATA-003` | Resolved by owner 2026-11-14: PCDN-45 accepted (CRATES-CI-00 §15 0.1.27); the fatfs build becomes a quarantine member under INV-C9. Workflow change and the `core_io` repair pending. |
 | `EOQ-002-ERRATA-002` | `ERRATA-002` | Resolved by owner 2026-10-06: frozen tagged source, same-ref Gate P and manual-only continuation. Provider/full Gate P verification pending. |
 | `EOQ-001-ERRATA-001` | `ERRATA-001` | Mechanism accepted 2026-10-10 in CRATES-CI-00 §15 0.1.4: bounded real source graph admission, extracted-only verification/consumers. Implementation/full proof pending. |
@@ -35,7 +35,8 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 ## ERRATA-005 — `rlvgl-playit` declares Rust 1.85 but needs 1.88
 
-**Status:** 🟡 diagnosed — fix proposed in PCDN-47 (CRATES-CI-00 §15 0.1.34)
+**Status:** 🟡 diagnosed — PCDN-47 accepted (CRATES-CI-00 §15 0.1.35); in-repo fix and
+floor lane pending; crates.io copy unchanged until a new `rlvgl-playit` release
 **First seen:** 2026-11-14
 **Owning phase:** CRATES-CI-00 §5 item 7; `playit/Cargo.toml`
 **EOQ:** `EOQ-004-ERRATA-005`
@@ -71,7 +72,8 @@ as a negative control.
 
 ### Tracking
 
-CRATES-CI-00 §15 0.1.27 (PCDN-45 (b)) and 0.1.34 (measurement, PCDN-47).
+CRATES-CI-00 §15 0.1.27 (PCDN-45 (b)), 0.1.34 (measurement, PCDN-47) and 0.1.35
+(acceptance). EOQ-004-ERRATA-005 resolved 2026-11-14.
 
 ## ERRATA-001 — Core and bridge deferral breaks unpublished core resolution
 

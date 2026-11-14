@@ -375,7 +375,7 @@ units through `scripts/ci_lanes.py`; never restate membership in a workflow.
 INV-C8: no nightly-only feature in an intersection unit. INV-C9: no `|| true`
 or `continue-on-error` on a qualifying step. Stable is required on pull requests;
 nightly is advisory there for intersection units. Releases need both lanes on
-the exact ref. No `rust-version` floor yet. Implementation is staged; no release
+the exact ref. Implementation is staged; no release
 qualifies under item 7 while `scripts/ci_lanes.json` has a staged entry.
 
 Owner-accepted PCDN-46 admits [CRATES-CI §15 amendment 0.1.31](docs/crates-ci/CRATES-CI-00-CONCEPTS.md):
@@ -389,6 +389,13 @@ scripts or workflows. Gate P runs both lanes for them.
 `rlvgl-widgets`, `rlvgl-ui` and `rlvgl-app-disco-demo` 0.3.0, `rlvgl-app-demo`
 0.2.6, with exactly ten receipt-hash replacements. Gate R stays red until 0.3.0
 is published. Any further manifest or README change needs its own admission.
+
+Owner-accepted PCDN-47 admits [CRATES-CI §15 amendment 0.1.35](docs/crates-ci/CRATES-CI-00-CONCEPTS.md):
+every publishable package declares `rust-version = "1.88"` (one floor). The
+required `ci.yml` `floor` job installs it (`scripts/msrv_floor.py prepare`) and
+runs the `floor` set of `scripts/ci_lanes.json`, building every publishable
+package on it with `--locked`. A change needing a newer compiler or std API
+than the floor must raise the floor through §5 item 7 first.
 
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify

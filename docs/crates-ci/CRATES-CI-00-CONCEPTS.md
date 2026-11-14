@@ -205,9 +205,18 @@ One owner per concept; Consumer Projects cite these, never restate them.
    newest-nightly cohort, on the exact release ref, in addition to item 6. The
    daily main build runs both lanes.
 
-   No `rust-version` floor is declared by this item. Builder environments
-   install the dated cohorts resolved by the workflow rather than relying on a
-   toolchain baked into the image. See §15 amendments 0.1.26 and 0.1.27.
+   Builder environments install the dated cohorts resolved by the workflow
+   rather than relying on a toolchain baked into the image. See §15 amendments
+   0.1.26 and 0.1.27.
+
+   Every publishable package MUST declare the same `rust-version`, the
+   **declared floor**. A third lane, the **floor lane**, installs exactly that
+   release and MUST build every publishable package on it with the committed
+   lockfile; its units form the floor set in `scripts/ci_lanes.json` and run on
+   no other lane. The floor lane is required on pull requests and at release.
+   A change that needs a newer compiler or standard-library API than the
+   declared floor MUST raise the floor through this section first. See §15
+   amendments 0.1.34 and 0.1.35.
 
 ## §6 Frozen decision — Staged Registry mechanism (Specification Required)
 
@@ -2605,3 +2614,97 @@ PCDN-45 (b) deferred a floor until it was measured. The measurement shows a
 single effective floor for the main crate line and one published declaration
 that is already wrong, so declaring the floor and checking it is cheaper than
 leaving users to find it from compile errors.
+
+### 0.1.35 — 2026-11-14 — ratified
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of PCDN-47
+**Change kind:** semantic
+**Touches:** §5 item 7 (declared floor and floor lane); publishable package
+manifests; `scripts/crates_ci_workspace_contexts.json` manifest and descriptor
+receipts; `scripts/ci_lanes.json`; CRATES-CI ERRATA-005
+**Summary:** The owner accepted PCDN-47 as recommended: one declared floor,
+Rust 1.88, for every publishable package; a required floor lane; and no
+fix that needs a newer compiler than the floor without raising it here first.
+§5 item 7 now states these rules.
+
+#### Decisions accepted
+
+- **(a)** Every publishable package declares `rust-version = "1.88"`. The
+  workspace has no `[workspace.package]` table, so each manifest carries the
+  field. `ratatui-rlvgl` already declares `1.88.0`, which is the same floor,
+  and is not edited. `rlvgl-playit` changes from 1.85 to 1.88.
+- **(b)** A floor lane: a fourth set, `floor`, in `scripts/ci_lanes.json`, run
+  by `scripts/ci_lanes.py run --channel floor` after
+  `scripts/msrv_floor.py prepare` installs the declared release. The new
+  `scripts/msrv_floor.py check` unit refuses packages that declare no floor
+  or different floors, refuses to run on any other compiler, and runs
+  `cargo check --locked -p <package>` for every publishable package. A second
+  unit checks `rlvgl-platform` with its board feature set. The `ci.yml` job
+  `floor` is required on pull requests (owner sets required checks).
+- **(c)** A fix that relies on a newer compiler or standard-library API than
+  the declared floor needs a floor change here first.
+
+#### Admitted changes
+
+- `rust-version = "1.88"` in the 30 publishable manifests other than
+  `ratatui-rlvgl`, inserted after `edition` (replacing 1.85 in `playit/`).
+- `scripts/ci_lanes.py`: the `floor` set and channel; floor units run only on
+  the floor lane and must not use nightly features (INV-C8 applies); a floor
+  lane call must select its own job and follow `msrv_floor.py prepare` without
+  a dated-cohort prepare. `scripts/ci_lanes.json`: the two floor units.
+- `scripts/msrv_floor.py` and `scripts/test_msrv_floor.py`; floor controls in
+  `scripts/test_ci_lanes.py`; the `ci.yml` `floor` job and the new test in
+  `publish-contracts`.
+- Exactly these receipt replacements; every other receipt byte, the Ratatui
+  workspace, all targets and every other member stay exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/descriptor_sha256` | `862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c` | `47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991` |
+| `/workspaces/0/members/0/manifest_sha256 (rlvgl)` | `862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c` | `47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991` |
+| `/workspaces/0/members/1/manifest_sha256 (rlvgl-api)` | `82d1bc354b7d9b54bb617bca50519857068dcdaa5155428d48b54a17c4187f0e` | `e8ea7d7f938d412dfd2d742f239dad7c3c6bd2b1c5b89ad9a640024f637ae363` |
+| `/workspaces/0/members/2/manifest_sha256 (rlvgl-audio-meters-core)` | `75d73b0d77c27348d09cb6922ddefef036ae10cb6438932145ddc7313e440183` | `191f2e708a34b53ed3a0fe52fc89e7c92a7cd6102fd864d65a0c33e19eaa787b` |
+| `/workspaces/0/members/3/manifest_sha256 (rlvgl-chips-esp)` | `0780680ef692a10b2a61411194ac188de4938f1a7d00ef80063bf21553b1596d` | `02871c3d529fb755812e8d6a602ce5fa71d1f2dfad871d270b7cb73efe4073e1` |
+| `/workspaces/0/members/4/manifest_sha256 (rlvgl-chips-microchip)` | `bb81dbe31cc991035356b725034c89a5ebba5ae634d254841d20c00c91c5b3dd` | `64c078cfafd931f75ee951c9f8c3d1b445878f65b9fc4e87f14ce33c5c47e456` |
+| `/workspaces/0/members/5/manifest_sha256 (rlvgl-chips-nrf)` | `645a111588a6ae058004118ddb60538154bb52dc6a411897fcb3d2100862b599` | `26bd22564921ff2fbe825dd1043114a84f1ed430916f1c0226145461e56218e5` |
+| `/workspaces/0/members/6/manifest_sha256 (rlvgl-chips-nxp)` | `ae53feab7ae71a3b85ef3f5aeffeb066d0bfa47affadeb6dc7ef32e08231b75a` | `5c5a1bd0f0c5b574f48c17dc9ab84786db59e9ef5f2923fd15175c89f60a2f58` |
+| `/workspaces/0/members/7/manifest_sha256 (rlvgl-chips-renesas)` | `9ec781640c61a286daaef850132617f8954023bcb39cd8fe252577bd03f6ac65` | `28eb1ecbd9a50ff79ec6af2a9bc32fe018b58fa91a6f6d497483010737632ca6` |
+| `/workspaces/0/members/8/manifest_sha256 (rlvgl-chips-rp2040)` | `ddeb21e284177397c61fba59b31cbb0320e08255f287868f9e5f4c717b9b7eed` | `d59472caa281d6b6e6165c16a60c6c9afe5d5c6547043f8cc9d3b06739b715a4` |
+| `/workspaces/0/members/9/manifest_sha256 (rlvgl-chips-silabs)` | `e30e3a44a4d6a47d55b941192b57c954c94d94c6a2e57a37e5caa2c52c66fd63` | `e88a346490986545db54dccce218192c6c56cbb7d7963651772d12400f7f404f` |
+| `/workspaces/0/members/10/manifest_sha256 (rlvgl-chips-stm)` | `41ce21de0af2c6e3d1c1db88a2953bdac0f05ced14f73d3f61cc797d3453b9fe` | `80d3e5656735c2be6662b51fcb8424b95dfba6260944012f6ae579f4f0fd2d42` |
+| `/workspaces/0/members/11/manifest_sha256 (rlvgl-chips-ti)` | `ab61361c72cefaf27b9c8b90da985f792afea12337f9e556ffb933550b01b368` | `53f6682d7142c3fb7ebf4c4378e6f54f5eb1ef3e511f36a710d0f975d2cabba3` |
+| `/workspaces/0/members/12/manifest_sha256 (rlvgl-bsps-stm)` | `0c81e45e101d1880a875153cab83a042d66cd7f645ca7c49d8144dc3cb8bf0ce` | `8188bf53cda085a06a4e2d475cade805f191967405d68e0ca3e22c1eb2b71dfb` |
+| `/workspaces/0/members/13/manifest_sha256 (rlvgl-core)` | `158570fcf65dc9e9058835c6a7eaa8fd867a07833bfcaad89117a71ce1d514b4` | `6dd5e88ce959c0f5d8a42d0197289f00d0085c95973c1acc5a408bb099f9f4cd` |
+| `/workspaces/0/members/15/manifest_sha256 (rlvgl-device-pcm3168a)` | `983ecbd0ed6ba687ae872780fee822af70a5bdda57808b371fd0c4ca5e2165a7` | `177115007810ba10159eee71026bb5b78985ded384ad598caee122884e2d766a` |
+| `/workspaces/0/members/16/manifest_sha256 (rlvgl-device-ptn3460)` | `3a40fdf525c4c027ab973786afb14990b87a7675e257be20ee545bee68eba35e` | `8580ab3ee202161b2370079605d4c5a1712f047001ac25d5051af2f673d75148` |
+| `/workspaces/0/members/17/manifest_sha256 (rlvgl-device-stts22h)` | `6cb6123fa113b870f3f733356187cbf07ac8154a14f3eccb8f93e188229a1cda` | `fd4d5a351bc78f237a018b32bfe4f63762f3d579d8340ab6cc5d73e0ed378287` |
+| `/workspaces/0/members/18/manifest_sha256 (rlvgl-device-veml3235sl)` | `1e34e6c7dc156b26d68850907add46c95a758ef31b15e5eeabefb0e25929439d` | `702e7d3fd3be997d9c3565b1e532e8e33d6a91eeceb8928dc5c798962ca2a5da` |
+| `/workspaces/0/members/20/manifest_sha256 (rlvgl-kria-i2c)` | `447e1caa451f1005e854a265fe1cb023c6f674f302ab8bf7fd0a38dc71354cf5` | `f1f94e06aaf3b31cf7d0dcfcdafb4f303c9bfd18ee4a766c9f29fa1a2427e734` |
+| `/workspaces/0/members/22/manifest_sha256 (rlvgl-app-demo)` | `084b7fb44a34694c4c7ac38ebd4bbd1f93870cce63e2f52c74787dd07c957293` | `9929b9e71435fc3c938b1ca48210bb531eb9748674355a4532d159d233ac4503` |
+| `/workspaces/0/members/23/manifest_sha256 (rlvgl-app-disco-demo)` | `eaa5367ca1ce7f9b652961685f0fa9bc89eafcd980c8f31495fc120d3d19c2f6` | `723888b416c2840cb41f28ef6ca86168667f9ba35e5cfab81f7070b6f67d9e59` |
+| `/workspaces/0/members/35/manifest_sha256 (disco-assets)` | `48239ddbb1a3079e0dc165b4f622850abb38293984e1ceee29d5c1222b2a5e4a` | `41a2e8b2d02710c4bfa36edbbcb3b3121b7d6b82069d6a1740510217f4c2a638` |
+| `/workspaces/0/members/36/manifest_sha256 (rlvgl-fs-sim)` | `b043c4d35633a2ac84bc263006c6cfb79ca0ebf3e7678133e4c33aa7c59edc95` | `2e4c191c50506afc74b2f1876259c65c687dc7959bb8e5e29960d4dd1a8eea32` |
+| `/workspaces/0/members/37/manifest_sha256 (rlvgl-i18n)` | `0bbe466c342afbaa5c102048b11869e37c8d75855500e02d4acf20fc37fca886` | `5a3741f34e71db7126c1185177ecf4396376ef155a26f9cc7ff54c4a0675eeb0` |
+| `/workspaces/0/members/38/manifest_sha256 (rlvgl-micropython)` | `90394d56e8f9e27ad6030673f2f96ba010d64adae34c578c5e21b36047ad7f35` | `56ac9b3dde111f33dfe8f4f5c2ef87c984de3fa1e39daeb10da9fb9650f815fc` |
+| `/workspaces/0/members/41/manifest_sha256 (rlvgl-platform)` | `41a1b3958689853a45296e10b5bb859bf185347b362e39ba2440f9ddf0de484c` | `3418cd4ae57ff4c8dfe308cce12f3ead1b35e56b2e797bf3bb8beb97a7c67aac` |
+| `/workspaces/0/members/42/manifest_sha256 (rlvgl-playit)` | `d68658d661443f545fbf4421611b2f6d9b904071ef816c6090d9c324b67b41f6` | `4690fc7b1213bfeece076e5f7cdfb83091fe705e757547cd42b3efc2d97665ec` |
+| `/workspaces/0/members/43/manifest_sha256 (rlvgl-decomp)` | `41ed30a06e10602dc2512e6872e404bee97ccbae80f6cfa00a58c6ed6eb70269` | `638c9884d5b1d2dcb11b793e53861d1db9af8ba956d6b10ae462ca497e6534fa` |
+| `/workspaces/0/members/46/manifest_sha256 (rlvgl-ui)` | `6530cf125f75b37dffdef7d876b2ac2512d9267a9d2512aa16ef0f3ced76a123` | `e5583515a0124ae943513c010ab5e07ef2683f35d10d5b7581b4b06c76d05e56` |
+| `/workspaces/0/members/47/manifest_sha256 (rlvgl-widgets)` | `cb7a7579242aaf08ffdb6f8b085d3e41c5adac1d88694e3f8ee3663c0e56dcfa` | `fd0b0862f122bf8a007a467136b8923b309534a074afcedd0d5952d999c7fd28` |
+
+#### Consequences
+
+The declaration reaches crates.io only for packages published at a new
+version. In this line that is the 0.3.0 set, `rlvgl-app-demo` 0.2.6, and any
+package later allocated a new version. Packages left at a published version
+keep their published manifests; the drift check ignores `Cargo.toml`, so it
+does not require a bump for this field. `rlvgl-playit` 0.2.4 on crates.io
+still declares 1.85, so CRATES-CI ERRATA-005 stays open until a new
+`rlvgl-playit` version is published; allocating it is a separate owner
+decision.
+
+#### Rationale
+
+The 0.1.34 measurement found one floor for the main line and one false
+published declaration. Declaring it and checking it on every pull request
+keeps it true; one number is what users read.
