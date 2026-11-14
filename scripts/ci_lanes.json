@@ -87,6 +87,14 @@
       ]
     },
     {
+      "id": "platform-stm32-clippy",
+      "set": "intersection",
+      "job": "stm32h747i-disco",
+      "run": [
+        "RUSTFLAGS=\"\" cargo clippy -p rlvgl-platform --lib --target thumbv7em-none-eabihf --features stm32h747i_disco,dma2d,audio,sd_storage,splash -- -D warnings"
+      ]
+    },
+    {
       "id": "disco-firmware",
       "set": "intersection",
       "job": "stm32h747i-disco",
@@ -222,6 +230,15 @@
       "job": "precommit",
       "run": [
         "RUSTFLAGS=\"\" cargo clippy --workspace -- -D warnings"
+      ]
+    },
+    {
+      "id": "gate-p-clippy-stm32",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "RUSTFLAGS=\"\" cargo clippy -p rlvgl-platform --lib --target thumbv7em-none-eabihf --features stm32h747i_disco,dma2d,audio,sd_storage,splash -- -D warnings"
       ]
     },
     {

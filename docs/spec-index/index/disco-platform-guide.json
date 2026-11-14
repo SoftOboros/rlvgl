@@ -46,7 +46,7 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 232,
+      "line": 249,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "SBC-INV-7"
     }
@@ -54,9 +54,9 @@
   "family": "disco-platform-guide",
   "kind_counts": {
     "amendment": 1,
-    "errata": 2
+    "errata": 3
   },
-  "object_count": 3,
+  "object_count": 4,
   "objects": [
     {
       "attrs": {
@@ -101,6 +101,15 @@
       "line": 153,
       "obj_id": "disco-platform-guide:ERRATA-002",
       "text": "ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 225,
+      "obj_id": "disco-platform-guide:ERRATA-002",
+      "text": "resolution note (2026-11-14)"
     }
   ],
   "schema_version": 2

@@ -232,7 +232,7 @@ impl<const BUF_BYTES: usize> AudioPlayer<BUF_BYTES> {
         // Capture per-bank DMA addresses for stream configuration.
         let m0 = dbuf_read.m0_dma_addr().raw() as *const u8;
         let m1 = dbuf_read.m1_dma_addr().raw() as *const u8;
-        drop(ctx);
+        // `ctx` (the SCB cache context) is not used past this point.
 
         // Configure DMA: SAI1_A DR ← double-buffer.
         let periph_addr = sai.tx_data_register_addr();

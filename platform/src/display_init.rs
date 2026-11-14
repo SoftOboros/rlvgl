@@ -22,6 +22,23 @@
 //! - HSE = 25 MHz on the H747I-DISCO
 //! - GPIOG and GPIOJ clocks enabled (for panel reset PG3, backlight PJ12,
 //!   TE input PJ2)
+//!
+//! # Safety contract
+//!
+//! Every `unsafe fn` here reads and writes DSI host, LTDC, RCC or GPIO
+//! registers through raw MMIO pointers. A caller must:
+//!
+//! 1. own the registers the function touches exclusively for the call: no
+//!    other driver, core or interrupt handler may access them concurrently;
+//! 2. have the clocks in the preconditions above enabled, except for
+//!    [`enable_display_peripheral_clocks`] and [`ensure_pll3_running`], which
+//!    turn them on (their RCC read-modify-write must not race another RCC
+//!    writer);
+//! 3. follow the RM0399 §34.14 step order documented on each function.
+
+// Register offsets and fields are spelled out, zeros included, to mirror
+// RM0399 one-to-one (e.g. `DSI + 0x000`, `(0b10 << 0)`).
+#![allow(clippy::identity_op)]
 
 use crate::dsi_cmd_mode;
 
@@ -55,7 +72,6 @@ const DSI_VVACR: *mut u32 = (DSI + 0x060) as *mut u32; // rlvgl-discipline: allo
 // CMDSIZE=0, producing snow on the panel.
 const DSI_LCCR: *mut u32 = (DSI + 0x064) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
 const DSI_CMCR: *mut u32 = (DSI + 0x068) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const DSI_GHCR: *mut u32 = (DSI + 0x06C) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
 const DSI_GPSR: *const u32 = (DSI + 0x074) as *const u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
 const DSI_TCCR0: *mut u32 = (DSI + 0x078) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
 const DSI_CLCR: *mut u32 = (DSI + 0x094) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -201,6 +217,10 @@ unsafe fn enable_backlight() {
 // ── Step 2: DSI regulator ────────────────────────────────────────────────────
 
 /// Step 2 (RM0399 §34.14.1): Enable DSI regulator and wait for ready (RRS).
+///
+/// # Safety
+///
+/// See the module [safety contract](self#safety-contract).
 pub unsafe fn init_dsi_regulator() -> bool {
     unsafe {
         // WRPCR.REGEN = bit 24
@@ -225,6 +245,10 @@ pub unsafe fn init_dsi_regulator() -> bool {
 ///
 /// HSE=25 MHz / IDF=5 = 5 MHz, NDIV=100 → VCO=1000 MHz, ODF=0 → 500 Mbps/lane.
 /// Lane byte clock = 500 / 8 = 62.5 MHz.
+///
+/// # Safety
+///
+/// See the module [safety contract](self#safety-contract).
 pub unsafe fn init_dsi_pll() -> bool {
     unsafe {
         // WRPCR layout (PAC):
@@ -238,8 +262,8 @@ pub unsafe fn init_dsi_pll() -> bool {
         let val: u32 = (1 << 24)        // REGEN
             | (1 << 0)                  // PLLEN
             | ((5u32 & 0x0F) << 11)     // IDF
-            | ((100u32 & 0x7F) << 2)    // NDIV
-            | ((0u32 & 0x03) << 16); // ODF
+            | ((100u32 & 0x7F) << 2); // NDIV
+        // ODF[17:16] = 0: left clear (÷1)
         DSI_WRPCR.write_volatile(val);
         // Wait for WISR.PLLLS = bit 8
         let mut tries = 1_000_000u32;
@@ -257,6 +281,10 @@ pub unsafe fn init_dsi_pll() -> bool {
 // ── Step 4: D-PHY init (HAL order) ───────────────────────────────────────────
 
 /// Step 4 (RM0399 §34.14.2): Initialize D-PHY for 2 lanes.
+///
+/// # Safety
+///
+/// See the module [safety contract](self#safety-contract).
 pub unsafe fn init_dsi_phy() {
     unsafe {
         // 4a: Enable DSI host first (HAL does this before PHY config)
@@ -298,6 +326,10 @@ pub unsafe fn init_dsi_phy() {
 // ── Step 5: Lane timings ─────────────────────────────────────────────────────
 
 /// Step 5 (RM0399 §34.14.3): Lane timing config (while DSI disabled).
+///
+/// # Safety
+///
+/// See the module [safety contract](self#safety-contract).
 pub unsafe fn init_dsi_lane_timings() {
     unsafe {
         // CLTCR: HS2LP=50, LP2HS=50 (each in bits 25:16 and 9:0 fashion via PAC layout)
@@ -311,6 +343,10 @@ pub unsafe fn init_dsi_lane_timings() {
 // ── Step 6: Flow control ─────────────────────────────────────────────────────
 
 /// Step 6 (RM0399 §34.14.4): Flow control — ETTXE + BTAE + ECCRXE.
+///
+/// # Safety
+///
+/// See the module [safety contract](self#safety-contract).
 pub unsafe fn init_dsi_flow_control() {
     unsafe {
         DSI_PCR.write_volatile(0x15); // ETTXE | BTAE | ECCRXE
@@ -320,6 +356,10 @@ pub unsafe fn init_dsi_flow_control() {
 // ── Step 7: DSI Host LTDC interface ──────────────────────────────────────────
 
 /// Step 7 (RM0399 §34.14.5): VCID=0, RGB888 color coding, default polarity.
+///
+/// # Safety
+///
+/// See the module [safety contract](self#safety-contract).
 pub unsafe fn init_dsi_ltdc_interface() {
     unsafe {
         DSI_LVCIDR.write_volatile(0); // VCID=0
@@ -334,6 +374,11 @@ pub unsafe fn init_dsi_ltdc_interface() {
 
 /// Step 8 (RM0399 §34.14.6): Video mode timing registers — required even
 /// in adapted command mode per ST HAL (sets DSI packet sizing).
+///
+/// # Safety
+///
+/// See the module [safety contract](self#safety-contract).
+#[allow(clippy::too_many_arguments)] // one parameter per RM0399 timing field
 pub unsafe fn init_dsi_video_timings(
     width: u16,
     height: u16,
@@ -392,6 +437,10 @@ pub unsafe fn init_dsi_video_timings(
 /// nodes disabled, those banks may not be clocked.
 ///
 /// Safe to call even if Zephyr already enabled them.
+///
+/// # Safety
+///
+/// See the module [safety contract](self#safety-contract).
 pub unsafe fn enable_display_peripheral_clocks() {
     unsafe {
         // AHB3ENR.DMA2DEN = bit 4
@@ -454,6 +503,10 @@ pub unsafe fn enable_display_peripheral_clocks() {
 }
 
 /// Force PLL3 on if not already running, wait for lock.
+///
+/// # Safety
+///
+/// See the module [safety contract](self#safety-contract).
 pub unsafe fn ensure_pll3_running() {
     unsafe {
         let cr = RCC_CR.read_volatile();
@@ -479,6 +532,11 @@ pub unsafe fn ensure_pll3_running() {
 ///
 /// Uses raw writes — PAC LTDC struct has incorrect offsets due to missing
 /// reserved padding (per existing notes in stm32h747i_disco.rs).
+///
+/// # Safety
+///
+/// See the module [safety contract](self#safety-contract).
+#[allow(clippy::too_many_arguments)] // one parameter per RM0399 timing field
 pub unsafe fn configure_ltdc_timing(
     width: u16,
     height: u16,
@@ -509,6 +567,12 @@ pub unsafe fn configure_ltdc_timing(
 }
 
 /// Configure LTDC Layer 1 with framebuffer at `fb_addr`, ARGB8888 format.
+///
+/// # Safety
+///
+/// See the module [safety contract](self#safety-contract). In addition,
+/// `fb_addr` must be the address of a `width` x `height` ARGB8888
+/// framebuffer that stays valid while the LTDC scans it.
 pub unsafe fn setup_ltdc_layer(
     fb_addr: u32,
     width: u16,
@@ -543,6 +607,10 @@ pub unsafe fn setup_ltdc_layer(
 }
 
 /// Enable LTDC global control (GCR.LTDCEN) with reset polarity values.
+///
+/// # Safety
+///
+/// See the module [safety contract](self#safety-contract).
 pub unsafe fn enable_ltdc() {
     unsafe {
         // GCR reset value 0x0000_2220 + LTDCEN(bit 0) = 0x0000_2221
@@ -553,44 +621,6 @@ pub unsafe fn enable_ltdc() {
 }
 
 // ── NT35510 panel init via direct DCS (no PAC dep) ──────────────────────────
-
-/// Wait for DSI command FIFO empty (GPSR.CMDFE = bit 0).
-unsafe fn wait_cmd_fifo_empty() -> bool {
-    unsafe {
-        let mut tries = 1_000_000u32;
-        while DSI_GPSR.read_volatile() & 1 == 0 {
-            tries -= 1;
-            if tries == 0 {
-                return false;
-            }
-            cortex_m::asm::nop();
-        }
-        true
-    }
-}
-
-/// DCS short write, no parameter (data type 0x05).
-unsafe fn dcs_short_write(cmd: u8) -> bool {
-    unsafe {
-        if !wait_cmd_fifo_empty() {
-            return false;
-        }
-        // GHCR: DT[5:0] | VCID[7:6] | WCLSB[15:8] | WCMSB[23:16]
-        DSI_GHCR.write_volatile(0x05u32 | ((cmd as u32) << 8));
-        true
-    }
-}
-
-/// DCS short write, one parameter (data type 0x15).
-unsafe fn dcs_short_write1(cmd: u8, param: u8) -> bool {
-    unsafe {
-        if !wait_cmd_fifo_empty() {
-            return false;
-        }
-        DSI_GHCR.write_volatile(0x15u32 | ((cmd as u32) << 8) | ((param as u32) << 16));
-        true
-    }
-}
 
 /// Send the full NT35510 panel init sequence (MCS, gamma, voltages, etc.).
 ///
@@ -630,6 +660,7 @@ pub unsafe fn init_nt35510_panel() -> bool {
 ///   PANEL_W * PANEL_H * 4 bytes in coherent SDRAM.
 ///
 /// Returns `true` on success.
+#[allow(unexpected_cfgs)] // DISCO ERRATA-003: undeclared `zephyr` feature below
 pub unsafe fn init_full_adapted_cmd(fb_addr: u32) -> bool {
     unsafe {
         u1_str(b"\r\nDSI[start]\r\n");
@@ -678,6 +709,8 @@ pub unsafe fn init_full_adapted_cmd(fb_addr: u32) -> bool {
         // but we keep the second pulse for historical compatibility.
         u1_str(b"DSI[13 panel ");
         dsi_cmd_mode::enable_lp_cmd_overrides();
+        // DISCO ERRATA-003: `zephyr` is not a feature of this crate, so this
+        // condition is always true and the second pulse always runs.
         #[cfg(not(feature = "zephyr"))]
         pulse_panel_reset();
         let panel_ok = init_nt35510_panel();

@@ -7,6 +7,9 @@
 //! controller. Backlight PWM and panel reset control are wired through
 //! `embedded-hal` traits.
 
+// Register offsets and fields are spelled out, zeros included, to mirror the
+// reference manual one-to-one.
+#![allow(clippy::identity_op)]
 #[cfg(all(
     feature = "stm32h747i_disco",
     any(target_arch = "arm", target_arch = "aarch64")
@@ -182,14 +185,11 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         }
         for (i, buf) in self.staging_pool.iter_mut().enumerate() {
             if !buf.in_use {
-                if let Some(p) = sdram_alloc::alloc_bytes(size, 32) {
-                    buf.ptr = p;
-                    buf.cap = size;
-                    buf.in_use = true;
-                    return Some((i, buf.ptr));
-                } else {
-                    return None;
-                }
+                let p = sdram_alloc::alloc_bytes(size, 32)?;
+                buf.ptr = p;
+                buf.cap = size;
+                buf.in_use = true;
+                return Some((i, buf.ptr));
             }
         }
         None
@@ -1025,7 +1025,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             let mut lvl = 0u16;
             while lvl < target {
                 let _ = disp.backlight.set_duty_cycle(lvl);
-                cortex_m::asm::delay(5_000_00);
+                cortex_m::asm::delay(500_000);
                 lvl = lvl.saturating_add(step);
             }
             let _ = disp.backlight.set_duty_cycle(target);
@@ -1037,6 +1037,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         feature = "stm32h747i_disco",
         any(target_arch = "arm", target_arch = "aarch64")
     ))]
+    #[allow(clippy::too_many_arguments)] // one parameter per LTDC timing field
     fn configure_ltdc_timing(
         &mut self,
         width: u16,
@@ -1350,9 +1351,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                 sz += 1;
             }
             // SIZE encodes as (log2(size) - 1)
-            if sz > 0 {
-                sz -= 1;
-            }
+            sz = sz.saturating_sub(1);
 
             // Select region number 6 (arbitrary, avoid typical HAL regions)
             p.MPU.rnr.write(6);

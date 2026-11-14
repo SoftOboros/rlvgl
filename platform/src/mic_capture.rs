@@ -50,6 +50,7 @@ pub struct MicCapture {
 
 impl MicCapture {
     /// Create a new mic capture instance (unconfigured).
+    #[allow(clippy::new_without_default)] // a driver handle is created explicitly
     pub fn new() -> Self {
         Self {
             sai: Sai4Pdm::new(),

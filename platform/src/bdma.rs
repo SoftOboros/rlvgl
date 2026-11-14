@@ -9,6 +9,9 @@
 //!
 //! Register definitions from RM0399 Rev 4, Section 17.6 (BDMA) and 18.6 (DMAMUX2).
 
+// Register offsets and fields are spelled out, zeros included, to mirror the
+// reference manual one-to-one.
+#![allow(clippy::identity_op)]
 // ---------------------------------------------------------------------------
 // BDMA register addresses (base 0x5802_5400)
 // ---------------------------------------------------------------------------
@@ -89,6 +92,7 @@ pub struct BdmaSai4Rx {
 
 impl BdmaSai4Rx {
     /// Create a new (unconfigured) driver instance.
+    #[allow(clippy::new_without_default)] // a driver handle is created explicitly
     pub fn new() -> Self {
         Self { ndtr: 0 }
     }

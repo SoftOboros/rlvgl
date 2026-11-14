@@ -43,7 +43,9 @@ impl Dma2dBlitter {
     /// The caller must ensure no other code holds the DMA2D peripheral.
     /// The DMA2D clock must already be enabled (RCC AHB3ENR bit 4).
     pub unsafe fn steal() -> Self {
-        let p = stm32h7::stm32h747cm7::Peripherals::steal();
+        // SAFETY: the caller guarantees no other code holds the DMA2D
+        // peripheral; only the DMA2D field of the stolen set is used.
+        let p = unsafe { stm32h7::stm32h747cm7::Peripherals::steal() };
         Self::new(p.DMA2D)
     }
 
@@ -165,9 +167,7 @@ impl Dma2dBlitter {
             self.regs.omar.write(|w| w.bits(start));
             self.regs.ocolr.write(|w| w.bits(color));
             self.regs.oor.write(|w| w.bits(line_offset_px as u32));
-            self.regs
-                .nlr
-                .write(|w| w.bits((area.w as u32) << 16 | area.h as u32));
+            self.regs.nlr.write(|w| w.bits((area.w << 16) | area.h));
         }
         self.prepare_start();
         self.write_cr_mode(Self::CR_MODE_R2M);
@@ -213,7 +213,7 @@ impl Dma2dBlitter {
                 .write(|w| w.bits(Self::dma2d_fmt(dst.format)));
             self.regs
                 .nlr
-                .write(|w| w.bits((src_area.w as u32) << 16 | src_area.h as u32));
+                .write(|w| w.bits((src_area.w << 16) | src_area.h));
         }
         self.prepare_start();
         self.write_cr_mode(Self::CR_MODE_M2M_PFC);
@@ -261,7 +261,7 @@ impl Dma2dBlitter {
             self.regs.oor.write(|w| w.bits(bg_offset_px as u32));
             self.regs
                 .nlr
-                .write(|w| w.bits((src_area.w as u32) << 16 | src_area.h as u32));
+                .write(|w| w.bits((src_area.w << 16) | src_area.h));
         }
         self.prepare_start();
         self.write_cr_mode(Self::CR_MODE_M2M_BLEND);
@@ -329,6 +329,7 @@ impl Dma2dBlitter {
     /// Step 9 of the Register-Mashing Discipline migration: visibility
     /// downgraded to `pub(crate)` and renamed. Callers use the typed
     /// [`Self::start_blit_typed`] which delegates here.
+    #[allow(clippy::too_many_arguments)] // mirrors the DMA2D register set
     pub(crate) fn blit_engine_raw(
         &mut self,
         src: *const u8,
@@ -360,6 +361,7 @@ impl Dma2dBlitter {
     }
 
     /// Blocking compatibility wrapper for [`Self::blit_engine_raw`].
+    #[allow(clippy::too_many_arguments)] // mirrors the DMA2D register set
     pub fn blit_raw(
         &mut self,
         src: *const u8,

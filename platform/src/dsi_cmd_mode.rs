@@ -18,6 +18,9 @@
 //! - RM0456 Rev 7 §44.14 (identical DSI IP on STM32U5)
 //! - STM32CubeH7 `stm32h747i_discovery_lcd.c`, `nt35510.c`
 
+// Register offsets and fields are spelled out, zeros included, to mirror the
+// reference manual one-to-one.
+#![allow(clippy::identity_op)]
 use crate::hwcore::regs::dsi::{Dsi, DsiWrapper};
 use crate::hwcore::regs::gpio::Gpio;
 use crate::hwcore::regs::ltdc::Ltdc;
@@ -168,7 +171,9 @@ unsafe fn wait_cmd_fifo_empty() -> bool {
 ///
 /// DSI host must be enabled and command FIFO accessible.
 pub unsafe fn send_set_tear_on() {
-    if !wait_cmd_fifo_empty() {
+    // SAFETY: this function's contract (DSI host enabled, command FIFO
+    // accessible) is the precondition of `wait_cmd_fifo_empty`.
+    if !unsafe { wait_cmd_fifo_empty() } {
         return;
     }
     // DCS short write with 1 parameter (data type 0x15):
@@ -179,7 +184,8 @@ pub unsafe fn send_set_tear_on() {
         .ghcr
         .write(0x15 | (0x35 << 8) | (0x00 << 16));
     // Wait for command to be sent
-    wait_cmd_fifo_empty();
+    // SAFETY: as above.
+    unsafe { wait_cmd_fifo_empty() };
 }
 
 /// Enable LP command transmission overrides in CMCR for DCS panel init.

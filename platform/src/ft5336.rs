@@ -45,6 +45,7 @@ where
     /// `points[..count]` holds `(id, event_flag, x, y)`.
     ///
     /// `event_flag`: 0 = press down, 1 = lift up, 2 = contact (held/moved).
+    #[allow(clippy::type_complexity)] // (count, [(id, event, x, y); 5]) is documented above
     pub fn read_touches(&mut self) -> Result<(u8, [(u8, u8, u16, u16); 5]), I2C::Error> {
         // Bulk read registers 0x02..0x20 (31 bytes):
         //   byte 0     = TD_STATUS (touch count in low nibble)
@@ -65,13 +66,13 @@ where
         self.i2c.write_read(Self::ADDRESS, &[0x02], &mut buf)?;
         let count = (buf[0] & 0x0F).min(5);
         let mut points = [(0u8, 0u8, 0u16, 0u16); 5];
-        for i in 0..count as usize {
+        for (i, point) in points.iter_mut().enumerate().take(count as usize) {
             let base = 1 + i * 6;
             let event_flag = buf[base] >> 6;
             let x = (((buf[base] & 0x0F) as u16) << 8) | buf[base + 1] as u16;
             let id = buf[base + 2] >> 4;
             let y = (((buf[base + 2] & 0x0F) as u16) << 8) | buf[base + 3] as u16;
-            points[i] = (id, event_flag, x, y);
+            *point = (id, event_flag, x, y);
         }
         Ok((count, points))
     }

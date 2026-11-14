@@ -88,7 +88,7 @@ impl DiscoSdBlockDevice {
 
 impl BlockDevice for DiscoSdBlockDevice {
     fn read_blocks(&mut self, lba: u64, buf: &mut [u8]) -> Result<(), FsError> {
-        if buf.len() % self.block_size != 0 {
+        if !buf.len().is_multiple_of(self.block_size) {
             return Err(FsError::Device);
         }
         Self::invalidate(buf);
@@ -100,7 +100,7 @@ impl BlockDevice for DiscoSdBlockDevice {
     }
 
     fn write_blocks(&mut self, lba: u64, buf: &[u8]) -> Result<(), FsError> {
-        if buf.len() % self.block_size != 0 {
+        if !buf.len().is_multiple_of(self.block_size) {
             return Err(FsError::Device);
         }
         Self::clean(buf);
@@ -114,10 +114,7 @@ impl BlockDevice for DiscoSdBlockDevice {
     }
 
     fn num_blocks(&self) -> u64 {
-        self.sdmmc
-            .card()
-            .map(|c| c.csd.block_count() as u64)
-            .unwrap_or(0)
+        self.sdmmc.card().map(|c| c.csd.block_count()).unwrap_or(0)
     }
 
     fn flush(&mut self) -> Result<(), FsError> {

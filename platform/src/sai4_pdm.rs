@@ -10,6 +10,9 @@
 //!
 //! Register definitions from RM0399 Rev 4, Section 54.6.
 
+// Register offsets and fields are spelled out, zeros included, to mirror the
+// reference manual one-to-one.
+#![allow(clippy::identity_op)]
 // ---------------------------------------------------------------------------
 // SAI4 register offsets (from base 0x5800_5400)
 // ---------------------------------------------------------------------------
@@ -104,6 +107,7 @@ pub struct Sai4Pdm {
 
 impl Sai4Pdm {
     /// Create a new SAI4 PDM driver.
+    #[allow(clippy::new_without_default)] // a driver handle is created explicitly
     pub fn new() -> Self {
         Self { base: SAI4_BASE }
     }

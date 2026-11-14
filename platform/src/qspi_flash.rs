@@ -8,6 +8,9 @@
 //! - **2.8.5**: Kernel clock must not be HCLK with prescaler 0 (caller must
 //!   select PLL1Q or PLL2R via `RCC.D1CCIPR` before constructing).
 
+// Register offsets and fields are spelled out, zeros included, to mirror the
+// reference manual one-to-one.
+#![allow(clippy::identity_op)]
 use core::ptr;
 
 use stm32h7xx_hal::xspi::{Qspi, QspiError, QspiWord};
