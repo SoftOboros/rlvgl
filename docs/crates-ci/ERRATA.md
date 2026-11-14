@@ -26,6 +26,7 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | Id | Title | Status | Phase | First seen |
 | --- | --- | --- | --- | --- |
+| `ERRATA-004` | `polish` CI job can never run | 🟡 | CRATES-CI-00 §5 (`ci.yml`) | 2026-11-14 |
 | `ERRATA-003` | fatfs firmware CI job cannot fail; the build fails on every current compiler | 🟡 | CRATES-CI-00 §5 (`ci.yml`) | 2026-11-14 |
 | `ERRATA-002` | Continuation can publish workflow-HEAD sources without same-ref Gate P | 🟡 | CRATES-CI-00 §5 | 2026-10-05 |
 | `ERRATA-001` | Core/bridge deferral breaks unpublished core resolution | 🟡 | CRATES-CI-01b | 2026-10-05 |
@@ -131,6 +132,39 @@ continuation. The local workflow implements it; the primary Gate P checkout also
 explicitly pins `github.sha`. See the [decision receipt](../releases/v0.2.7-continuation-decision.md).
 This entry remains diagnosed pending committed implementation identity and
 provider/full packaged-consumer evidence. ERRATA-001 still blocks staging.
+
+## ERRATA-004 — `polish` CI job can never run
+
+**Status:** 🟡 diagnosed — disposition in stage 2 of CRATES-CI-00 §15 0.1.27
+**First seen:** 2026-11-14
+**Owning phase:** CRATES-CI-00 §5; `.github/workflows/ci.yml` job `polish`
+
+### Symptom
+
+Pinned to `f5ae1bc1ef0c183ed9f3d8186a280ce18abb79a6`. The `polish` job runs
+`scripts/pre-commit.sh` under `if: github.event_name == 'push'`, but `ci.yml`
+triggers only on `pull_request`, `schedule` and `workflow_dispatch`. The job is
+skipped on every run; it showed as skipped on pull request 228.
+
+### Root cause
+
+The job condition and the workflow triggers disagree. No gate checks that a
+job's condition is reachable.
+
+### Fix
+
+Proposed: in stage 2, either remove the job, since the Gate P `precommit` shard
+already runs `scripts/pre-commit.sh`, or give it a reachable trigger and lane
+units. Until then it is a staged entry in `scripts/ci_lanes.json`.
+
+### Verification
+
+On resolution, no job in `ci.yml` has an unreachable condition, and
+`scripts/pre-commit.sh` runs on every qualifying path through exactly one job.
+
+### Tracking
+
+CRATES-CI-00 §15 0.1.28 (initial lane membership).
 
 ## ERRATA-003 — fatfs firmware CI job cannot fail
 

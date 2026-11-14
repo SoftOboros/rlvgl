@@ -2215,3 +2215,64 @@ Recording acceptance before implementation keeps the authority ahead of the
 change, as SBC requires. Staging bounds each implementation commit to one
 reviewable set of workflows while preventing a partial lane from being cited as
 release qualification.
+
+### 0.1.28 — 2026-11-14 — amended
+
+**Author:** RLVGL Maintainer (Claude)
+**Change kind:** semantic (Specification Required under §5 item 7)
+**Touches:** §5 item 7 initial membership; supersedes the initial-member list
+proposed in 0.1.26; ERRATA-004
+**Summary:** Records the measured initial membership of `scripts/ci_lanes.json`.
+Two units proposed for the intersection set are nightly-only, each with its
+named nightly dependency; four further units join the intersection set on
+stable evidence.
+
+#### Evidence
+
+Container on docker-vm, source `f5ae1bc`, current stable 1.100.0 (`0ef1bc386`,
+2026-11-09) and nightly 1.102.0 (`8eb778d04`, `nightly-2026-11-13`). These are
+local checks, not hosted CI.
+
+| Unit | Stable | Nightly | Set |
+|---|---|---|---|
+| `cargo build --workspace` | pass | (CI today) | intersection |
+| `cargo clippy --workspace -- -D warnings` | pass | pass | intersection |
+| `cargo test --workspace` without trybuild `ui` | pass | (CI today) | intersection |
+| trybuild `ui` (`platform/tests/discipline_compile.rs`) | fail: `.stderr` mismatch | pass | nightly-only |
+| strict `discipline` scanner | pass | (CI today) | intersection |
+| `cargo fmt --all -- --check` | passes, ignoring three unstable options | (CI today) | nightly-only |
+| `cargo doc` with `--cfg docsrs --cfg nightly` | not run | (CI today) | nightly-only |
+| `rlvgl-platform` STM32 library check | pass | pass | intersection |
+| `stm32h747i-disco` firmware build | pass | (CI today) | intersection |
+| `fatfs_nostd` firmware build | fail (`core_io`) | fail on nightly 1.91 | quarantine (ERRATA-003) |
+| vendor database build (`chipdb`) | pass | (CI today) | intersection |
+| STM32 board database pipeline (`boards`) | pass | (CI today) | intersection |
+
+#### Classification decisions
+
+- **Formatting is nightly-only.** `cargo fmt --all` also formats local path
+  dependencies, including the vendored Ratatui crates, whose
+  `vendor/ratatui/rustfmt.toml` sets `format_macro_matchers`,
+  `imports_granularity` and `group_imports`. Stable rustfmt ignores those
+  options and so checks a different policy; passing there is not evidence.
+- **Compile-fail diagnostics are nightly-only.** The trybuild snapshots in
+  `platform/tests/ui/*.stderr` pin newest-nightly diagnostic text, as admitted
+  in 0.1.15. The intersection test unit runs
+  `cargo test --workspace ... -- --exact --skip ui`, and a separate nightly-only
+  unit runs `--test discipline_compile`. The membership checker requires the
+  skipped name to be defined exactly once, so the skip cannot silently drop
+  another test.
+- **Joined the intersection set on stable evidence (Expert Review):** the
+  workspace build, the strict discipline scanner, the vendor database build and
+  the board database pipeline. None uses a nightly feature.
+- The `-Zbuild-std` examples named in 0.1.26 are not run by any workflow today,
+  so they have no unit yet; each enters as nightly-only when a workflow adds it.
+- The `polish` job is a staged entry: its condition can never be true
+  (ERRATA-004).
+
+#### Rationale
+
+0.1.26 proposed formatting and the whole test suite as intersection units
+before they were measured. Running them on stable showed that each depends on
+nightly behavior that INV-C8 requires to be named. Recording the reasons before
+the implementation commit keeps the membership record traceable to evidence.

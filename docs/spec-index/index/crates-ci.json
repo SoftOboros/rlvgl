@@ -1,5 +1,5 @@
 {
-  "edge_count": 59,
+  "edge_count": 60,
   "edges": [
     {
       "edge_type": "cites",
@@ -270,6 +270,13 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
+      "line": 2277,
+      "source": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "target": "INV-C8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
       "line": 62,
       "source": "docs/crates-ci/CRATES-CI-01B-STAGING-ISOLATION.md",
       "target": "INV-C1"
@@ -361,42 +368,42 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 106,
+      "line": 107,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "INV-C1"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 106,
+      "line": 107,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "INV-C6"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 128,
+      "line": 129,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-002-ERRATA-002"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 142,
+      "line": 176,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-003-ERRATA-003"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 164,
+      "line": 198,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "INV-C9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 178,
+      "line": 212,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-003-ERRATA-003"
     },
@@ -417,13 +424,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 51,
-    "errata": 3,
+    "amendment": 52,
+    "errata": 4,
     "gate": 13,
     "invariant": 11,
-    "rationale": 23
+    "rationale": 24
   },
-  "object_count": 101,
+  "object_count": 104,
   "objects": [
     {
       "attrs": {
@@ -2048,6 +2055,47 @@
     },
     {
       "attrs": {
+        "author": "RLVGL Maintainer (Claude)",
+        "change_kind": "semantic (specification required under §5 item 7)",
+        "chronological_rank": 45,
+        "commits": null,
+        "conformant_change_kind": false,
+        "conformant_status": true,
+        "date": "2026-11-14",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": false,
+        "rev": "0.1.28",
+        "shape": "block",
+        "status": "amended",
+        "summary": "Records the measured initial membership of `scripts/ci_lanes.json`.",
+        "touches": [
+          "§5 item 7 initial membership; supersedes the initial-member list"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2219,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.28",
+      "text": "Records the measured initial membership of `scripts/ci_lanes.json`."
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "§5 item 7 initial membership; supersedes the initial-member list"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 2219,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.28-rationale",
+      "text": "0.1.26 proposed formatting and the whole test suite as intersection units\nbefore they were measured. Running them on stable showed that each depends on\nnightly behavior that INV-C8 requires to be named. Recording the reasons before\nthe implementation commit keeps the membership record traceable to evidence."
+    },
+    {
+      "attrs": {
         "checked": true,
         "cited_ids": []
       },
@@ -2505,7 +2553,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 33,
+      "line": 34,
       "obj_id": "crates-ci:ERRATA-001",
       "text": "Core and bridge deferral breaks unpublished core resolution"
     },
@@ -2514,7 +2562,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 102,
+      "line": 103,
       "obj_id": "crates-ci:ERRATA-002",
       "text": "Continuation source is not frozen to its selected release"
     },
@@ -2523,7 +2571,16 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 135,
+      "line": 136,
+      "obj_id": "crates-ci:ERRATA-004",
+      "text": "`polish` CI job can never run"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/crates-ci/ERRATA.md",
+      "family": "crates-ci",
+      "kind": "errata",
+      "line": 169,
       "obj_id": "crates-ci:ERRATA-003",
       "text": "fatfs firmware CI job cannot fail"
     }
