@@ -39,7 +39,6 @@ records no inferred historical issues beyond the entries below.
 | EOQ id | Errata | Ask |
 |---|---|---|
 | `EOQ-003-ERRATA-004` | [ERRATA-004](#errata-004--safe-public-apis-hand-unchecked-raw-pointers-to-dma-engines) | The approved break cascades: `rlvgl-widgets`, `rlvgl-ui` and `rlvgl` expose platform types, so they must also go to 0.3.0, and `rlvgl-app-demo` / `rlvgl-app-disco-demo` need new versions. Approve the 0.3.0 release line for these crates? |
-| `EOQ-004-ERRATA-004` | [ERRATA-004](#errata-004--safe-public-apis-hand-unchecked-raw-pointers-to-dma-engines) | `MicCapture::init` lends `&mut [u16]` buffers to BDMA beyond the call, so items A/B cannot be completed without it: make `init` `unsafe` (recommended, same pattern as A/B) or take `&'static mut [u16]`? |
 
 ---
 
@@ -50,7 +49,7 @@ records no inferred historical issues beyond the entries below.
 | `ERRATA-001` | Unsafe block hygiene rule is normative but not mechanically enforced | 🟡 diagnosed (owner chose Clippy lint, 2026-11-14) | Register-Mashing Discipline rule 7 (`CLAUDE.md`) | 2026-11-14 |
 | `ERRATA-002` | ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent | 🟡 fix landed (`aac8c86`); hosted verification pending | Pre-Publish Validation Phase 1 (`CLAUDE.md`); `.github/workflows/ci.yml` | 2026-11-14 |
 | `ERRATA-003` | Zephyr builds always send the second panel reset pulse | 🟡 diagnosed | DISCO Zephyr port; `platform/src/display_init.rs` | 2026-11-14 |
-| `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🔴 open (C-H implemented; A/B held on EOQ-004; cascade on EOQ-003) | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
+| `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🔴 open (A-H implemented; cascade on EOQ-003; item I pending DCB) | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
 
 ---
 
@@ -441,11 +440,24 @@ Proposed only:
   citing this item. The fix (bounds handling and the `InFlight` result for
   rejected input) is a DCB-00 §8 decision.
 
-Held: A and B. `MicCapture::init` (safe) passes caller-borrowed `&mut [u16]`
-buffers to `BdmaSai4Rx::configure`, and the BDMA keeps writing them after
-`init` returns, so `configure` cannot become `unsafe` until `init` itself is
-resolved (`EOQ-004-ERRATA-004`). `AudioPlayer` is not affected: its `new` is
-already `unsafe` under DCB-00 INV-D13.
+A and B, after `EOQ-004-ERRATA-004` (resolved 2026-11-14: the owner chose
+`'static` buffers): both `configure` functions are `pub unsafe fn` with
+`# Safety` sections. `MicCapture::init` now takes `&'static mut [u16]` banks and
+owns them for as long as BDMA may write them; samples are read through the new
+`MicCapture::process_ready`, so callers no longer need their own view of the
+banks. `AudioPlayer` needed no change: its `new` is already `unsafe` under DCB-00
+INV-D13, which covers the `configure` call.
+
+Stopgap, against the owner's direction of 2026-11-14 that memory used for DMA
+should be allocated and managed rather than made unsafe at each use: the
+example still creates the two `'static` banks once from fixed SRAM4 addresses
+inside an `unsafe` block. A managed SRAM4 allocator is proposed separately; it
+replaces that block without changing `MicCapture`'s API.
+
+The discipline scanner's `static_mut` rule matched the lifetime in
+`&'static mut T`; the matcher now skips it, with a test that keeps real
+`static mut` items flagged (negative control: the old matcher fails the new
+test and flags `mic_capture.rs`).
 
 Verification so far (docker-vm container, local): board-target Clippy with
 `-D warnings` passes on stable 1.100.0 and nightly 1.102.0; the CM7 firmware

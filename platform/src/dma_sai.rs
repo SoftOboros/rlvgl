@@ -127,7 +127,16 @@ impl DmaSai1Tx {
     /// - `buf_bytes`: size of each buffer in bytes (must be even; transfers are 16-bit)
     ///
     /// The stream is left disabled after configuration; call `start()` to begin.
-    pub fn configure(
+    ///
+    /// # Safety
+    ///
+    /// `buf0` and `buf1` must each be valid for reads of `buf_bytes` bytes,
+    /// 2-byte aligned and reachable by DMA1. They must stay valid until
+    /// [`Self::stop`] returns, and while the stream runs the CPU may write only
+    /// the bank the engine is not reading ([`Self::current_target`]).
+    /// `periph_addr` must be the SAI1 sub-block A data register
+    /// (`Sai1::tx_data_register_addr`). DISCO ERRATA-004 item B.
+    pub unsafe fn configure(
         &mut self,
         periph_addr: u32,
         buf0: *const u8,
@@ -137,12 +146,9 @@ impl DmaSai1Tx {
         let transfers = (buf_bytes / 2) as u16; // 16-bit transfers
         self.ndtr = transfers;
 
-        // SAFETY: the volatile writes target DMA1 stream 0 and DMAMUX1 registers at
-        // their fixed RM0399 addresses, which is sound. The buffer addresses are
-        // not: `buf0`/`buf1` come from the caller unchecked and the circular stream
-        // keeps reading them after this safe fn returns. Callers must pass buffers
-        // of `buf_bytes` that outlive the transfer; nothing enforces it
-        // (DISCO ERRATA-004).
+        // SAFETY: volatile writes to DMA1 stream 0 and DMAMUX1 registers at their
+        // fixed RM0399 addresses. The buffer and peripheral addresses programmed
+        // here are guaranteed by this fn's `# Safety` contract.
         unsafe {
             // Ensure stream is disabled
             let cr = S0CR as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)

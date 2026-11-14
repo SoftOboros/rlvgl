@@ -236,7 +236,11 @@ impl<const BUF_BYTES: usize> AudioPlayer<BUF_BYTES> {
 
         // Configure DMA: SAI1_A DR ← double-buffer.
         let periph_addr = sai.tx_data_register_addr();
-        self.dma.configure(periph_addr, m0, m1, BUF_BYTES);
+        // SAFETY: `m0`/`m1` are the bank addresses of the `DcaDoubleBuf` this
+        // player owns exclusively for `'static` (`AudioPlayer::new`'s contract,
+        // DCB-00 INV-D13), each `BUF_BYTES` long and cleaned to RAM above;
+        // `periph_addr` is the SAI1 sub-block A data register.
+        unsafe { self.dma.configure(periph_addr, m0, m1, BUF_BYTES) };
 
         // Enable SAI1 DMA requests.
         sai.enable_dma_tx();
