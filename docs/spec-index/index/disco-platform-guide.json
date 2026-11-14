@@ -1,11 +1,62 @@
 {
-  "edge_count": 0,
-  "edges": [],
+  "edge_count": 7,
+  "edges": [
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 13,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "SBC-INV-10"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 13,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "SBC-INV-7"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 41,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-001-ERRATA-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 60,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-001-ERRATA-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 113,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-001-ERRATA-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 142,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "INV-D12"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 232,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "SBC-INV-7"
+    }
+  ],
   "family": "disco-platform-guide",
   "kind_counts": {
-    "amendment": 1
+    "amendment": 1,
+    "errata": 2
   },
-  "object_count": 1,
+  "object_count": 3,
   "objects": [
     {
       "attrs": {
@@ -32,6 +83,24 @@
       "line": 226,
       "obj_id": "docs/disco-platform-guide/03-sdram-and-fmc.md#2026-04-28@226",
       "text": "**2026-04-28 — DISCO-03: SDCLK 0b01 → 0b10 (column-aliasing fix).**"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 54,
+      "obj_id": "disco-platform-guide:ERRATA-001",
+      "text": "Unsafe block hygiene rule is normative but not mechanically enforced"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 153,
+      "obj_id": "disco-platform-guide:ERRATA-002",
+      "text": "ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent"
     }
   ],
   "schema_version": 2

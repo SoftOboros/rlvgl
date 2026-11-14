@@ -40,6 +40,7 @@ legacy document cannot be used as a shortcut around that gate.
 | KI2C family errata | [`docs/concepts/KI2C-ERRATA.md`](../concepts/KI2C-ERRATA.md) |
 | WLD family errata | [`docs/wayland/ERRATA.md`](../wayland/ERRATA.md) |
 | CRATES-CI family errata | [`docs/crates-ci/ERRATA.md`](../crates-ci/ERRATA.md) |
+| DISCO family errata | [`docs/disco-platform-guide/ERRATA.md`](../disco-platform-guide/ERRATA.md) |
 | Existing family errata | `docs/beetle-esp32p4/ERRATA.md` and `docs/disco-test-and-debug/ERRATA.md` |
 
 Before a family without a current errata log receives its next behavior change
@@ -68,7 +69,8 @@ an empty or absent historical log is not evidence that no prior issue existed.
 | QT | `docs/qt-support/00-concepts.md` | Current-shape family; create family errata before the next material amendment. |
 | RATATUI / SCTD | Their respective `docs/concepts/*-00-CONCEPTS.md` roots | Current-shape family documents; create a family errata log before the next material amendment. |
 | WLD | `docs/wayland/WLD-00-CONCEPTS.md` | Current-shape family with local errata; WLD-00/01 are ratified and all five root PCDNs are resolved. WLD-01 acceptance evidence remains incomplete; WLD-02 stays Draft pending its prerequisites and ratification. |
-| CHIPS-* / DISCO-* | Their canonical `chipdb/` and `docs/disco-*/` roots | Existing local documentation remains a legacy baseline until each family activates its current-SBC errata and amendment workflow. |
+| CHIPS-* | Their canonical `chipdb/` roots | Existing local documentation remains a legacy baseline until each family activates its current-SBC errata and amendment workflow. |
+| DISCO | `docs/disco-platform-guide/README.md` | DISCO family errata activated 2026-11-14 with two entries on the Register-Mashing Discipline (rule 7 enforcement, open; target Clippy coverage, diagnosed). The guide chapters remain a legacy baseline; activation ratifies no phase document and authorizes no behavior change. The `DSIM-ERRATA-*` log under `docs/disco-test-and-debug/` is unchanged. |
 
 ## Explicit Legacy Bridges
 

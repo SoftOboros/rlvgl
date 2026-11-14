@@ -54,6 +54,10 @@ KI2C’s [family errata log](../concepts/KI2C-ERRATA.md) was activated on
 legacy bridge for the owner-ratified identity-only smoke scope. No prefix or
 ownership changed.
 
+DISCO's [family errata log](../disco-platform-guide/ERRATA.md) was activated on
+2026-11-14 under its existing prefix and owner. No prefix allocation or ownership
+changed; the corresponding status is recorded in SBC-COMPATIBILITY.md.
+
 These retained identifiers resolve to the named family above; they are not
 available for a new family or a new meaning.
 
