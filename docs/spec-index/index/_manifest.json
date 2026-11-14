@@ -47,7 +47,7 @@
     "chips-ti": 31,
     "concepts": 7,
     "cpy": 334,
-    "crates-ci": 118,
+    "crates-ci": 119,
     "creator": 10,
     "dcb": 56,
     "disco-platform-guide": 3,
@@ -67,5 +67,5 @@
   },
   "schema_version": 2,
   "total_edges": 1922,
-  "total_objects": 2419
+  "total_objects": 2420
 }
