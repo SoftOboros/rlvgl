@@ -135,7 +135,7 @@ provider/full packaged-consumer evidence. ERRATA-001 still blocks staging.
 
 ## ERRATA-004 — `polish` CI job can never run
 
-**Status:** 🟡 diagnosed — disposition in stage 2 of CRATES-CI-00 §15 0.1.27
+**Status:** 🟡 diagnosed — fix in the stage 2 implementation (CRATES-CI-00 §15 0.1.29); hosted verification pending
 **First seen:** 2026-11-14
 **Owning phase:** CRATES-CI-00 §5; `.github/workflows/ci.yml` job `polish`
 
@@ -153,9 +153,9 @@ job's condition is reachable.
 
 ### Fix
 
-Proposed: in stage 2, either remove the job, since the Gate P `precommit` shard
-already runs `scripts/pre-commit.sh`, or give it a reachable trigger and lane
-units. Until then it is a staged entry in `scripts/ci_lanes.json`.
+Remove the job (CRATES-CI-00 §15 0.1.29). The Gate P `precommit` shard already
+runs `scripts/pre-commit.sh` on every pull request through `crates-ci.yml`.
+The staged entry is removed from `scripts/ci_lanes.json`.
 
 ### Verification
 
