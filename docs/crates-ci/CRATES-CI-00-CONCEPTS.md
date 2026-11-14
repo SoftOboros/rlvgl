@@ -2276,3 +2276,126 @@ local checks, not hosted CI.
 before they were measured. Running them on stable showed that each depends on
 nightly behavior that INV-C8 requires to be named. Recording the reasons before
 the implementation commit keeps the membership record traceable to evidence.
+
+### 0.1.29 — 2026-11-14 — amended
+
+**Author:** RLVGL Maintainer (Claude)
+**Change kind:** semantic (Specification Required under §5 item 7)
+**Touches:** §5 item 7 stage 2 membership; ERRATA-004
+**Summary:** Classifies the creator-e2e, Gate P consumer and Gate R units as
+intersection members on stable evidence, records Gate P staging as a
+non-compiling producer, isolates the `ci.yml` stable lane per job, and leaves
+the Gate P `precommit` and `supplements` shards staged pending PCDN-46.
+
+#### Evidence
+
+Container on docker-vm, local checks, not hosted CI. Genuine cohort
+`stable-2026-11-12` (rustc 1.100.0 `0ef1bc386`), resolved and prepared by
+`scripts/setup-ci-env.sh` from the official manifest; source `5e296eb` (a
+container-local snapshot of this branch, never pushed). Each command was run
+once on stable, in order, in one checkout.
+
+| Group | Commands | Stable result |
+|---|---|---|
+| creator-e2e | creator build and the five CLI pipeline commands | pass |
+| `pre-commit.sh` phases 3 to 7 | 13 commands | 12 pass; the creator test target failed once (see below) |
+| `gate_p_supplements.sh` | 38 commands | 37 pass; `--test discipline_compile` fails (trybuild `.stderr` text, as in 0.1.28) |
+| Gate P staging | `crates_ci_stage.sh` (drift checks offline) | pass |
+| Gate P consumers | lib-smoke, creator-cli smoke, user-sim | pass |
+| Gate R consumers | lib, user-sim and `cargo install rlvgl --features creator` against crates.io | pass (rlvgl 0.2.8) |
+
+The one creator-test failure,
+`cli::bsp_gen::tests::actual_ioc_admission_follows_resolved_owner_and_pac_emission`,
+also failed on `nightly-2026-11-14` in the same checkout and passed on stable
+once the ignored generated chipdb assets were removed. It is a test-isolation
+defect, not a compiler difference (CREATOR ERRATA-002).
+
+The `--cfg docsrs --cfg nightly` documentation command also passed on stable:
+with `--no-deps` it documents only the root `rlvgl` crate, while the
+`feature(doc_cfg)` gate is in `rlvgl-core`. The unit stays nightly-only because
+it is the nightly documentation configuration; its named dependency is now
+stated precisely in `scripts/ci_lanes.json`.
+
+#### Classification
+
+- **Intersection, with stable lanes added:** `creator-e2e` (job `pipeline`);
+  the Gate P consumer units `gate-p-lib`, `gate-p-creator` and `gate-p-user-sim`,
+  run on stable by new `lib-stable`, `creator-stable` and `user-sim-stable`
+  shards that consume the same staged package set and are required by the Gate
+  P aggregate; and the Gate R units `gate-r-lib`, `gate-r-user-sim` and
+  `gate-r-creator-install` (job `gate-r`, stable job `gate-r-stable`). Release
+  callers (`crates-ci.yml`, `publish.yml`, `publish-continue.yml`) resolve one
+  stable cohort beside the nightly cohort and pass it to Gate P.
+- **Not a build unit:** Gate P `stage` runs only `cargo metadata` and
+  `cargo package --no-verify`; it never invokes rustc. Its archives are
+  compiler-independent and feed the consumer shards of both lanes. Recorded
+  under `not_build_units` with that reason.
+- **Still staged:** Gate P `precommit` and `supplements`. Their commands live in
+  `scripts/pre-commit.sh` and `scripts/gate_p_supplements.sh` and mix
+  intersection and nightly-only commands. Giving them a stable lane without
+  restating commands requires changing those scripts, which 0.1.27 did not
+  admit; see 0.1.30. No release qualifies under item 7 until they are
+  classified.
+- **`ci.yml` stable lane per job:** the single stable job becomes a matrix over
+  the four `ci.yml` jobs with intersection units, so each runs in a fresh
+  checkout as its nightly job does. The generated chipdb assets written by the
+  `chipdb` and `boards` units otherwise change what later creator tests read.
+- **ERRATA-004:** the unreachable `polish` job is removed. The Gate P
+  `precommit` shard already runs `scripts/pre-commit.sh` on pull requests.
+
+Workflow helpers copied from the workflow revision into Gate P shards now
+include `scripts/ci_lanes.py` and `scripts/ci_lanes.json`, so a frozen release
+source is executed by the workflow revision's membership record. The runner
+executes in the current checkout for that reason.
+
+#### Rationale
+
+Each new stable lane runs an existing command unchanged, so the classification
+rests on direct stable evidence and keeps the nightly path identical. Gate P's
+aggregate requires the stable consumer shards, which ties release
+qualification to stable consumers of the exact staged packages that publication
+would upload.
+
+### 0.1.30 — 2026-11-14 — drafted
+
+**Author:** RLVGL Maintainer (Claude), proposing PCDN-46 for I. Abbott's decision
+**Change kind:** semantic
+**Touches:** §5 item 7 for the Gate P `precommit` and `supplements` shards;
+`scripts/pre-commit.sh`; `scripts/gate_p_supplements.sh`
+**Summary:** Proposes how the last two staged Gate P shards get a stable lane.
+Effective behavior is unchanged until PCDN-46 is accepted.
+
+#### Problem
+
+The two scripts are the full pre-commit and release-supplement gates. They
+mix units that pass on stable with three nightly-only commands: formatting
+(vendored Ratatui rustfmt options), the trybuild `ui` test (inside
+`cargo test --workspace` in `pre-commit.sh`, and as `--test discipline_compile`
+in the supplements) and the nightly documentation build. Item 7 forbids
+restating commands in workflows, and the scripts are not inside the 0.1.27
+implementation boundary. `scripts/pre-commit.sh` is also the local developer
+entry point named in `AGENTS.md`.
+
+#### PCDN-46 — decision requested
+
+- **(a) Recommended: move the commands into `scripts/ci_lanes.json`.** Each
+  script line becomes a unit under jobs `precommit` and `supplements` of
+  `gate-p-shards.yml`, keeping its order. Both scripts become thin entry points
+  that call the runner with fail-fast, choosing the lane from
+  `RLVGL_COHORT_CHANNEL` or from `rustc -V`. Add `precommit-stable` and
+  `supplements-stable` shards required by the Gate P aggregate. The
+  `test_release_full_source_guards` and `test_frozen_graph` checks then read
+  the commands from the membership record instead of the scripts.
+- **(b) Alternative: keep the scripts whole as nightly-only units** naming
+  their nightly dependencies, and add stable coverage only for the commands
+  already covered elsewhere. This leaves about 45 commands, including every
+  vendor BSP compile-verify, without a stable run.
+
+Either way the full nightly gate is unchanged. Option (a) also changes the
+local `pre-commit.sh` from a straight script into a runner call.
+
+#### Rationale
+
+Option (a) is the only one that satisfies item 7 for the whole release gate
+without restating commands. The scripts are guarded release inputs, so the
+change needs an explicit owner admission rather than riding on stage 2.

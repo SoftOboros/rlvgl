@@ -424,13 +424,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 52,
+    "amendment": 54,
     "errata": 4,
     "gate": 13,
     "invariant": 11,
-    "rationale": 24
+    "rationale": 26
   },
-  "object_count": 104,
+  "object_count": 108,
   "objects": [
     {
       "attrs": {
@@ -2093,6 +2093,88 @@
       "line": 2219,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.28-rationale",
       "text": "0.1.26 proposed formatting and the whole test suite as intersection units\nbefore they were measured. Running them on stable showed that each depends on\nnightly behavior that INV-C8 requires to be named. Recording the reasons before\nthe implementation commit keeps the membership record traceable to evidence."
+    },
+    {
+      "attrs": {
+        "author": "RLVGL Maintainer (Claude)",
+        "change_kind": "semantic (specification required under §5 item 7)",
+        "chronological_rank": 46,
+        "commits": null,
+        "conformant_change_kind": false,
+        "conformant_status": true,
+        "date": "2026-11-14",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": false,
+        "rev": "0.1.29",
+        "shape": "block",
+        "status": "amended",
+        "summary": "Classifies the creator-e2e, Gate P consumer and Gate R units as",
+        "touches": [
+          "§5 item 7 stage 2 membership; ERRATA-004"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2280,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.29",
+      "text": "Classifies the creator-e2e, Gate P consumer and Gate R units as"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "§5 item 7 stage 2 membership; ERRATA-004"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 2280,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.29-rationale",
+      "text": "Each new stable lane runs an existing command unchanged, so the classification\nrests on direct stable evidence and keeps the nightly path identical. Gate P's\naggregate requires the stable consumer shards, which ties release\nqualification to stable consumers of the exact staged packages that publication\nwould upload."
+    },
+    {
+      "attrs": {
+        "author": "RLVGL Maintainer (Claude), proposing PCDN-46 for I. Abbott's decision",
+        "change_kind": "semantic",
+        "chronological_rank": 47,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-11-14",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": true,
+        "rev": "0.1.30",
+        "shape": "block",
+        "status": "drafted",
+        "summary": "Proposes how the last two staged Gate P shards get a stable lane.",
+        "touches": [
+          "§5 item 7 for the Gate P `precommit` and `supplements` shards;"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2359,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.30",
+      "text": "Proposes how the last two staged Gate P shards get a stable lane."
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "§5 item 7 for the Gate P `precommit` and `supplements` shards;"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 2359,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.30-rationale",
+      "text": "Option (a) is the only one that satisfies item 7 for the whole release gate\nwithout restating commands. The scripts are guarded release inputs, so the\nchange needs an explicit owner admission rather than riding on stage 2."
     },
     {
       "attrs": {
