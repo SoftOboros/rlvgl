@@ -3,11 +3,14 @@
 
 `scripts/ci_lanes.json` is the single record of which set each CI build unit
 belongs to: intersection (stable and nightly), nightly-only, or quarantine.
-Workflows execute units through `run`; they never restate the commands.
+Each unit names the workflow file and job that run it. Workflows execute units
+through `run`; they never restate the commands. Commands run in the current
+directory, so a copy of this runner can drive a frozen source checkout.
 
     ci_lanes.py run --channel nightly --job build
     ci_lanes.py run --channel stable --set intersection
-    ci_lanes.py list [--channel stable]
+    ci_lanes.py run --workflow gate-r.yml --channel stable --job gate-r
+    ci_lanes.py list [--channel stable] [--workflow ci.yml]
     ci_lanes.py check            # membership and workflow invariants (needs PyYAML)
 """
 import argparse
@@ -19,11 +22,10 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-LANES = ROOT / "scripts" / "ci_lanes.json"
-WORKFLOWS = ROOT / ".github" / "workflows"
-CI = WORKFLOWS / "ci.yml"
+LANES = Path(__file__).resolve().with_name("ci_lanes.json")
 SETS = ("intersection", "nightly-only", "quarantine")
 CHANNELS = ("stable", "nightly")
+DEFAULT_WORKFLOW = "ci.yml"
 # Markers of a nightly-only compiler dependency (INV-C8).
 NIGHTLY_MARKERS = (
     (re.compile(r"(^|\s)-Z"), "-Z flag"),
@@ -33,12 +35,19 @@ NIGHTLY_MARKERS = (
     (re.compile(r"RUSTC_BOOTSTRAP"), "RUSTC_BOOTSTRAP"),
 )
 DIRECT_CARGO = re.compile(r"(^|[\s;&|(])cargo\s")
-LANE_CALL = re.compile(r"ci_lanes\.py\s+run\s+(?P<args>[^\n]*)")
+LANE_CALL = re.compile(r"ci_lanes\.py[\"']?\s+run\s+(?P<args>[^\n]*)")
+PREPARE = re.compile(r"setup-ci-env\.sh[\"']?\s+prepare\b")
+STABLE_FLAG = re.compile(r"--channel\s+stable\b")
 ERRATA_REF = re.compile(r"(?P<path>[^#]+)#(?P<id>ERRATA-\d{3})")
 
 
 def load(path=LANES):
     return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def workflow_of(item):
+    """Workflow file basename for a unit or staged entry (units default to ci.yml)."""
+    return str(item.get("workflow", DEFAULT_WORKFLOW)).rsplit("/", 1)[-1]
 
 
 def runs_on(unit, channel):
@@ -48,8 +57,10 @@ def runs_on(unit, channel):
     return channel == "nightly"
 
 
-def select(doc, channel, job=None, set_name=None):
+def select(doc, channel, job=None, set_name=None, workflow=None):
     units = [u for u in doc["units"] if runs_on(u, channel)]
+    if workflow is not None:
+        units = [u for u in units if workflow_of(u) == workflow]
     if job is not None:
         units = [u for u in units if u["job"] == job]
     if set_name is not None:
@@ -66,7 +77,7 @@ def errata_status(root, ref):
     match = ERRATA_REF.fullmatch(ref or "")
     if not match:
         return None
-    path = root / match["path"]
+    path = Path(root) / match["path"]
     if not path.is_file():
         return None
     lines = path.read_text(encoding="utf-8").splitlines()
@@ -80,16 +91,26 @@ def errata_status(root, ref):
     return None
 
 
-def validate_doc(doc, root=ROOT):
-    """Membership-record checks that need no workflow parser."""
+def rust_sources(root):
+    """Workspace Rust sources, pruning build output and vendored trees."""
+    skip = {"vendor", "lvgl", ".git", "node_modules"}
+    for directory, children, files in os.walk(root):
+        children[:] = [c for c in children if c not in skip and not c.startswith("target")]
+        for name in files:
+            if name.endswith(".rs"):
+                yield Path(directory) / name
+
+
+def validate_doc(doc, root=ROOT, deep=True):
+    """Membership-record checks. `deep` adds the repository-file checks."""
     errors = []
+    root = Path(root)
     if doc.get("schema") != 1:
         errors.append("schema must be 1")
     units = doc.get("units")
     if not isinstance(units, list) or not units:
         return errors + ["units must be a non-empty list"]
-    seen = set()
-    by_id = {}
+    seen, by_id = set(), {}
     for unit in units:
         uid = unit.get("id")
         where = "unit %r" % uid
@@ -104,6 +125,8 @@ def validate_doc(doc, root=ROOT):
             errors.append(where + ": set must be one of %s" % ", ".join(SETS))
         if not isinstance(unit.get("job"), str) or not unit["job"]:
             errors.append(where + ": job is required")
+        if not workflow_of(unit).endswith(".yml"):
+            errors.append(where + ": workflow must name a .yml file")
         run = unit.get("run")
         if not isinstance(run, list) or not run or not all(isinstance(c, str) and c for c in run):
             errors.append(where + ": run must be a non-empty list of commands")
@@ -130,11 +153,14 @@ def validate_doc(doc, root=ROOT):
                 errors.append(where + ": intersection unit uses nightly-only %s (INV-C8)"
                               % ", ".join(found))
         if unit.get("set") == "quarantine":
-            status = errata_status(root, unit.get("errata"))
-            if status is None:
+            if not ERRATA_REF.fullmatch(unit.get("errata") or ""):
                 errors.append(where + ": quarantine unit must cite an existing errata entry")
-            elif "\U0001F7E2" in status:
-                errors.append(where + ": cited errata is resolved; leave quarantine")
+            elif deep:
+                status = errata_status(root, unit["errata"])
+                if status is None:
+                    errors.append(where + ": quarantine unit must cite an existing errata entry")
+                elif "\U0001F7E2" in status:
+                    errors.append(where + ": cited errata is resolved; leave quarantine")
         elif "errata" in unit:
             errors.append(where + ": only quarantine units cite errata")
     for unit in units:
@@ -143,9 +169,10 @@ def validate_doc(doc, root=ROOT):
             cover = by_id.get(exclude.get("covered_by"))
             if cover is None or not runs_on(cover, "nightly"):
                 errors.append(where + ": covered_by must name a unit that runs")
+            if not deep:
+                continue
             defined = root / str(exclude.get("defined_in", ""))
-            name = exclude.get("test", "")
-            pattern = re.compile(r"\bfn\s+%s\s*\(" % re.escape(name))
+            pattern = re.compile(r"\bfn\s+%s\s*\(" % re.escape(exclude.get("test", "")))
             if not defined.is_file() or not pattern.search(defined.read_text(encoding="utf-8")):
                 errors.append(where + ": defined_in must contain the skipped test")
             else:
@@ -155,101 +182,136 @@ def validate_doc(doc, root=ROOT):
                 if others:
                     errors.append(where + ": test name is not unique; --exact --skip would also "
                                   "drop %s" % ", ".join(str(p.relative_to(root)) for p in others))
-    for staged in doc.get("staged", []):
-        if not (root / staged.get("workflow", "")).is_file() or not staged.get("reason"):
-            errors.append("staged entry %r needs an existing workflow and a reason" % staged)
+    for kind in ("staged", "not_build_units"):
+        for entry in doc.get(kind, []):
+            if not entry.get("reason") or not entry.get("workflow") or not entry.get("job"):
+                errors.append("%s entry %r needs a workflow, a job and a reason" % (kind, entry))
+            elif deep and not (root / entry["workflow"]).is_file():
+                errors.append("%s entry %r names a missing workflow" % (kind, entry))
+    sets_by_job = {}
+    for item in units:
+        sets_by_job.setdefault((workflow_of(item), item.get("job")), set()).add(item.get("set"))
+    for (workflow, job_id), sets in sorted(sets_by_job.items(), key=str):
+        if len(sets) > 1:
+            errors.append("%s/%s: mixes %s units; one job holds one set so its check can be "
+                          "required or advisory" % (workflow, job_id, " and ".join(sorted(sets))))
     return errors
-
-
-def rust_sources(root):
-    """Workspace Rust sources, pruning build output and vendored trees."""
-    skip = {"vendor", "lvgl", ".git", "node_modules"}
-    for directory, children, files in os.walk(root):
-        children[:] = [c for c in children if c not in skip and not c.startswith("target")]
-        for name in files:
-            if name.endswith(".rs"):
-                yield Path(directory) / name
 
 
 def step_texts(job):
     return [step.get("run", "") for step in job.get("steps", []) if isinstance(step, dict)]
 
 
+MATRIX_REF = re.compile(r"^[\"']?\$\{\{\s*matrix\.(?P<key>[A-Za-z0-9_-]+)\s*\}\}[\"']?$")
+
+
 def parse_lane_args(text):
+    """Parse a runner call; `--job "${{ matrix.job }}"` yields a matrix reference."""
+    text = re.sub(r"\$\{\{\s*([^}]*?)\s*\}\}", lambda m: "${{" + m.group(1).replace(" ", "") + "}}", text)
     tokens = text.split()
     values = {}
-    for flag in ("--channel", "--job", "--set"):
+    for flag in ("--channel", "--job", "--set", "--workflow"):
         if flag in tokens[:-1]:
             values[flag[2:]] = tokens[tokens.index(flag) + 1]
+    values.setdefault("workflow", DEFAULT_WORKFLOW)
     return values
+
+
+def expand_jobs(call, job):
+    """Job names a call selects, expanding a matrix reference from its own job."""
+    value = call.get("job")
+    match = MATRIX_REF.match(value or "")
+    if not match:
+        return [value] if value else []
+    values = ((job.get("strategy") or {}).get("matrix") or {}).get(match["key"])
+    return [str(v) for v in values] if isinstance(values, list) else []
 
 
 def validate_workflows(doc, load_yaml, root=ROOT):
     """Workflow checks: membership not restated, lanes wired, INV-C9."""
     errors = []
-    workflows = {path.name: load_yaml(path.read_text(encoding="utf-8"))
-                 for path in sorted((root / ".github" / "workflows").glob("*.yml"))}
+    workflows = {path.name: load_yaml(path.read_text(encoding="utf-8")) or {}
+                 for path in sorted((Path(root) / ".github" / "workflows").glob("*.yml"))}
+    staged = {(workflow_of(s), s.get("job"))
+              for s in doc.get("staged", []) + doc.get("not_build_units", [])}
+    units = doc["units"]
+    nightly_covered, stable_covered = set(), set()
     for name, document in workflows.items():
-        for job_id, job in (document.get("jobs") or {}).items():
+        jobs = document.get("jobs") or {}
+        for job_id, job in jobs.items():
             if job.get("continue-on-error"):
                 errors.append("%s/%s: continue-on-error masks the job result (INV-C9)" % (name, job_id))
             for step in job.get("steps", []):
                 if isinstance(step, dict) and step.get("continue-on-error"):
                     errors.append("%s/%s: step continue-on-error (INV-C9)" % (name, job_id))
-            for text in step_texts(job):
+            texts = step_texts(job)
+            for text in texts:
                 if re.search(r"\|\|\s*true\b", text):
                     errors.append("%s/%s: `|| true` masks a step (INV-C9)" % (name, job_id))
-    ci = workflows.get("ci.yml", {})
-    jobs = ci.get("jobs", {})
-    staged = {(s["workflow"].rsplit("/", 1)[-1], s["job"]) for s in doc.get("staged", [])}
-    unit_jobs = {u["job"] for u in doc["units"]}
-    nightly_jobs, stable_sets = set(), set()
-    for job_id, job in jobs.items():
-        texts = step_texts(job)
-        prepares = [t for t in texts if re.search(r"setup-ci-env\.sh[\"']?\s+prepare\b", t)]
-        calls = [parse_lane_args(m["args"]) for t in texts for m in LANE_CALL.finditer(t)]
-        if prepares and not calls and ("ci.yml", job_id) not in staged:
-            errors.append("ci.yml/%s: prepares a compiler but runs no lane units and is not staged" % job_id)
-        if calls:
-            for text in texts:
-                if "ci_lanes.py" in text or "setup-ci-env.sh" in text:
+            prepares = [t for t in texts if PREPARE.search(t)]
+            calls = [parse_lane_args(m["args"]) for t in texts for m in LANE_CALL.finditer(t)]
+            exempt = (name, job_id) in staged or (name, "*") in staged
+            if prepares and not calls and not exempt:
+                errors.append("%s/%s: prepares a compiler but runs no lane units and is not staged"
+                              % (name, job_id))
+            if calls:
+                for text in texts:
+                    if "ci_lanes.py" in text or "setup-ci-env.sh" in text:
+                        continue
+                    if DIRECT_CARGO.search(text):
+                        errors.append("%s/%s: invokes cargo directly; run it as a lane unit"
+                                      % (name, job_id))
+            for call in calls:
+                channel = call.get("channel")
+                if call["workflow"] != name:
+                    errors.append("%s/%s: lane call selects --workflow %s; a workflow runs only its "
+                                  "own units" % (name, job_id, call["workflow"]))
                     continue
-                if DIRECT_CARGO.search(text):
-                    errors.append("ci.yml/%s: invokes cargo directly; run it as a lane unit" % job_id)
-        for call in calls:
-            channel = call.get("channel")
-            if channel not in CHANNELS:
-                errors.append("ci.yml/%s: lane call needs --channel stable|nightly" % job_id)
-                continue
-            lane_prepare = [t for t in prepares if ("--channel stable" in t) == (channel == "stable")]
-            if not lane_prepare:
-                errors.append("ci.yml/%s: %s lane call without a %s cohort prepare" % (job_id, channel, channel))
-            if channel == "nightly":
-                if call.get("job") != job_id:
-                    errors.append("ci.yml/%s: nightly lane call must select --job %s" % (job_id, job_id))
-                nightly_jobs.add(job_id)
-            else:
-                stable_sets.add(call.get("set"))
-    for job_id in sorted(unit_jobs - set(jobs)):
-        errors.append("units name job %r, which ci.yml does not define" % job_id)
-    for job_id in sorted(unit_jobs - nightly_jobs):
-        errors.append("ci.yml/%s: units of this job never run on the nightly lane" % job_id)
-    # PCDN-45 (a): a job's required/advisory status must follow from one set.
-    sets_by_job = {}
-    for item in doc["units"]:
-        sets_by_job.setdefault(item["job"], set()).add(item["set"])
-    for job_id, sets in sorted(sets_by_job.items()):
-        if len(sets) > 1:
-            errors.append("ci.yml/%s: mixes %s units; one job holds one set so its check can be "
-                          "required or advisory" % (job_id, " and ".join(sorted(sets))))
-    if "intersection" not in stable_sets:
-        errors.append("ci.yml: no stable lane runs the intersection set")
-    for workflow, job_id in staged:
+                if channel not in CHANNELS:
+                    errors.append("%s/%s: lane call needs --channel stable|nightly" % (name, job_id))
+                    continue
+                if not any(bool(STABLE_FLAG.search(t)) == (channel == "stable") for t in prepares):
+                    errors.append("%s/%s: %s lane call without a %s cohort prepare"
+                                  % (name, job_id, channel, channel))
+                if channel == "nightly":
+                    if call.get("job") != job_id:
+                        errors.append("%s/%s: nightly lane call must select --job %s"
+                                      % (name, job_id, job_id))
+                    nightly_covered.add((name, job_id))
+                elif call.get("set") == "intersection":
+                    stable_covered.update((name, u["job"]) for u in units
+                                          if workflow_of(u) == name and u["set"] == "intersection")
+                elif call.get("job"):
+                    selected = expand_jobs(call, job)
+                    if not selected:
+                        errors.append("%s/%s: stable lane call selects no job" % (name, job_id))
+                    for target_job in selected:
+                        target = [u for u in units if workflow_of(u) == name and u["job"] == target_job]
+                        if not target:
+                            errors.append("%s/%s: stable lane call selects job %r, which has no units"
+                                          % (name, job_id, target_job))
+                        if any(u["set"] != "intersection" for u in target):
+                            errors.append("%s/%s: stable lane call selects non-intersection units"
+                                          % (name, job_id))
+                        stable_covered.add((name, target_job))
+    for unit in units:
+        key = (workflow_of(unit), unit["job"])
+        if key[0] not in workflows:
+            errors.append("unit %r names workflow %s, which does not exist" % (unit["id"], key[0]))
+            continue
+        if unit["job"] not in (workflows[key[0]].get("jobs") or {}):
+            errors.append("units name job %r, which %s does not define" % (unit["job"], key[0]))
+            continue
+        if key not in nightly_covered:
+            errors.append("%s/%s: units of this job never run on the nightly lane" % key)
+        if unit["set"] == "intersection" and key not in stable_covered:
+            errors.append("%s: no stable lane runs the intersection set (unit %r)" % (key[0], unit["id"]))
+    for workflow, job_id in sorted(staged, key=str):
         if workflow not in workflows:
             errors.append("staged workflow %s does not exist" % workflow)
         elif job_id != "*" and job_id not in (workflows[workflow].get("jobs") or {}):
             errors.append("staged job %s/%s does not exist" % (workflow, job_id))
-    return errors
+    return sorted(set(errors), key=errors.index)
 
 
 def yaml_loader():
@@ -257,8 +319,9 @@ def yaml_loader():
     return lambda text: yaml.safe_load(text)
 
 
-def execute(units, channel, root=ROOT):
+def execute(units, channel, cwd=None):
     grouped = os.environ.get("GITHUB_ACTIONS") == "true"
+    cwd = Path(cwd or Path.cwd())
     results = []
     for unit in units:
         label = "%s [%s, %s lane]" % (unit["id"], unit["set"], channel)
@@ -271,7 +334,7 @@ def execute(units, channel, root=ROOT):
         for command in unit.get("setup", []) + unit["run"]:
             print("+ " + command, flush=True)
             status = subprocess.run(["bash", "-c", "set -euo pipefail; " + command],
-                                    cwd=root, env=env, check=False).returncode
+                                    cwd=cwd, env=env, check=False).returncode
             if status:
                 break
         if grouped:
@@ -292,17 +355,20 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="mode", required=True)
     run = sub.add_parser("run")
     run.add_argument("--channel", choices=CHANNELS, required=True)
+    run.add_argument("--workflow", default=DEFAULT_WORKFLOW)
     group = run.add_mutually_exclusive_group(required=True)
     group.add_argument("--job")
     group.add_argument("--set", dest="set_name", choices=SETS)
     listing = sub.add_parser("list")
     listing.add_argument("--channel", choices=CHANNELS)
+    listing.add_argument("--workflow")
     sub.add_parser("check")
     args = parser.parse_args(argv)
     doc = load()
-    errors = validate_doc(doc)
     if args.mode == "check":
-        errors += validate_workflows(doc, yaml_loader())
+        errors = validate_doc(doc) + validate_workflows(doc, yaml_loader())
+    else:
+        errors = validate_doc(doc, Path.cwd(), deep=False)
     if errors:
         print("ci_lanes.json refused:\n  " + "\n  ".join(errors), file=sys.stderr)
         return 2
@@ -311,16 +377,15 @@ def main(argv=None):
               (len(doc["units"]), len(doc.get("staged", []))))
         return 0
     if args.mode == "list":
-        for unit in doc["units"]:
-            if args.channel and not runs_on(unit, args.channel):
-                continue
-            print("%-26s %-13s %-24s %s" % (unit["id"], unit["set"], unit["job"], " && ".join(unit["run"])))
+        for unit in select(doc, args.channel or "nightly", workflow=args.workflow):
+            print("%-26s %-13s %-30s %s" % (unit["id"], unit["set"],
+                                            workflow_of(unit) + "/" + unit["job"], " && ".join(unit["run"])))
         return 0
     cohort = os.environ.get("RLVGL_COHORT_CHANNEL")
     if cohort and cohort != args.channel:
         print("Prepared %s cohort cannot run the %s lane" % (cohort, args.channel), file=sys.stderr)
         return 2
-    units = select(doc, args.channel, job=args.job, set_name=args.set_name)
+    units = select(doc, args.channel, job=args.job, set_name=args.set_name, workflow=args.workflow)
     if not units:
         print("No lane units selected for %s" % vars(args), file=sys.stderr)
         return 2

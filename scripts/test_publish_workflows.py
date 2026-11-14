@@ -56,19 +56,35 @@ class PublishWorkflows(unittest.TestCase):
         self.assertLess(names.index('Verify frozen release source'), names.index('Authenticate with crates.io'))
         self.assertLess(names.index('Preserve publish helper from workflow revision'), names.index('Checkout frozen release source'))
         shard_jobs = shards['jobs']
+        consumers = {'lib': 'bash consumers/lib-smoke/gate_p.sh',
+                     'creator': 'bash consumers/creator-cli/smoke.sh',
+                     'user-sim': 'bash consumers/user-sim/gate_p.sh'}
+        stable_shards = [job + '-stable' for job in consumers]
         self.assertEqual(set(shard_jobs['gate-p']['needs']),
-                         {'precommit', 'supplements', 'stage', 'lib', 'creator', 'user-sim'})
+                         {'precommit', 'supplements', 'stage', *consumers, *stable_shards})
+        aggregate = '\n'.join(s.get('run', '') for s in shard_jobs['gate-p']['steps'])
+        for job in [*consumers, *stable_shards]:
+            self.assertIn("test '${{ needs.%s.result }}' = success" % job, aggregate)
         self.assertNotIn('continue-on-error', shard_jobs['gate-p'])
         self.assertNotIn('if', shard_jobs['gate-p'])  # Failed/skipped shard skips aggregate.
         self.assertEqual(set(shard_jobs['stage']['needs']), {'precommit', 'supplements'})
         self.assertTrue(any('setup-ci-env.sh freshness' in s.get('run', '')
                             for s in shard_jobs['gate-p']['steps']))
-        for job, command in [('lib', 'bash consumers/lib-smoke/gate_p.sh'),
-                             ('creator', 'bash consumers/creator-cli/smoke.sh'),
-                             ('user-sim', 'bash consumers/user-sim/gate_p.sh')]:
-            self.assertEqual(shard_jobs[job]['needs'], 'stage')
-            self.assertIn(command, [s.get('run') for s in shard_jobs[job]['steps']])
-        for name in ['precommit', 'supplements', 'stage', 'lib', 'creator', 'user-sim']:
+        # Consumer commands live once in scripts/ci_lanes.json (CRATES-CI-00
+        # section 5 item 7); each shard runs its unit on one lane.
+        lanes = json.loads((ROOT / 'scripts/ci_lanes.json').read_text())
+        for job, command in consumers.items():
+            units = [u for u in lanes['units']
+                     if u.get('workflow') == 'gate-p-shards.yml' and u['job'] == job]
+            self.assertEqual([u['run'] for u in units], [[command]])
+            self.assertEqual(units[0]['set'], 'intersection')
+            for shard, channel in ((job, 'nightly'), (job + '-stable', 'stable')):
+                self.assertEqual(shard_jobs[shard]['needs'], 'stage')
+                runs = '\n'.join(s.get('run', '') for s in shard_jobs[shard]['steps'])
+                self.assertIn('ci_lanes.py" run --workflow gate-p-shards.yml --channel %s --job %s'
+                              % (channel, job), runs)
+                self.assertEqual('--channel stable' in runs, channel == 'stable')
+        for name in ['precommit', 'supplements', 'stage', *consumers, *stable_shards]:
             steps = shard_jobs[name]['steps']
             checkouts = [s for s in steps if s.get('uses', '').startswith('actions/checkout@')]
             self.assertEqual(checkouts[-1]['with']['ref'], '${{ inputs.source_sha }}')

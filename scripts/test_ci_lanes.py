@@ -169,17 +169,27 @@ class WorkflowTests(unittest.TestCase):
     def test_one_set_per_job(self):
         doc = copy.deepcopy(self.doc)
         unit(doc, "host-docs")["job"] = "build"
-        self.assertRefused("mixes intersection and nightly-only units", doc)
+        errors = lanes.validate_doc(doc)
+        self.assertTrue(any("mixes intersection and nightly-only units" in e for e in errors), errors)
 
     def test_nightly_call_selects_its_own_job(self):
         self.mutate("python3 scripts/ci_lanes.py run --channel nightly --job boards",
                     "python3 scripts/ci_lanes.py run --channel nightly --job chipdb")
         self.assertRefused("nightly lane call must select --job boards")
 
+    MATRIX = "        job: [build, stm32h747i-disco, chipdb, boards]"
+
     def test_stable_lane_must_exist(self):
-        self.mutate("python3 scripts/ci_lanes.py run --channel stable --set intersection",
-                    "python3 scripts/ci_lanes.py run --channel stable --job build")
-        self.assertRefused("no stable lane runs the intersection set")
+        self.mutate(self.MATRIX, "        job: [build, stm32h747i-disco, chipdb]")
+        self.assertRefused("ci.yml: no stable lane runs the intersection set (unit 'boards-afdb')")
+
+    def test_stable_matrix_selects_only_intersection_jobs(self):
+        self.mutate(self.MATRIX, "        job: [build, stm32h747i-disco, chipdb, boards, nightly-only]")
+        self.assertRefused("ci.yml/stable: stable lane call selects non-intersection units")
+
+    def test_stable_matrix_jobs_must_have_units(self):
+        self.mutate(self.MATRIX, "        job: [build, stm32h747i-disco, chipdb, boards, no-such-job]")
+        self.assertRefused("selects job 'no-such-job', which has no units")
 
     def test_stable_lane_needs_stable_cohort(self):
         self.mutate("bash scripts/setup-ci-env.sh prepare --channel stable",
@@ -188,8 +198,35 @@ class WorkflowTests(unittest.TestCase):
 
     def test_unlisted_compiler_job_is_refused(self):
         doc = copy.deepcopy(self.doc)
-        doc["staged"] = [s for s in doc["staged"] if s["job"] != "polish"]
-        self.assertRefused("prepares a compiler but runs no lane units", doc)
+        doc["staged"] = [s for s in doc["staged"] if s["job"] != "precommit"]
+        self.assertRefused("gate-p-shards.yml/precommit: prepares a compiler but runs no lane units", doc)
+        doc = copy.deepcopy(self.doc)
+        doc["not_build_units"] = []
+        self.assertRefused("gate-p-shards.yml/stage: prepares a compiler but runs no lane units", doc)
+
+    def test_lane_calls_stay_in_their_workflow(self):
+        path = self.root / ".github/workflows/gate-r.yml"
+        text = path.read_text(encoding="utf-8")
+        old = "run --workflow gate-r.yml --channel stable --job gate-r"
+        self.assertEqual(text.count(old), 1)
+        path.write_text(text.replace(old, "run --workflow ci.yml --channel stable --set intersection"),
+                        encoding="utf-8")
+        self.assertRefused("a workflow runs only its own units")
+        self.assertRefused("gate-r.yml: no stable lane runs the intersection set")
+
+    def test_stable_call_selects_only_intersection_units(self):
+        doc = copy.deepcopy(self.doc)
+        for item in doc["units"]:
+            if item.get("workflow") == "gate-r.yml":
+                item["set"] = "nightly-only"
+                item["nightly_feature"] = "fixture"
+        self.assertRefused("stable lane call selects non-intersection units", doc)
+
+    def test_exemptions_need_reasons(self):
+        doc = copy.deepcopy(self.doc)
+        doc["not_build_units"][0]["reason"] = ""
+        errors = lanes.validate_doc(doc)
+        self.assertTrue(any("needs a workflow, a job and a reason" in e for e in errors), errors)
 
 
 if __name__ == "__main__":

@@ -47,12 +47,37 @@ jobs:
             --expected-manifest-sha "${{ steps.nightly.outputs.manifest_sha256 }}" \
             --source-sha "${{ steps.nightly.outputs.source_sha }}" \
             --workflow-sha "${{ steps.nightly.outputs.workflow_sha }}"
-      - name: Build rlvgl-creator
-        run: cargo build --bin rlvgl-creator --features creator,lottie
-      - name: Run creator pipeline
+      - name: Nightly lane units (scripts/ci_lanes.json)
+        run: python3 scripts/ci_lanes.py run --workflow creator-e2e.yml --channel nightly --job pipeline
+
+  # Stable lane (CRATES-CI-00 section 5 item 7): the same units on current stable.
+  stable:
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/iraa/rlvgl:latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          submodules: recursive
+      - name: Resolve immutable current stable cohort
+        id: stable
+        shell: bash
         run: |
-          target/debug/rlvgl-creator scan examples/assets-pack --manifest examples/assets-pack/manifest.yml
-          target/debug/rlvgl-creator convert examples/assets-pack --manifest examples/assets-pack/manifest.yml
-          target/debug/rlvgl-creator sync --out examples/assets-pack/out --manifest examples/assets-pack/manifest.yml
-          target/debug/rlvgl-creator scaffold examples/assets-pack/crate --manifest examples/assets-pack/manifest.yml
-          target/debug/rlvgl-creator vendor examples/assets-pack --out examples/assets-pack/out --allow MIT --manifest examples/assets-pack/manifest.yml
+          bash scripts/setup-ci-env.sh resolve --channel stable \
+            --output-dir "$RUNNER_TEMP/rlvgl-stable-cohort" \
+            --source-sha "$(git rev-parse HEAD)" \
+            --workflow-sha "$(git rev-parse HEAD)"
+      - name: Prepare stable build environment
+        shell: bash
+        run: |
+          bash scripts/setup-ci-env.sh prepare --channel stable \
+            --cohort "$RUNNER_TEMP/rlvgl-stable-cohort/cohort.json" \
+            --manifest "$RUNNER_TEMP/rlvgl-stable-cohort/channel-rust-stable.toml" \
+            --expected-manifest-sha "${{ steps.stable.outputs.manifest_sha256 }}" \
+            --source-sha "${{ steps.stable.outputs.source_sha }}" \
+            --workflow-sha "${{ steps.stable.outputs.workflow_sha }}"
+      - name: Stable lane units (scripts/ci_lanes.json)
+        run: python3 scripts/ci_lanes.py run --workflow creator-e2e.yml --channel stable --job pipeline

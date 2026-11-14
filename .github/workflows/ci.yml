@@ -77,9 +77,15 @@ jobs:
           ${{ runner.temp }}/rlvgl-stable-cohort/channel-rust-stable.toml
           ${{ runner.temp }}/rlvgl-stable-cohort/cohort.json
         if-no-files-found: error
-  # Stable lane: every intersection-set unit in scripts/ci_lanes.json.
+  # Stable lane: the intersection-set units of each ci.yml job, one fresh job per
+  # nightly job so both lanes see the same checkout isolation (generated chipdb
+  # assets from one unit must not leak into another).
   stable:
     needs: stable-cohort
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [build, stm32h747i-disco, chipdb, boards]
     runs-on: ubuntu-latest
     container:
       image: docker.io/iraa/rlvgl:latest
@@ -105,7 +111,7 @@ jobs:
             --source-sha "${{ needs.stable-cohort.outputs.source_sha }}" \
             --workflow-sha "${{ needs.stable-cohort.outputs.workflow_sha }}"
       - name: Stable lane units (scripts/ci_lanes.json)
-        run: python3 scripts/ci_lanes.py run --channel stable --set intersection
+        run: python3 scripts/ci_lanes.py run --channel stable --job "${{ matrix.job }}"
   publish-contracts:
     runs-on: ubuntu-latest
     permissions:
@@ -262,36 +268,6 @@ jobs:
         run: rustup target add thumbv7em-none-eabihf
       - name: Nightly lane units (scripts/ci_lanes.json)
         run: python3 scripts/ci_lanes.py run --channel nightly --job stm32h747i-disco-fatfs
-
-  polish:
-    needs: nightly-cohort
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    container:
-      image: docker.io/iraa/rlvgl:latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.nightly-cohort.outputs.source_sha }}
-          fetch-depth: 0
-          submodules: recursive
-      - name: Download immutable producer cohort
-        uses: actions/download-artifact@v4
-        with:
-          artifact-ids: ${{ needs.nightly-cohort.outputs.artifact_id }}
-          merge-multiple: true
-          path: ${{ runner.temp }}/rlvgl-nightly-cohort
-      - name: Prepare build environment
-        shell: bash
-        run: |
-          bash scripts/setup-ci-env.sh prepare \
-            --cohort "$RUNNER_TEMP/rlvgl-nightly-cohort/cohort.json" \
-            --manifest "$RUNNER_TEMP/rlvgl-nightly-cohort/channel-rust-nightly.toml" \
-            --expected-manifest-sha "${{ needs.nightly-cohort.outputs.manifest_sha256 }}" \
-            --source-sha "${{ needs.nightly-cohort.outputs.source_sha }}" \
-            --workflow-sha "${{ needs.nightly-cohort.outputs.workflow_sha }}"
-      - name: Run polish
-        run: bash scripts/pre-commit.sh
 
   chipdb:
     needs: nightly-cohort
