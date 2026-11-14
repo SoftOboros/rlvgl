@@ -2708,3 +2708,59 @@ decision.
 The 0.1.34 measurement found one floor for the main line and one false
 published declaration. Declaring it and checking it on every pull request
 keeps it true; one number is what users read.
+
+### 0.1.36 — 2026-11-14 — drafted
+
+**Author:** RLVGL Maintainer (Claude), proposing PCDN-48 for I. Abbott's decision
+**Change kind:** semantic
+**Touches:** §5 item 7 (declared floor); §15 0.1.35 Consequences; CRATES-CI
+ERRATA-006; package version allocations
+**Summary:** 0.1.35's implementation fails the Gate P drift check for 22
+packages already published at their current versions, contrary to its
+Consequences paragraph. Proposes how the declared floor reaches those
+packages. 0.1.35 stays ratified; its implementation is held off the release
+branch until this is decided.
+
+#### Correction
+
+0.1.35's Consequences paragraph is wrong: the drift check compares
+`Cargo.toml.orig`, so adding `rust-version` to a package at a published
+version is refused until that package gets a new version (ERRATA-006). Every
+other 0.1.35 statement stands. The held implementation (`ef04958`) is
+otherwise verified: the floor lane passes on 1.88, a false 1.87 floor fails
+it, and all six stable Clippy units pass. Declaring 1.88 also enables a
+`collapsible_if` Clippy suggestion in `rlvgl-playit` (`let` chains), fixed in
+the held commit; that source change alone also drifts `rlvgl-playit` 0.2.4.
+
+#### PCDN-48 — decision requested
+
+- **(a) Recommended: declare at each package's next version.** The packages
+  already getting a new version in this line declare 1.88 now: `rlvgl`,
+  `rlvgl-platform`, `rlvgl-widgets`, `rlvgl-ui`, `rlvgl-app-disco-demo`
+  (0.3.0) and `rlvgl-app-demo` (0.2.6). Allocate `rlvgl-playit` 0.2.5 so
+  ERRATA-005's false 1.85 is corrected on crates.io and the Clippy fix ships.
+  The other 21 declare 1.88 in the commit that next gives them a new version.
+  The floor lane still builds every publishable package on 1.88 on every pull
+  request; `msrv_floor.py` refuses any declared floor other than 1.88 and
+  lists the undeclared packages. §5 item 7 becomes: every publishable
+  package MUST build on the floor, and MUST declare it when next published.
+- **(b) Alternative: patch-bump all 22 now.** Every package declares 1.88 in
+  this line, at the cost of 22 republished crates with no code change, 21 of
+  them outside the 0.3.0 cascade.
+- **(c) Not recommended: exempt the `rust-version` line from the drift
+  comparison.** The declaration would never reach crates.io for those
+  versions, and the drift guard gains an exception.
+
+#### Boundary
+
+Proposal only. No manifest, version, receipt, script or workflow change on the
+release branch until PCDN-48 is decided. Option (a) would admit a narrowed
+`ef04958`: 7 manifests (plus the `rlvgl-playit` version), their receipt
+replacements, the `msrv_floor.py` relaxation and the §5 item 7 wording.
+
+#### Rationale
+
+The drift guard is right to refuse silent manifest changes at published
+versions; the rollout has to respect it. Option (a) gets the floor checked
+everywhere now and declared on crates.io at the natural pace, without
+republishing unchanged code.

@@ -396,6 +396,8 @@ required `ci.yml` `floor` job installs it (`scripts/msrv_floor.py prepare`) and
 runs the `floor` set of `scripts/ci_lanes.json`, building every publishable
 package on it with `--locked`. A change needing a newer compiler or std API
 than the floor must raise the floor through §5 item 7 first.
+Held: the implementation fails the Gate P drift check for 22 packages at
+published versions (CRATES-CI ERRATA-006); rollout awaits PCDN-48 (§15 0.1.36).
 
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify

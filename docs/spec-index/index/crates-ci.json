@@ -1,5 +1,5 @@
 {
-  "edge_count": 66,
+  "edge_count": 68,
   "edges": [
     {
       "edge_type": "cites",
@@ -363,89 +363,103 @@
       "kind_provenance": "inferred",
       "line": 21,
       "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-005-ERRATA-006"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 22,
+      "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-004-ERRATA-005"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 22,
-      "source": "docs/crates-ci/ERRATA.md",
-      "target": "EOQ-003-ERRATA-003"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 22,
-      "source": "docs/crates-ci/ERRATA.md",
-      "target": "INV-C9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
       "line": 23,
       "source": "docs/crates-ci/ERRATA.md",
-      "target": "EOQ-002-ERRATA-002"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 24,
-      "source": "docs/crates-ci/ERRATA.md",
-      "target": "EOQ-001-ERRATA-001"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 42,
-      "source": "docs/crates-ci/ERRATA.md",
-      "target": "EOQ-004-ERRATA-005"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 76,
-      "source": "docs/crates-ci/ERRATA.md",
-      "target": "EOQ-004-ERRATA-005"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 151,
-      "source": "docs/crates-ci/ERRATA.md",
-      "target": "INV-C1"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 151,
-      "source": "docs/crates-ci/ERRATA.md",
-      "target": "INV-C6"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 173,
-      "source": "docs/crates-ci/ERRATA.md",
-      "target": "EOQ-002-ERRATA-002"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 220,
-      "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-003-ERRATA-003"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 244,
+      "line": 23,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "INV-C9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 258,
+      "line": 24,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-002-ERRATA-002"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 25,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-001-ERRATA-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 45,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-005-ERRATA-006"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 93,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-004-ERRATA-005"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 127,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-004-ERRATA-005"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 202,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "INV-C1"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 202,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "INV-C6"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 224,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-002-ERRATA-002"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 271,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-003-ERRATA-003"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 295,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "INV-C9"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 309,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-003-ERRATA-003"
     },
@@ -466,13 +480,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 59,
-    "errata": 5,
+    "amendment": 60,
+    "errata": 6,
     "gate": 13,
     "invariant": 11,
-    "rationale": 30
+    "rationale": 31
   },
-  "object_count": 118,
+  "object_count": 121,
   "objects": [
     {
       "attrs": {
@@ -2410,6 +2424,47 @@
     },
     {
       "attrs": {
+        "author": "RLVGL Maintainer (Claude), proposing PCDN-48 for I. Abbott's decision",
+        "change_kind": "semantic",
+        "chronological_rank": 53,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-11-14",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": true,
+        "rev": "0.1.36",
+        "shape": "block",
+        "status": "drafted",
+        "summary": "0.1.35's implementation fails the Gate P drift check for 22",
+        "touches": [
+          "§5 item 7 (declared floor); §15 0.1.35 Consequences; CRATES-CI"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2712,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.36",
+      "text": "0.1.35's implementation fails the Gate P drift check for 22"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "§5 item 7 (declared floor); §15 0.1.35 Consequences; CRATES-CI"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 2712,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.36-rationale",
+      "text": "The drift guard is right to refuse silent manifest changes at published\nversions; the rollout has to respect it. Option (a) gets the floor checked\neverywhere now and declared on crates.io at the natural pace, without\nrepublishing unchanged code."
+    },
+    {
+      "attrs": {
         "checked": true,
         "cited_ids": []
       },
@@ -2867,7 +2922,16 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 36,
+      "line": 38,
+      "obj_id": "crates-ci:ERRATA-006",
+      "text": "Declaring the floor on already-published versions fails the Gate P drift check"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/crates-ci/ERRATA.md",
+      "family": "crates-ci",
+      "kind": "errata",
+      "line": 87,
       "obj_id": "crates-ci:ERRATA-005",
       "text": "`rlvgl-playit` declares Rust 1.85 but needs 1.88"
     },
@@ -2876,7 +2940,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 78,
+      "line": 129,
       "obj_id": "crates-ci:ERRATA-001",
       "text": "Core and bridge deferral breaks unpublished core resolution"
     },
@@ -2885,7 +2949,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 147,
+      "line": 198,
       "obj_id": "crates-ci:ERRATA-002",
       "text": "Continuation source is not frozen to its selected release"
     },
@@ -2894,7 +2958,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 180,
+      "line": 231,
       "obj_id": "crates-ci:ERRATA-004",
       "text": "`polish` CI job can never run"
     },
@@ -2903,7 +2967,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 213,
+      "line": 264,
       "obj_id": "crates-ci:ERRATA-003",
       "text": "fatfs firmware CI job cannot fail"
     }
