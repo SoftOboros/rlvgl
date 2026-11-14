@@ -95,6 +95,14 @@
       ]
     },
     {
+      "id": "platform-arm-compile-fail",
+      "set": "intersection",
+      "job": "stm32h747i-disco",
+      "run": [
+        "python3 scripts/arm_compile_fail.py"
+      ]
+    },
+    {
       "id": "disco-firmware",
       "set": "intersection",
       "job": "stm32h747i-disco",
@@ -239,6 +247,15 @@
       "job": "precommit",
       "run": [
         "RUSTFLAGS=\"\" cargo clippy -p rlvgl-platform --lib --target thumbv7em-none-eabihf --features stm32h747i_disco,dma2d,audio,sd_storage,splash -- -D warnings"
+      ]
+    },
+    {
+      "id": "gate-p-arm-compile-fail",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "python3 scripts/arm_compile_fail.py"
       ]
     },
     {

@@ -475,9 +475,19 @@ test and flags `mic_capture.rs`).
 
 Verification so far (docker-vm container, local): board-target Clippy with
 `-D warnings` passes on stable 1.100.0 and nightly 1.102.0; the CM7 firmware
-builds; host workspace Clippy and tests pass. Compile-fail tests for C to F
-are not written yet: the DMA2D API is ARM-only, so they need a
-`thumbv7em-none-eabihf` compile-fail harness rather than host trybuild.
+builds; host workspace Clippy and tests pass.
+
+Compile-fail coverage: `scripts/arm_compile_fail.py` checks fixtures in
+`platform/tests/arm_compile_fail/` as `no_std` libraries for
+`thumbv7em-none-eabihf` (host trybuild cannot build the ARM-only API). Calls to
+items A to E and `Dma2dOverlayCtx::new` without `unsafe` fail with E0133, writing
+the private `fb` field fails with E0616, and `MicCapture::init` with local
+buffers fails with E0597; a positive-control fixture using every API correctly
+compiles. All 11 pass on stable 1.100.0 and nightly 1.102.0. Negative control:
+against the pre-change platform at `f5ae1bc`, nine expect-error fixtures compile
+and `f_overlay_new` fails differently (E0599, no such constructor), so each can
+fail. The runner is a both-compilers unit in `ci.yml` (`stm32h747i-disco`) and in
+the Gate P `precommit` job.
 
 **Not proposed here.** Retiring the raw functions in favor of the typed
 `InFlight`/`DcaBuf` API is the right long-term fix and belongs to a DCB

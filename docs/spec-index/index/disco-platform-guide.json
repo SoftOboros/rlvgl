@@ -95,21 +95,21 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 498,
+      "line": 508,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "INV-D9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 499,
+      "line": 509,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "INV-D10"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 557,
+      "line": 567,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "SBC-INV-7"
     }
@@ -197,7 +197,7 @@
       "doc": "docs/disco-platform-guide/ERRATA.md",
       "family": "disco-platform-guide",
       "kind": "errata",
-      "line": 503,
+      "line": 513,
       "obj_id": "disco-platform-guide:ERRATA-005",
       "text": "`stm32h747i-disco` example cannot pass board-target Clippy or rule 7"
     }
