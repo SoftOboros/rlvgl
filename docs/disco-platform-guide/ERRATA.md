@@ -38,7 +38,7 @@ records no inferred historical issues beyond the entries below.
 
 | EOQ id | Errata | Ask |
 |---|---|---|
-| `EOQ-001-ERRATA-001` | [ERRATA-001](#errata-001--unsafe-block-hygiene-rule-is-normative-but-not-mechanically-enforced) | Which mechanism enforces rule 7 (Clippy lints, a `discipline.rs` rule, or both), and which ratified document owns the rule? |
+| *(none)* | — | — |
 
 ---
 
@@ -46,7 +46,7 @@ records no inferred historical issues beyond the entries below.
 
 | Id | Title | Status | Phase | First seen |
 |---|---|---|---|---|
-| `ERRATA-001` | Unsafe block hygiene rule is normative but not mechanically enforced | 🔴 open | Register-Mashing Discipline rule 7 (`CLAUDE.md`) | 2026-11-14 |
+| `ERRATA-001` | Unsafe block hygiene rule is normative but not mechanically enforced | 🟡 diagnosed (owner chose Clippy lint, 2026-11-14) | Register-Mashing Discipline rule 7 (`CLAUDE.md`) | 2026-11-14 |
 | `ERRATA-002` | ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent | 🟡 fix landed (`aac8c86`); hosted verification pending | Pre-Publish Validation Phase 1 (`CLAUDE.md`); `.github/workflows/ci.yml` | 2026-11-14 |
 | `ERRATA-003` | Zephyr builds always send the second panel reset pulse | 🟡 diagnosed | DISCO Zephyr port; `platform/src/display_init.rs` | 2026-11-14 |
 
@@ -54,12 +54,12 @@ records no inferred historical issues beyond the entries below.
 
 ## ERRATA-001 — Unsafe block hygiene rule is normative but not mechanically enforced
 
-**Status:** 🔴 open
+**Status:** 🟡 diagnosed — owner disposition 2026-11-14: enforce with Clippy
 **First seen:** 2026-11-14
 **Owning phase:** Register-Mashing Discipline rule 7 (`CLAUDE.md`, "Unsafe
 block hygiene"). No ratified DISCO phase document restates or owns the rule.
-**EOQ:** `EOQ-001-ERRATA-001` — which mechanism enforces rule 7, and which
-ratified document owns it?
+**EOQ:** `EOQ-001-ERRATA-001` — resolved 2026-11-14: the owner chose the Clippy
+lint mechanism.
 
 ### Symptom
 
@@ -126,6 +126,22 @@ Not yet prescribed; it depends on `EOQ-001-ERRATA-001`. Candidate mechanisms:
 Either path needs the 212 undocumented blocks on the STM32 target to be
 documented or baselined. No code or lint configuration is changed by this
 entry.
+
+### Owner disposition (2026-11-14)
+
+`EOQ-001-ERRATA-001` is resolved: rule 7 is enforced by
+`clippy::undocumented_unsafe_blocks` under the existing `-D warnings` Clippy
+units, on both lanes and on both the host and the board targets
+(`host-clippy`, `gate-p-clippy`, `platform-stm32-clippy`,
+`gate-p-clippy-stm32`). The lint is enabled with a crate-level attribute in
+`platform/src/lib.rs`, not in `platform/Cargo.toml`, because that manifest is a
+fingerprinted CRATES-CI package input. Every undocumented block is documented
+rather than baselined; each comment states what the block accesses and why its
+preconditions hold, as rule 7 asks.
+
+The second half of the original question, which ratified document owns rule 7,
+is not decided by this disposition. The rule stays in `CLAUDE.md` until a DISCO
+amendment takes it up.
 
 ### Verification
 

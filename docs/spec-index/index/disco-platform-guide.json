@@ -18,13 +18,6 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 41,
-      "source": "docs/disco-platform-guide/ERRATA.md",
-      "target": "EOQ-001-ERRATA-001"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
       "line": 61,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "EOQ-001-ERRATA-001"
@@ -39,14 +32,21 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 145,
+      "line": 132,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-001-ERRATA-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 161,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "INV-D12"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 308,
+      "line": 324,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "SBC-INV-7"
     }
@@ -98,7 +98,7 @@
       "doc": "docs/disco-platform-guide/ERRATA.md",
       "family": "disco-platform-guide",
       "kind": "errata",
-      "line": 156,
+      "line": 172,
       "obj_id": "disco-platform-guide:ERRATA-002",
       "text": "ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent"
     },
@@ -107,7 +107,7 @@
       "doc": "docs/disco-platform-guide/ERRATA.md",
       "family": "disco-platform-guide",
       "kind": "errata",
-      "line": 228,
+      "line": 244,
       "obj_id": "disco-platform-guide:ERRATA-002",
       "text": "resolution note (2026-11-14)"
     },
@@ -116,7 +116,7 @@
       "doc": "docs/disco-platform-guide/ERRATA.md",
       "family": "disco-platform-guide",
       "kind": "errata",
-      "line": 256,
+      "line": 272,
       "obj_id": "disco-platform-guide:ERRATA-003",
       "text": "Zephyr builds always send the second panel reset pulse"
     }
