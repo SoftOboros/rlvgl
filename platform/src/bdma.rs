@@ -114,7 +114,16 @@ impl BdmaSai4Rx {
     /// - `periph_addr`: SAI4_A data register address
     /// - `buf0`, `buf1`: pointers to SRAM4 buffers (must be in `0x3800_xxxx`)
     /// - `buf_bytes`: size of each buffer in bytes (must be even; transfers are 16-bit)
-    pub fn configure(
+    ///
+    /// # Safety
+    ///
+    /// `buf0` and `buf1` must each be valid for writes of `buf_bytes` bytes,
+    /// 2-byte aligned and in SRAM4 (the only memory BDMA reaches). They must
+    /// stay valid until [`Self::stop`] returns, and while the channel runs the
+    /// CPU may read only the bank the engine is not targeting
+    /// ([`Self::current_target`]). `periph_addr` must be the SAI4 data register
+    /// (`Sai4Pdm::data_register_addr`). DISCO ERRATA-004 item A.
+    pub unsafe fn configure(
         &mut self,
         periph_addr: u32,
         buf0: *mut u16,
@@ -124,12 +133,9 @@ impl BdmaSai4Rx {
         let transfers = (buf_bytes / 2) as u16;
         self.ndtr = transfers;
 
-        // SAFETY: the volatile writes target BDMA channel 1 and DMAMUX2 registers
-        // at their fixed RM0399 addresses, which is sound. The buffer addresses are
-        // not: `buf0`/`buf1` come from the caller unchecked, and the circular
-        // stream keeps writing into them after this safe fn returns. Callers must
-        // pass SRAM4 buffers of `buf_bytes` that outlive the transfer; nothing
-        // enforces it (DISCO ERRATA-004).
+        // SAFETY: volatile writes to BDMA channel 1 and DMAMUX2 registers at their
+        // fixed RM0399 addresses. The buffer and peripheral addresses programmed
+        // here are guaranteed by this fn's `# Safety` contract.
         unsafe {
             // Disable channel
             let ccr = CH1_CCR as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)

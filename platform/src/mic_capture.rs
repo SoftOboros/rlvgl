@@ -7,14 +7,15 @@
 //! # Memory requirements
 //!
 //! The PDM DMA buffers **must** reside in SRAM4 (`0x3800_0000`).  The caller
-//! is responsible for providing suitably placed buffers.  SRAM4 is 64 KB and
+//! provides them as `&'static mut` slices, which [`MicCapture`] then owns for
+//! as long as BDMA may write them (DISCO ERRATA-004).  SRAM4 is 64 KB and
 //! not cached by the CM7 D-Cache, so no cache maintenance is needed.
 //!
 //! # Usage
 //!
 //! ```ignore
 //! let mut mic = MicCapture::new();
-//! mic.init(&mut pdm_buf0, &mut pdm_buf1, 64);
+//! mic.init(pdm_buf0, pdm_buf1, 64, 1, 37); // `&'static mut [u16]` in SRAM4
 //! mic.start();
 //! loop {
 //!     if let Some(count) = mic.poll(&mut pcm_out) {
@@ -46,6 +47,8 @@ pub struct MicCapture {
     last_processed: u8,
     /// Number of 16-bit PDM halfwords per buffer.
     pdm_buf_len: usize,
+    /// The two PDM banks, owned for as long as BDMA may write them.
+    bufs: Option<[&'static mut [u16]; 2]>,
 }
 
 impl MicCapture {
@@ -59,6 +62,7 @@ impl MicCapture {
             state: State::Idle,
             last_processed: 1, // so first poll processes buffer 0
             pdm_buf_len: 0,
+            bufs: None,
         }
     }
 
@@ -72,8 +76,8 @@ impl MicCapture {
     /// After `init()`, call `start()` to begin recording.
     pub fn init(
         &mut self,
-        pdm_buf0: &mut [u16],
-        pdm_buf1: &mut [u16],
+        pdm_buf0: &'static mut [u16],
+        pdm_buf1: &'static mut [u16],
         decimation: u32,
         sai_clock_source: u8,
         mckdiv: u8,
@@ -88,14 +92,22 @@ impl MicCapture {
         // Configure SAI4 PDM
         self.sai.configure(mckdiv);
 
-        // Configure BDMA
+        // Re-initializing replaces the banks: stop the channel before the
+        // old ones are released.
+        self.bdma.stop();
         let buf_bytes = pdm_buf0.len() * 2;
-        self.bdma.configure(
-            self.sai.data_register_addr(),
-            pdm_buf0.as_mut_ptr(),
-            pdm_buf1.as_mut_ptr(),
-            buf_bytes,
-        );
+        let bufs = self.bufs.insert([pdm_buf0, pdm_buf1]);
+        let (buf0, buf1) = (bufs[0].as_mut_ptr(), bufs[1].as_mut_ptr());
+        // SAFETY: both banks are `'static` and now owned by `self`, so they stay
+        // valid while BDMA writes them, and the CPU reads them only through
+        // `process_ready`, which takes the completed bank. SRAM4 placement is
+        // the caller's documented responsibility (a misplaced buffer makes BDMA
+        // fail, not write elsewhere). `data_register_addr` is the SAI4 data
+        // register.
+        unsafe {
+            self.bdma
+                .configure(self.sai.data_register_addr(), buf0, buf1, buf_bytes)
+        };
 
         // Set up CIC filter
         self.filter = CicFilter::new(decimation);
@@ -168,6 +180,19 @@ impl MicCapture {
         // Run PDM data through CIC filter
         let count = self.filter.process(pdm_buf, pcm_out);
         Some(count)
+    }
+
+    /// Run the CIC filter over owned bank `idx` (as returned by
+    /// [`Self::poll_ready`]) and write PCM samples to `pcm_out`.
+    ///
+    /// Returns the number of samples written, or 0 before [`Self::init`] or
+    /// for an invalid `idx`. Call it promptly after `poll_ready`: BDMA starts
+    /// refilling this bank one buffer period later.
+    pub fn process_ready(&mut self, idx: u8, pcm_out: &mut [i16]) -> usize {
+        match self.bufs.as_ref().and_then(|b| b.get(idx as usize)) {
+            Some(bank) => self.filter.process(bank, pcm_out),
+            None => 0,
+        }
     }
 
     /// Simple poll that checks DMA flags and returns which buffer index (0 or 1)

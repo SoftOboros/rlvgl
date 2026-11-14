@@ -3739,6 +3739,10 @@ fn main() -> ! {
         let mut pcm_frame_buf = [0i16; 720];
         #[cfg(feature = "audio")]
         let mut pcm_frame_count: usize = 0;
+        // `MicCapture::init` takes the SRAM4 PDM banks as `&'static mut`; create
+        // them once, on first activation (DISCO ERRATA-004).
+        #[cfg(feature = "audio")]
+        let mut mic_initialized = false;
 
         scope_probe::init();
 
@@ -3848,19 +3852,10 @@ fn main() -> ! {
             #[cfg(feature = "audio")]
             if audio_scope.is_active() {
                 if let Some(buf_idx) = mic_capture.poll_ready() {
-                    let pdm_buf: &[u16] = if buf_idx == 0 {
-                        unsafe {
-                            core::slice::from_raw_parts(PDM_BUF0_ADDR as *const u16, PDM_BUF_LEN)
-                        }
-                    } else {
-                        unsafe {
-                            core::slice::from_raw_parts(PDM_BUF1_ADDR as *const u16, PDM_BUF_LEN)
-                        }
-                    };
                     let pcm_out = unsafe {
                         core::slice::from_raw_parts_mut(PCM_OUT_ADDR as *mut i16, PCM_OUT_LEN)
                     };
-                    let count = mic_capture.filter().process(pdm_buf, pcm_out);
+                    let count = mic_capture.process_ready(buf_idx, pcm_out);
                     let remaining = 720usize.saturating_sub(pcm_frame_count);
                     let to_copy = count.min(remaining);
                     if to_copy > 0 {
@@ -4606,23 +4601,27 @@ fn main() -> ! {
                         if star_crawl.is_active() {
                             star_crawl.deactivate();
                         }
-                        mic_capture.init(
-                            unsafe {
-                                core::slice::from_raw_parts_mut(
-                                    PDM_BUF0_ADDR as *mut u16,
-                                    PDM_BUF_LEN,
+                        if !mic_initialized {
+                            // SAFETY: the two SRAM4 PDM banks (`PDM_BUF_LEN` halfwords
+                            // at `PDM_BUF0_ADDR` and `PDM_BUF1_ADDR`, disjoint and
+                            // reserved for this purpose) get exactly one `&'static mut`
+                            // each, here, guarded by `mic_initialized`; `mic_capture`
+                            // owns them from then on.
+                            let (pdm0, pdm1) = unsafe {
+                                (
+                                    core::slice::from_raw_parts_mut(
+                                        PDM_BUF0_ADDR as *mut u16,
+                                        PDM_BUF_LEN,
+                                    ),
+                                    core::slice::from_raw_parts_mut(
+                                        PDM_BUF1_ADDR as *mut u16,
+                                        PDM_BUF_LEN,
+                                    ),
                                 )
-                            },
-                            unsafe {
-                                core::slice::from_raw_parts_mut(
-                                    PDM_BUF1_ADDR as *mut u16,
-                                    PDM_BUF_LEN,
-                                )
-                            },
-                            64,
-                            1,
-                            37,
-                        );
+                            };
+                            mic_capture.init(pdm0, pdm1, 64, 1, 37);
+                            mic_initialized = true;
+                        }
                         mic_capture.start();
                         pcm_frame_count = 0;
                         audio_scope.activate();
