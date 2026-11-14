@@ -506,8 +506,6 @@ class NightlyWorkflowTests(unittest.TestCase):
                                  "Resolve newest nightly once per workflow")
                 self.assertLessEqual(len(by_channel.get("stable", [])), 1,
                                      "Resolve current stable at most once per workflow")
-                self.assertTrue(name == "ci" or "stable" not in by_channel,
-                                "Stage 1 of section 15 0.1.27 adds stable to ci.yml only")
                 resolvers = by_channel["nightly"]
                 if reusable:
                     gate = document["jobs"]["gate-p"]
@@ -515,6 +513,8 @@ class NightlyWorkflowTests(unittest.TestCase):
                     self.assertEqual(gate["needs"], resolvers[0][1])
                     self.assertIn("manifest_sha256", gate["with"])
                     self.assertIn("nightly_artifact_id", gate["with"])
+                    self.assertIn("stable_artifact_id", gate["with"])
+                    self.assertIn("stable_manifest_sha256", gate["with"])
                     for job in qualification["jobs"].values():
                         for index, step in enumerate(job.get("steps", [])):
                             text = step.get("run", "")
@@ -591,8 +591,8 @@ class NightlyWorkflowTests(unittest.TestCase):
             for step in downloads:
                 with self.subTest(workflow=name, step=step.get("name")):
                     inputs = step["with"]
-                    producer = ("stable-cohort" if "rlvgl-stable-cohort" in inputs.get("path", "")
-                                else nightly_producer)
+                    stable = "rlvgl-stable-cohort" in inputs.get("path", "")
+                    producer = ("stable-cohort" if stable and name == "ci" else nightly_producer)
                     self.assertIs(inputs.get("merge-multiple"), True)
                     self.assertEqual(inputs["artifact-ids"],
                                      "${{ needs." + producer + ".outputs.artifact_id }}")
@@ -619,7 +619,8 @@ class NightlyWorkflowTests(unittest.TestCase):
                              "./.github/workflows/gate-p-shards.yml")
             self.assertEqual(set(shards["stage"]["needs"]), {"precommit", "supplements"})
             self.assertEqual(set(shards["gate-p"]["needs"]),
-                             {"precommit", "supplements", "stage", "lib", "creator", "user-sim"})
+                             {"precommit", "supplements", "stage", "lib", "creator", "user-sim",
+                              "lib-stable", "creator-stable", "user-sim-stable"})
             self.assertTrue(any(step.get("run", "").strip() == "bash scripts/crates_ci_stage.sh"
                                 for step in shards["stage"]["steps"]))
             body = "\n".join(step.get("run", "") for step in shards["precommit"]["steps"])
@@ -658,7 +659,11 @@ class NightlyWorkflowTests(unittest.TestCase):
         stable = document["jobs"]["stable"]
         self.assertNotIn("if", stable, "Daily main must also reach the stable lane")
         stable_steps = "\n".join(step.get("run", "") for step in stable["steps"])
-        self.assertIn("ci_lanes.py run --channel stable --set intersection", stable_steps)
+        self.assertIn('ci_lanes.py run --channel stable --job "${{ matrix.job }}"', stable_steps)
+        intersection_jobs = {u["job"] for u in lanes["units"]
+                             if u.get("workflow", "ci.yml") == "ci.yml" and u["set"] == "intersection"}
+        self.assertEqual(set(stable["strategy"]["matrix"]["job"]), intersection_jobs)
+        self.assertIs(stable["strategy"]["fail-fast"], False)
         registry = load_workflow((ROOT / ".github/workflows/gate-r.yml").read_text())
         triggers = registry.get("on", registry.get(True))
         self.assertEqual(triggers["schedule"], [{"cron": "30 16 * * *"}])

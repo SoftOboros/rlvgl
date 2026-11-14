@@ -1,5 +1,6 @@
-# Reusable run-scoped Gate P. Every job binds the same source and newest-nightly
-# cohort; the final job is the only successful Gate P result.
+# Reusable run-scoped Gate P. Every job binds the same source and one immutable
+# cohort: newest nightly, or current stable for the *-stable consumer shards
+# (CRATES-CI-00 section 5 item 7). The final job is the only successful Gate P result.
 name: Gate P shards
 'on':
   workflow_call:
@@ -8,6 +9,8 @@ name: Gate P shards
       workflow_sha: {required: true, type: string}
       nightly_artifact_id: {required: true, type: string}
       manifest_sha256: {required: true, type: string}
+      stable_artifact_id: {required: true, type: string}
+      stable_manifest_sha256: {required: true, type: string}
 
 permissions:
   contents: read
@@ -28,7 +31,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "${{ inputs.workflow_sha }}"
           mkdir -p "$RUNNER_TEMP/rlvgl-gate-tools"
-          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh "$RUNNER_TEMP/rlvgl-gate-tools/"
+          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh scripts/ci_lanes.py scripts/ci_lanes.json "$RUNNER_TEMP/rlvgl-gate-tools/"
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_sha }}
@@ -77,7 +80,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "${{ inputs.workflow_sha }}"
           mkdir -p "$RUNNER_TEMP/rlvgl-gate-tools"
-          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh "$RUNNER_TEMP/rlvgl-gate-tools/"
+          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh scripts/ci_lanes.py scripts/ci_lanes.json "$RUNNER_TEMP/rlvgl-gate-tools/"
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_sha }}
@@ -128,7 +131,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "${{ inputs.workflow_sha }}"
           mkdir -p "$RUNNER_TEMP/rlvgl-gate-tools"
-          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh "$RUNNER_TEMP/rlvgl-gate-tools/"
+          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh scripts/ci_lanes.py scripts/ci_lanes.json "$RUNNER_TEMP/rlvgl-gate-tools/"
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_sha }}
@@ -193,7 +196,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "${{ inputs.workflow_sha }}"
           mkdir -p "$RUNNER_TEMP/rlvgl-gate-tools"
-          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh "$RUNNER_TEMP/rlvgl-gate-tools/"
+          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh scripts/ci_lanes.py scripts/ci_lanes.json "$RUNNER_TEMP/rlvgl-gate-tools/"
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_sha }}
@@ -239,7 +242,7 @@ jobs:
             --manifest-sha "${{ inputs.manifest_sha256 }}"
       - name: Lib consumer smoke (Gate P)
         shell: bash
-        run: bash consumers/lib-smoke/gate_p.sh
+        run: python3 "$RUNNER_TEMP/rlvgl-gate-tools/ci_lanes.py" run --workflow gate-p-shards.yml --channel nightly --job lib
 
   creator:
     needs: stage
@@ -257,7 +260,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "${{ inputs.workflow_sha }}"
           mkdir -p "$RUNNER_TEMP/rlvgl-gate-tools"
-          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh "$RUNNER_TEMP/rlvgl-gate-tools/"
+          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh scripts/ci_lanes.py scripts/ci_lanes.json "$RUNNER_TEMP/rlvgl-gate-tools/"
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_sha }}
@@ -303,7 +306,7 @@ jobs:
             --manifest-sha "${{ inputs.manifest_sha256 }}"
       - name: Creator CLI smoke (Gate P)
         shell: bash
-        run: bash consumers/creator-cli/smoke.sh
+        run: python3 "$RUNNER_TEMP/rlvgl-gate-tools/ci_lanes.py" run --workflow gate-p-shards.yml --channel nightly --job creator
 
   user-sim:
     needs: stage
@@ -321,7 +324,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "${{ inputs.workflow_sha }}"
           mkdir -p "$RUNNER_TEMP/rlvgl-gate-tools"
-          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh "$RUNNER_TEMP/rlvgl-gate-tools/"
+          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh scripts/ci_lanes.py scripts/ci_lanes.json "$RUNNER_TEMP/rlvgl-gate-tools/"
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_sha }}
@@ -367,10 +370,202 @@ jobs:
             --manifest-sha "${{ inputs.manifest_sha256 }}"
       - name: User sim consumer (Gate P)
         shell: bash
-        run: bash consumers/user-sim/gate_p.sh
+        run: python3 "$RUNNER_TEMP/rlvgl-gate-tools/ci_lanes.py" run --workflow gate-p-shards.yml --channel nightly --job user-sim
+
+  lib-stable:
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    container:
+      image: docker.io/iraa/rlvgl:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.workflow_sha }}
+          fetch-depth: 0
+      - name: Preserve qualification helpers from workflow revision
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ inputs.workflow_sha }}"
+          mkdir -p "$RUNNER_TEMP/rlvgl-gate-tools"
+          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh scripts/ci_lanes.py scripts/ci_lanes.json "$RUNNER_TEMP/rlvgl-gate-tools/"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+          submodules: recursive
+      - name: Verify frozen source and download cohort
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ inputs.source_sha }}"
+          test -z "$(git status --porcelain)"
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ inputs.stable_artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/rlvgl-stable-cohort
+      - name: Prepare the one immutable stable cohort
+        shell: bash
+        run: |
+          bash "$RUNNER_TEMP/rlvgl-gate-tools/setup-ci-env.sh" prepare --channel stable \
+            --cohort "$RUNNER_TEMP/rlvgl-stable-cohort/cohort.json" \
+            --manifest "$RUNNER_TEMP/rlvgl-stable-cohort/channel-rust-stable.toml" \
+            --expected-manifest-sha "${{ inputs.stable_manifest_sha256 }}" \
+            --source-sha "${{ inputs.source_sha }}" \
+            --workflow-sha "${{ inputs.workflow_sha }}"
+      - name: Record per-job disk baseline
+        shell: bash
+        run: df -h . "$RUNNER_TEMP"
+      - name: Download immutable package set
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.stage.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/rlvgl-stage-artifact
+      - name: Verify binding and restore extracted staged packages
+        shell: bash
+        run: |
+          python3 "$RUNNER_TEMP/rlvgl-gate-tools/gate_p_stage_artifact.py" restore \
+            --stage target/crates-ci \
+            --artifact "$RUNNER_TEMP/rlvgl-stage-artifact" \
+            --publisher scripts/publish_changed.sh \
+            --source-sha "${{ inputs.source_sha }}" \
+            --workflow-sha "${{ inputs.workflow_sha }}" \
+            --manifest-sha "${{ inputs.manifest_sha256 }}"
+      - name: Lib consumer smoke (Gate P, stable lane)
+        shell: bash
+        run: python3 "$RUNNER_TEMP/rlvgl-gate-tools/ci_lanes.py" run --workflow gate-p-shards.yml --channel stable --job lib
+
+  creator-stable:
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    container:
+      image: docker.io/iraa/rlvgl:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.workflow_sha }}
+          fetch-depth: 0
+      - name: Preserve qualification helpers from workflow revision
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ inputs.workflow_sha }}"
+          mkdir -p "$RUNNER_TEMP/rlvgl-gate-tools"
+          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh scripts/ci_lanes.py scripts/ci_lanes.json "$RUNNER_TEMP/rlvgl-gate-tools/"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+          submodules: recursive
+      - name: Verify frozen source and download cohort
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ inputs.source_sha }}"
+          test -z "$(git status --porcelain)"
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ inputs.stable_artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/rlvgl-stable-cohort
+      - name: Prepare the one immutable stable cohort
+        shell: bash
+        run: |
+          bash "$RUNNER_TEMP/rlvgl-gate-tools/setup-ci-env.sh" prepare --channel stable \
+            --cohort "$RUNNER_TEMP/rlvgl-stable-cohort/cohort.json" \
+            --manifest "$RUNNER_TEMP/rlvgl-stable-cohort/channel-rust-stable.toml" \
+            --expected-manifest-sha "${{ inputs.stable_manifest_sha256 }}" \
+            --source-sha "${{ inputs.source_sha }}" \
+            --workflow-sha "${{ inputs.workflow_sha }}"
+      - name: Record per-job disk baseline
+        shell: bash
+        run: df -h . "$RUNNER_TEMP"
+      - name: Download immutable package set
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.stage.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/rlvgl-stage-artifact
+      - name: Verify binding and restore extracted staged packages
+        shell: bash
+        run: |
+          python3 "$RUNNER_TEMP/rlvgl-gate-tools/gate_p_stage_artifact.py" restore \
+            --stage target/crates-ci \
+            --artifact "$RUNNER_TEMP/rlvgl-stage-artifact" \
+            --publisher scripts/publish_changed.sh \
+            --source-sha "${{ inputs.source_sha }}" \
+            --workflow-sha "${{ inputs.workflow_sha }}" \
+            --manifest-sha "${{ inputs.manifest_sha256 }}"
+      - name: Creator CLI smoke (Gate P, stable lane)
+        shell: bash
+        run: python3 "$RUNNER_TEMP/rlvgl-gate-tools/ci_lanes.py" run --workflow gate-p-shards.yml --channel stable --job creator
+
+  user-sim-stable:
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    container:
+      image: docker.io/iraa/rlvgl:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.workflow_sha }}
+          fetch-depth: 0
+      - name: Preserve qualification helpers from workflow revision
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ inputs.workflow_sha }}"
+          mkdir -p "$RUNNER_TEMP/rlvgl-gate-tools"
+          cp scripts/setup-ci-env.sh scripts/gate_p_stage_artifact.py scripts/gate_p_supplements.sh scripts/ci_lanes.py scripts/ci_lanes.json "$RUNNER_TEMP/rlvgl-gate-tools/"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+          submodules: recursive
+      - name: Verify frozen source and download cohort
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ inputs.source_sha }}"
+          test -z "$(git status --porcelain)"
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ inputs.stable_artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/rlvgl-stable-cohort
+      - name: Prepare the one immutable stable cohort
+        shell: bash
+        run: |
+          bash "$RUNNER_TEMP/rlvgl-gate-tools/setup-ci-env.sh" prepare --channel stable \
+            --cohort "$RUNNER_TEMP/rlvgl-stable-cohort/cohort.json" \
+            --manifest "$RUNNER_TEMP/rlvgl-stable-cohort/channel-rust-stable.toml" \
+            --expected-manifest-sha "${{ inputs.stable_manifest_sha256 }}" \
+            --source-sha "${{ inputs.source_sha }}" \
+            --workflow-sha "${{ inputs.workflow_sha }}"
+      - name: Record per-job disk baseline
+        shell: bash
+        run: df -h . "$RUNNER_TEMP"
+      - name: Download immutable package set
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.stage.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/rlvgl-stage-artifact
+      - name: Verify binding and restore extracted staged packages
+        shell: bash
+        run: |
+          python3 "$RUNNER_TEMP/rlvgl-gate-tools/gate_p_stage_artifact.py" restore \
+            --stage target/crates-ci \
+            --artifact "$RUNNER_TEMP/rlvgl-stage-artifact" \
+            --publisher scripts/publish_changed.sh \
+            --source-sha "${{ inputs.source_sha }}" \
+            --workflow-sha "${{ inputs.workflow_sha }}" \
+            --manifest-sha "${{ inputs.manifest_sha256 }}"
+      - name: User sim consumer (Gate P, stable lane)
+        shell: bash
+        run: python3 "$RUNNER_TEMP/rlvgl-gate-tools/ci_lanes.py" run --workflow gate-p-shards.yml --channel stable --job user-sim
 
   gate-p:
-    needs: [precommit, supplements, stage, lib, creator, user-sim]
+    needs: [precommit, supplements, stage, lib, creator, user-sim, lib-stable, creator-stable, user-sim-stable]
     runs-on: ubuntu-latest
     steps:
       - name: Require every Gate P shard green
@@ -382,6 +577,9 @@ jobs:
           test '${{ needs.lib.result }}' = success
           test '${{ needs.creator.result }}' = success
           test '${{ needs.user-sim.result }}' = success
+          test '${{ needs.lib-stable.result }}' = success
+          test '${{ needs.creator-stable.result }}' = success
+          test '${{ needs.user-sim-stable.result }}' = success
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.workflow_sha }}
