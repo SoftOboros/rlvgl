@@ -378,6 +378,12 @@ nightly is advisory there for intersection units. Releases need both lanes on
 the exact ref. No `rust-version` floor yet. Implementation is staged; no release
 qualifies under item 7 while `scripts/ci_lanes.json` has a staged entry.
 
+Owner-accepted PCDN-46 admits [CRATES-CI §15 amendment 0.1.31](docs/crates-ci/CRATES-CI-00-CONCEPTS.md):
+`scripts/pre-commit.sh` and `scripts/gate_p_supplements.sh` are runner entry
+points; their commands live in `scripts/ci_lanes.json` under Gate P jobs
+`precommit`, `supplements` and `nightly-only`. Edit commands there, not in the
+scripts or workflows. Gate P runs both lanes for them.
+
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
 clippy, doc tests, `no_std` cross-compilation, and `cargo package` dry runs all
