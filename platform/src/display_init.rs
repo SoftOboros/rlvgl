@@ -160,6 +160,9 @@ fn delay_cycles(cycles: u32) {
 fn u1_putc(c: u8) {
     const U1_ISR: *const u32 = (0x4001_1000 + 0x1C) as *const u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
     const U1_TDR: *mut u32 = (0x4001_1000 + 0x28) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+    // SAFETY: volatile access to USART1 ISR and TDR at their fixed RM0399
+    // addresses (always mapped). Debug output only; interleaving with another
+    // USART1 writer garbles text but cannot corrupt memory.
     unsafe {
         // Wait for TXE (bit 7) — bounded poll
         let mut tries = 100_000u32;
@@ -189,6 +192,8 @@ fn u1_hex(v: u32) {
 
 /// Drive PG3 (panel reset) low, wait, then high.
 unsafe fn pulse_panel_reset() {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // the caller owns GPIOG; PG3 is the panel reset line.
     unsafe {
         // Configure PG3 as GP output: MODER bits 7:6 = 01
         const GPIOG_MODER: *mut u32 = GPIOG as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -205,6 +210,8 @@ unsafe fn pulse_panel_reset() {
 
 /// Drive PJ12 (backlight) high after configuring as GP output.
 unsafe fn enable_backlight() {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // the caller owns GPIOJ; PJ12 drives the backlight.
     unsafe {
         let moder = GPIOJ_MODER.read_volatile();
         // PJ12 MODER bits 25:24 = 01 (GP output)
@@ -222,6 +229,8 @@ unsafe fn enable_backlight() {
 ///
 /// See the module [safety contract](self#safety-contract).
 pub unsafe fn init_dsi_regulator() -> bool {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // exclusive DSI wrapper access, DSI clock enabled.
     unsafe {
         // WRPCR.REGEN = bit 24
         let wrpcr = DSI_WRPCR.read_volatile();
@@ -250,6 +259,8 @@ pub unsafe fn init_dsi_regulator() -> bool {
 ///
 /// See the module [safety contract](self#safety-contract).
 pub unsafe fn init_dsi_pll() -> bool {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // exclusive DSI wrapper access, regulator ready (step 2).
     unsafe {
         // WRPCR layout (PAC):
         //   REGEN = bit 24, PLLEN = bit 0,
@@ -286,6 +297,8 @@ pub unsafe fn init_dsi_pll() -> bool {
 ///
 /// See the module [safety contract](self#safety-contract).
 pub unsafe fn init_dsi_phy() {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // exclusive DSI host and wrapper access, PLL locked (step 3).
     unsafe {
         // 4a: Enable DSI host first (HAL does this before PHY config)
         DSI_CR.write_volatile(1); // CR.EN = 1
@@ -331,6 +344,8 @@ pub unsafe fn init_dsi_phy() {
 ///
 /// See the module [safety contract](self#safety-contract).
 pub unsafe fn init_dsi_lane_timings() {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // exclusive DSI host access with the host disabled (step 5).
     unsafe {
         // CLTCR: HS2LP=50, LP2HS=50 (each in bits 25:16 and 9:0 fashion via PAC layout)
         DSI_CLTCR.write_volatile((50u32 << 16) | 50);
@@ -348,6 +363,8 @@ pub unsafe fn init_dsi_lane_timings() {
 ///
 /// See the module [safety contract](self#safety-contract).
 pub unsafe fn init_dsi_flow_control() {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // exclusive DSI host access.
     unsafe {
         DSI_PCR.write_volatile(0x15); // ETTXE | BTAE | ECCRXE
     }
@@ -361,6 +378,8 @@ pub unsafe fn init_dsi_flow_control() {
 ///
 /// See the module [safety contract](self#safety-contract).
 pub unsafe fn init_dsi_ltdc_interface() {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // exclusive DSI host access.
     unsafe {
         DSI_LVCIDR.write_volatile(0); // VCID=0
         // LCOLCR: LPE (bit 8) | COLC=5 (RGB888)
@@ -389,6 +408,8 @@ pub unsafe fn init_dsi_video_timings(
     vbp: u16,
     vfp: u16,
 ) {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // exclusive DSI host access; timing values are plain register data.
     unsafe {
         let lane_byte_clk: u32 = 62500; // kHz (DSI PLL: HSE/5 * 2 * 100 / 8)
         // Pixel clock from PLL3_R, set by Zephyr shield overlay to 27.5 MHz
@@ -442,6 +463,8 @@ pub unsafe fn init_dsi_video_timings(
 ///
 /// See the module [safety contract](self#safety-contract).
 pub unsafe fn enable_display_peripheral_clocks() {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // RCC read-modify-writes that no other RCC writer races.
     unsafe {
         // AHB3ENR.DMA2DEN = bit 4
         let ahb3 = RCC_AHB3ENR.read_volatile();
@@ -508,6 +531,8 @@ pub unsafe fn enable_display_peripheral_clocks() {
 ///
 /// See the module [safety contract](self#safety-contract).
 pub unsafe fn ensure_pll3_running() {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // no other code reconfigures PLL3 meanwhile.
     unsafe {
         let cr = RCC_CR.read_volatile();
         if cr & (1 << 29) == 0 {
@@ -547,6 +572,8 @@ pub unsafe fn configure_ltdc_timing(
     vbp: u16,
     vfp: u16,
 ) {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // exclusive LTDC access, LTDC clock enabled.
     unsafe {
         let vsh = vsw;
         let hswm1 = (hsw.saturating_sub(1)) as u32;
@@ -582,6 +609,9 @@ pub unsafe fn setup_ltdc_layer(
     vsw: u16,
     vbp: u16,
 ) {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // exclusive LTDC access; `fb_addr` covers the frame per this fn's
+    // `# Safety` section, so the scan-out address is valid.
     unsafe {
         let pitch = (width as u32) * 4; // ARGB8888
         let x0 = (hsw as u32) + (hbp as u32); // = BPCR.AHBP + 1
@@ -612,6 +642,8 @@ pub unsafe fn setup_ltdc_layer(
 ///
 /// See the module [safety contract](self#safety-contract).
 pub unsafe fn enable_ltdc() {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // exclusive LTDC access, layer configured.
     unsafe {
         // GCR reset value 0x0000_2220 + LTDCEN(bit 0) = 0x0000_2221
         LTDC_GCR.write_volatile(0x0000_2221);
@@ -633,6 +665,9 @@ pub unsafe fn enable_ltdc() {
 /// DSI host clocks must be enabled and DSI must be in adapted command
 /// mode with LP overrides active.
 pub unsafe fn init_nt35510_panel() -> bool {
+    // SAFETY: raw MMIO under this fn's contract (module safety contract):
+    // the caller owns the DSI host, so stealing the PAC set and using only
+    // its DSIHOST field aliases no live handle.
     unsafe {
         let p = stm32h7::stm32h747cm7::Peripherals::steal();
         let mut dsi = p.DSIHOST;
@@ -662,6 +697,8 @@ pub unsafe fn init_nt35510_panel() -> bool {
 /// Returns `true` on success.
 #[allow(unexpected_cfgs)] // DISCO ERRATA-003: undeclared `zephyr` feature below
 pub unsafe fn init_full_adapted_cmd(fb_addr: u32) -> bool {
+    // SAFETY: every step below is one of this module's `unsafe fn`s, called in
+    // RM0399 §34.14 order under this fn's own contract, which covers theirs.
     unsafe {
         u1_str(b"\r\nDSI[start]\r\n");
         // Step 2: regulator
@@ -771,6 +808,8 @@ pub unsafe fn dump_registers() {
         u1_hex(v);
         u1_str(b"\r\n");
     }
+    // SAFETY: read-only volatile register reads under this fn's contract
+    // (clocks enabled); `line` only formats values to USART1.
     unsafe {
         u1_str(b"\r\n--- DSI/LTDC register dump ---\r\n");
         // RCC PLL3
