@@ -644,7 +644,12 @@ class NightlyWorkflowTests(unittest.TestCase):
         self.assertIn("spec-index-check", steps)
         self.assertIn("ci_lanes.py run --channel nightly --job build", steps)
         lanes = json.loads((ROOT / "scripts/ci_lanes.json").read_text())
-        commands = "\n".join(c for unit in lanes["units"] if unit["job"] == "build" for c in unit["run"])
+        commands = "\n".join(c for unit in lanes["units"] if unit["job"] in ("build", "nightly-only")
+                             for c in unit["run"])
+        nightly_only = document["jobs"]["nightly-only"]
+        self.assertNotIn("if", nightly_only, "Daily main must reach the nightly-only units")
+        self.assertIn("ci_lanes.py run --channel nightly --job nightly-only",
+                      "\n".join(step.get("run", "") for step in nightly_only["steps"]))
         for command in ("cargo build --workspace", "cargo fmt --all -- --check",
                         "cargo clippy --workspace", "cargo test --workspace",
                         "cargo doc --all-features", "--test discipline_compile",

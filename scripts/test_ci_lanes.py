@@ -166,6 +166,11 @@ class WorkflowTests(unittest.TestCase):
         unit(doc, "boards-afdb")["job"] = "no-such-job"
         self.assertRefused("which ci.yml does not define", doc)
 
+    def test_one_set_per_job(self):
+        doc = copy.deepcopy(self.doc)
+        unit(doc, "host-docs")["job"] = "build"
+        self.assertRefused("mixes intersection and nightly-only units", doc)
+
     def test_nightly_call_selects_its_own_job(self):
         self.mutate("python3 scripts/ci_lanes.py run --channel nightly --job boards",
                     "python3 scripts/ci_lanes.py run --channel nightly --job chipdb")

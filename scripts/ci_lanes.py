@@ -234,6 +234,14 @@ def validate_workflows(doc, load_yaml, root=ROOT):
         errors.append("units name job %r, which ci.yml does not define" % job_id)
     for job_id in sorted(unit_jobs - nightly_jobs):
         errors.append("ci.yml/%s: units of this job never run on the nightly lane" % job_id)
+    # PCDN-45 (a): a job's required/advisory status must follow from one set.
+    sets_by_job = {}
+    for item in doc["units"]:
+        sets_by_job.setdefault(item["job"], set()).add(item["set"])
+    for job_id, sets in sorted(sets_by_job.items()):
+        if len(sets) > 1:
+            errors.append("ci.yml/%s: mixes %s units; one job holds one set so its check can be "
+                          "required or advisory" % (job_id, " and ".join(sorted(sets))))
     if "intersection" not in stable_sets:
         errors.append("ci.yml: no stable lane runs the intersection set")
     for workflow, job_id in staged:
