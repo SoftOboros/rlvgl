@@ -135,7 +135,7 @@ provider/full packaged-consumer evidence. ERRATA-001 still blocks staging.
 
 ## ERRATA-004 — `polish` CI job can never run
 
-**Status:** 🟡 diagnosed — fix in the stage 2 implementation (CRATES-CI-00 §15 0.1.29); hosted verification pending
+**Status:** 🟡 diagnosed — fix landed in `16a57c0` (CRATES-CI-00 §15 0.1.29); hosted verification pending
 **First seen:** 2026-11-14
 **Owning phase:** CRATES-CI-00 §5; `.github/workflows/ci.yml` job `polish`
 
