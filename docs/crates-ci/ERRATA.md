@@ -18,6 +18,7 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | EOQ id | Errata | Ask |
 | --- | --- | --- |
+| `EOQ-003-ERRATA-003` | `ERRATA-003` | Accept the quarantine rule and INV-C9 proposed in CRATES-CI-00 §15 0.1.26 (PCDN-45), so the fatfs build runs with its real exit status as a quarantine member? |
 | `EOQ-002-ERRATA-002` | `ERRATA-002` | Resolved by owner 2026-10-06: frozen tagged source, same-ref Gate P and manual-only continuation. Provider/full Gate P verification pending. |
 | `EOQ-001-ERRATA-001` | `ERRATA-001` | Mechanism accepted 2026-10-10 in CRATES-CI-00 §15 0.1.4: bounded real source graph admission, extracted-only verification/consumers. Implementation/full proof pending. |
 
@@ -25,6 +26,7 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | Id | Title | Status | Phase | First seen |
 | --- | --- | --- | --- | --- |
+| `ERRATA-003` | fatfs firmware CI job cannot fail; the build fails on every current compiler | 🔴 | CRATES-CI-00 §5 (`ci.yml`) | 2026-11-14 |
 | `ERRATA-002` | Continuation can publish workflow-HEAD sources without same-ref Gate P | 🟡 | CRATES-CI-00 §5 | 2026-10-05 |
 | `ERRATA-001` | Core/bridge deferral breaks unpublished core resolution | 🟡 | CRATES-CI-01b | 2026-10-05 |
 
@@ -129,6 +131,50 @@ continuation. The local workflow implements it; the primary Gate P checkout also
 explicitly pins `github.sha`. See the [decision receipt](../releases/v0.2.7-continuation-decision.md).
 This entry remains diagnosed pending committed implementation identity and
 provider/full packaged-consumer evidence. ERRATA-001 still blocks staging.
+
+## ERRATA-003 — fatfs firmware CI job cannot fail
+
+**Status:** 🔴 open — failure diagnosed; disposition awaits PCDN-45
+**First seen:** 2026-11-14
+**Owning phase:** CRATES-CI-00 §5; `.github/workflows/ci.yml` job
+`stm32h747i-disco-fatfs`
+**EOQ:** `EOQ-003-ERRATA-003`
+
+### Symptom
+
+Pinned to `f5ae1bc1ef0c183ed9f3d8186a280ce18abb79a6`. The job is
+`continue-on-error: true` and its build command ends with `|| true`, so it
+reports success regardless of outcome; it did so on pull request 228. The
+underlying build fails: with feature `fatfs_nostd`, the build script of
+`core_io 0.1.20210325` panics with "Unknown compiler version, upgrade
+core_io?" on stable 1.100.0 and on nightly 1.91 (2025-08-31), observed
+2026-11-14 in a Linux container (local checks, not hosted CI). The same
+target builds without `fatfs_nostd` on stable 1.100.0 and nightly 1.102.0.
+
+### Root cause
+
+`core_io`'s build script recognizes only compiler versions known at its last
+release (2021) and panics otherwise. The job masks that failure twice, so no
+gate has reported it.
+
+### Fix
+
+Proposed in [CRATES-CI-00 §15 0.1.26](CRATES-CI-00-CONCEPTS.md): make the job
+a quarantine-set member under INV-C9, running with its real exit status and
+citing this entry. Replacing or patching the `core_io` dependency of
+`fatfs_nostd` is a separate source change and is not prescribed here.
+
+### Verification
+
+After the workflow change, the job shows red while this entry is open; as a
+negative control it MUST stop reporting success when the build fails. On
+resolution, the `fatfs_nostd` build passes on both cohorts and the unit leaves
+the quarantine set.
+
+### Tracking
+
+PCDN-45 (CRATES-CI-00 §15 0.1.26). DISCO ERRATA-002 records the related gap in
+target Clippy coverage for ARM-gated platform modules.
 
 ## Maintenance
 

@@ -2007,3 +2007,126 @@ those statements prevents maintainers from treating historical allocations as
 the current release plan. The root README is an admitted shared package input,
 so its factual correction requires the exact checksum amendment while leaving
 all other receipt values and package identity guards unchanged.
+
+### 0.1.26 — 2026-11-14 — drafted
+
+**Author:** RLVGL Maintainer (Claude), proposing PCDN-45 for I. Abbott's decision
+**Change kind:** semantic
+**Touches:** §5 compiler-lane topology (proposed item 7); proposed INV-C8 and
+INV-C9; ERRATA-003
+**Summary:** Proposes a stable lane alongside the ratified newest-nightly lane:
+an explicit intersection set that must pass on both compilers, a named
+nightly-only set, and a visible quarantine set. Effective §5 is unchanged until
+PCDN-45 is accepted.
+
+#### Problem
+
+§5 item 6 qualifies every pull request and release on the newest-nightly
+cohort only. No unit of the build is checked on stable, and nothing records
+which units actually need nightly. Two consequences are on record:
+
+- A nightly regression blocks unrelated work. Pull request 228
+  (`hotfix/v0.1.9`, `f5ae1bc`) failed hosted `build`, `gate-p / precommit`
+  and `gate-p / supplements` on 2026-11-02 after `nightly-2026-11-01`
+  triggered rustc E0391 in `zbus`; the change itself is a one-line lint fix.
+- A unit that builds on neither compiler is invisible. The
+  `stm32h747i-disco-fatfs` job ends its build command with `|| true` and is
+  `continue-on-error`, so it reports success while `core_io 0.1.20210325`
+  rejects the compiler (ERRATA-003).
+
+Local evidence on 2026-11-14, Linux container on docker-vm, source `f5ae1bc`
+(local checks, not hosted CI):
+
+| Unit | Stable 1.100.0 (`0ef1bc386`, 2026-11-09) | Nightly 1.102.0 (`8eb778d04`, `nightly-2026-11-13`) |
+|---|---|---|
+| `cargo clippy --workspace -- -D warnings`, host | pass | pass |
+| `cargo check -p rlvgl-platform --lib --target thumbv7em-none-eabihf --features stm32h747i_disco,dma2d,audio,sd_storage,splash` | pass | pass |
+| Same with `fatfs_nostd` | fail (`core_io` build script: "Unknown compiler version") | not run; same failure observed on nightly 1.91 (2025-08-31) |
+
+Nightly is genuinely required by `-Zbuild-std` in
+`examples/{beetle-esp32c3,beetle-esp32c6,beetle-esp32p4,beetle-esp32p4-halprobe,esp32-devkits-r,beetle-avr}/.cargo/config.toml`
+and by `feature(doc_cfg)` under `cfg(all(docsrs, nightly))` in
+`core/src/lib.rs:14`.
+
+#### Proposed normative text (§5 item 7, Standards Action)
+
+7. Compiler lanes. A *build unit* is one package × target × feature set ×
+   command. Each unit CI runs belongs to exactly one set:
+
+   - **Intersection set** — MUST pass on both the current-stable cohort and the
+     newest-nightly cohort. Initial members: host workspace format, Clippy
+     (`-D warnings`) and tests; the `rlvgl-platform` STM32 library check above;
+     the `stm32h747i-disco` firmware build.
+   - **Nightly-only set** — MUST pass on the newest-nightly cohort. Each member
+     MUST name the nightly feature it uses. Initial members: the `build-std`
+     examples listed above and the `--cfg docsrs --cfg nightly` documentation
+     build.
+   - **Quarantine set** — known failing on both lanes. Each member MUST cite an
+     open errata entry, MUST run with its real exit status visible, and is
+     excluded from the release decision only while that entry is open.
+     Initial member: the `fatfs_nostd` firmware build (ERRATA-003).
+
+   Membership is recorded once, in a checked-in machine-readable file that the
+   workflows read; workflows MUST NOT restate it. Moving a unit from the
+   intersection set to the nightly-only set requires a §15 amendment naming the
+   nightly feature (Specification Required). Moving a unit into the
+   intersection set is Expert Review. Adding a quarantine member requires its
+   errata entry first.
+
+   Resolve the current stable channel manifest once per workflow into an
+   immutable dated cohort, with the same provenance record as the nightly
+   cohort in item 6.
+
+   On pull requests, the stable lane over the intersection set is required.
+   The nightly lane still runs on every pull request and its result stays
+   visible; whether it is required is decision (a) below. Every release MUST
+   pass the intersection set on both cohorts and the nightly-only set on the
+   newest-nightly cohort, on the exact release ref, in addition to item 6.
+   The daily main build runs both lanes.
+
+Proposed invariants:
+
+- **INV-C8** — No intersection-set unit depends on a nightly-only feature; every
+  nightly-only unit names the feature that requires nightly.
+- **INV-C9** — No qualifying CI step masks its exit status (`|| true`,
+  `continue-on-error`, or equivalent). A known failure is a quarantine member
+  with an errata citation, not a silent pass.
+
+Item 6 is retained unchanged: newest-nightly daily drift detection, release
+qualification on the most recent nightly, immutable cohorts, fail-closed inputs
+and stable publisher selection.
+
+#### PCDN-45 — decisions requested
+
+- **(a) Nightly on pull requests.** Recommended: advisory (visible, not
+  required) for intersection units, required for nightly-only units.
+  Alternative: required for all units, as today.
+- **(b) Minimum supported Rust version.** Recommended: no `rust-version`
+  declaration in this amendment; add a measurement step and propose a floor in
+  a later amendment. §15 0.1.19 established only that the private
+  `rlvgl-runtime-std` needs Rust 1.95 or later; no whole-crate floor has been
+  measured. Alternative: declare a floor now and add a floor job.
+- **(c) Lane-membership file.** Recommended: one file under `scripts/`, next to
+  the existing cohort tooling, with a test that every CI unit is listed exactly
+  once. Alternative: membership tables in this document only.
+- **(d) Builder image toolchains.** Recommended: install the dated stable and
+  nightly cohorts from the workflow-resolved manifests rather than the
+  toolchain baked into `docker.io/iraa/rlvgl:latest` (14 months old; its
+  nightly 1.91 rejects the repository's current Clippy lint names).
+
+#### Boundary
+
+This entry records a proposal only. No workflow, script, manifest, version,
+lock, profile or pin changes until PCDN-45 is accepted. Acceptance would admit
+a separate implementation commit limited to the workflows that run Rust, the
+cohort helper generalized to the stable channel, the membership file and its
+test, the AGENTS mirror and the regenerated indexes. ERRATA-003's fix rides on
+the quarantine rule.
+
+#### Rationale
+
+The newest-nightly policy catches compiler drift early, which is its purpose;
+it should not also be the only gate on unrelated pull requests. Declaring the
+intersection makes the nightly dependency an explicit, reviewable list rather
+than an implicit property of every build, and the quarantine rule removes the
+one masked job without hiding its failure.

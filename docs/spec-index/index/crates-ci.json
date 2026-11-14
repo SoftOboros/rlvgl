@@ -1,5 +1,5 @@
 {
-  "edge_count": 46,
+  "edge_count": 54,
   "edges": [
     {
       "edge_type": "cites",
@@ -214,6 +214,34 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
+      "line": 2015,
+      "source": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "target": "INV-C8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 2016,
+      "source": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "target": "INV-C9"
+    },
+    {
+      "edge_type": "defines",
+      "kind_provenance": "inferred",
+      "line": 2089,
+      "source": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "target": "INV-C8"
+    },
+    {
+      "edge_type": "defines",
+      "kind_provenance": "inferred",
+      "line": 2091,
+      "source": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "target": "INV-C9"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
       "line": 62,
       "source": "docs/crates-ci/CRATES-CI-01B-STAGING-ISOLATION.md",
       "target": "INV-C1"
@@ -279,35 +307,63 @@
       "kind_provenance": "inferred",
       "line": 21,
       "source": "docs/crates-ci/ERRATA.md",
-      "target": "EOQ-002-ERRATA-002"
+      "target": "EOQ-003-ERRATA-003"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 21,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "INV-C9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
       "line": 22,
       "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-002-ERRATA-002"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 23,
+      "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-001-ERRATA-001"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 104,
+      "line": 106,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "INV-C1"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 104,
+      "line": 106,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "INV-C6"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 126,
+      "line": 128,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-002-ERRATA-002"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 141,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-003-ERRATA-003"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 163,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "INV-C9"
     },
     {
       "edge_type": "cites",
@@ -326,13 +382,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 49,
-    "errata": 2,
+    "amendment": 50,
+    "errata": 3,
     "gate": 13,
-    "invariant": 7,
-    "rationale": 21
+    "invariant": 9,
+    "rationale": 22
   },
-  "object_count": 92,
+  "object_count": 97,
   "objects": [
     {
       "attrs": {
@@ -1809,6 +1865,79 @@
     },
     {
       "attrs": {
+        "author": "RLVGL Maintainer (Claude), proposing PCDN-45 for I. Abbott's decision",
+        "change_kind": "semantic",
+        "chronological_rank": 43,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-11-14",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": true,
+        "rev": "0.1.26",
+        "shape": "block",
+        "status": "drafted",
+        "summary": "Proposes a stable lane alongside the ratified newest-nightly lane:",
+        "touches": [
+          "§5 compiler-lane topology (proposed item 7); proposed INV-C8 and"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2011,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.26",
+      "text": "Proposes a stable lane alongside the ratified newest-nightly lane:"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "§5 compiler-lane topology (proposed item 7); proposed INV-C8 and"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 2011,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.26-rationale",
+      "text": "The newest-nightly policy catches compiler drift early, which is its purpose;\nit should not also be the only gate on unrelated pull requests. Declaring the\nintersection makes the nightly dependency an explicit, reviewable list rather\nthan an implicit property of every build, and the quarantine rule removes the\none masked job without hiding its failure."
+    },
+    {
+      "attrs": {
+        "def_shape": "bullet",
+        "doc_status": "",
+        "has_verification": false,
+        "normative_keywords": [],
+        "title": "",
+        "verified_by": ""
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "invariant",
+      "line": 2089,
+      "obj_id": "INV-C8",
+      "text": "— No intersection-set unit depends on a nightly-only feature; every"
+    },
+    {
+      "attrs": {
+        "def_shape": "bullet",
+        "doc_status": "",
+        "has_verification": false,
+        "normative_keywords": [],
+        "title": "",
+        "verified_by": ""
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "invariant",
+      "line": 2091,
+      "obj_id": "INV-C9",
+      "text": "— No qualifying CI step masks its exit status (`|| true`,"
+    },
+    {
+      "attrs": {
         "checked": true,
         "cited_ids": []
       },
@@ -2266,7 +2395,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 31,
+      "line": 33,
       "obj_id": "crates-ci:ERRATA-001",
       "text": "Core and bridge deferral breaks unpublished core resolution"
     },
@@ -2275,9 +2404,18 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 100,
+      "line": 102,
       "obj_id": "crates-ci:ERRATA-002",
       "text": "Continuation source is not frozen to its selected release"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/crates-ci/ERRATA.md",
+      "family": "crates-ci",
+      "kind": "errata",
+      "line": 135,
+      "obj_id": "crates-ci:ERRATA-003",
+      "text": "fatfs firmware CI job cannot fail"
     }
   ],
   "schema_version": 2
