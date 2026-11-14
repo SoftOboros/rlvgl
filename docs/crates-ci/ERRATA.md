@@ -18,6 +18,7 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | EOQ id | Errata | Ask |
 | --- | --- | --- |
+| `EOQ-004-ERRATA-005` | `ERRATA-005` | Open: PCDN-47 (CRATES-CI-00 §15 0.1.34) asks for the floor value and whether a floor check gates pull requests. |
 | `EOQ-003-ERRATA-003` | `ERRATA-003` | Resolved by owner 2026-11-14: PCDN-45 accepted (CRATES-CI-00 §15 0.1.27); the fatfs build becomes a quarantine member under INV-C9. Workflow change and the `core_io` repair pending. |
 | `EOQ-002-ERRATA-002` | `ERRATA-002` | Resolved by owner 2026-10-06: frozen tagged source, same-ref Gate P and manual-only continuation. Provider/full Gate P verification pending. |
 | `EOQ-001-ERRATA-001` | `ERRATA-001` | Mechanism accepted 2026-10-10 in CRATES-CI-00 §15 0.1.4: bounded real source graph admission, extracted-only verification/consumers. Implementation/full proof pending. |
@@ -26,10 +27,51 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | Id | Title | Status | Phase | First seen |
 | --- | --- | --- | --- | --- |
+| `ERRATA-005` | `rlvgl-playit` declares Rust 1.85 but needs 1.88 | 🟡 | CRATES-CI-00 §5 item 7 (PCDN-45 (b)) | 2026-11-14 |
 | `ERRATA-004` | `polish` CI job can never run | 🟡 | CRATES-CI-00 §5 (`ci.yml`) | 2026-11-14 |
 | `ERRATA-003` | fatfs firmware CI job cannot fail; the build fails on every current compiler | 🟡 | CRATES-CI-00 §5 (`ci.yml`) | 2026-11-14 |
 | `ERRATA-002` | Continuation can publish workflow-HEAD sources without same-ref Gate P | 🟡 | CRATES-CI-00 §5 | 2026-10-05 |
 | `ERRATA-001` | Core/bridge deferral breaks unpublished core resolution | 🟡 | CRATES-CI-01b | 2026-10-05 |
+
+## ERRATA-005 — `rlvgl-playit` declares Rust 1.85 but needs 1.88
+
+**Status:** 🟡 diagnosed — fix proposed in PCDN-47 (CRATES-CI-00 §15 0.1.34)
+**First seen:** 2026-11-14
+**Owning phase:** CRATES-CI-00 §5 item 7; `playit/Cargo.toml`
+**EOQ:** `EOQ-004-ERRATA-005`
+
+### Symptom
+
+Pinned to `f1d0d70`. `playit/Cargo.toml` declares `rust-version = "1.85"`.
+`cargo +1.87 check --locked -p rlvgl-playit` fails with E0658 ("`let`
+expressions in this position are unstable") in its dependency `rlvgl-api`
+(`api/src/protocol.rs:4452`); 1.88 passes. Observed 2026-11-14 in a Linux
+container during the PCDN-45 (b) measurement (local checks, not hosted CI).
+Published `rlvgl-playit` releases carry the same declaration, so Cargo's
+version-aware resolver can select it for a 1.85 to 1.87 toolchain that then
+fails to compile it.
+
+### Root cause
+
+The declaration was written when the crate built on 1.85; `rlvgl-api` later
+adopted `let` chains (stable in 1.88). No gate builds any package on its
+declared floor.
+
+### Fix
+
+Proposed in PCDN-47: declare 1.88 for every publishable package and add a
+floor check. The minimal fix without PCDN-47 is `rust-version = "1.88"` in
+`playit/Cargo.toml` plus its exact manifest receipt replacement.
+
+### Verification
+
+On resolution, `cargo +<declared> check --locked -p rlvgl-playit` passes, and
+the floor check (if accepted) fails when the declaration is lowered below 1.88
+as a negative control.
+
+### Tracking
+
+CRATES-CI-00 §15 0.1.27 (PCDN-45 (b)) and 0.1.34 (measurement, PCDN-47).
 
 ## ERRATA-001 — Core and bridge deferral breaks unpublished core resolution
 

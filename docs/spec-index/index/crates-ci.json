@@ -1,5 +1,5 @@
 {
-  "edge_count": 62,
+  "edge_count": 64,
   "edges": [
     {
       "edge_type": "cites",
@@ -356,68 +356,82 @@
       "kind_provenance": "inferred",
       "line": 21,
       "source": "docs/crates-ci/ERRATA.md",
-      "target": "EOQ-003-ERRATA-003"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 21,
-      "source": "docs/crates-ci/ERRATA.md",
-      "target": "INV-C9"
+      "target": "EOQ-004-ERRATA-005"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
       "line": 22,
       "source": "docs/crates-ci/ERRATA.md",
-      "target": "EOQ-002-ERRATA-002"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 23,
-      "source": "docs/crates-ci/ERRATA.md",
-      "target": "EOQ-001-ERRATA-001"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 107,
-      "source": "docs/crates-ci/ERRATA.md",
-      "target": "INV-C1"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 107,
-      "source": "docs/crates-ci/ERRATA.md",
-      "target": "INV-C6"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 129,
-      "source": "docs/crates-ci/ERRATA.md",
-      "target": "EOQ-002-ERRATA-002"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 176,
-      "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-003-ERRATA-003"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 200,
+      "line": 22,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "INV-C9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 214,
+      "line": 23,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-002-ERRATA-002"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 24,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-001-ERRATA-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 41,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-004-ERRATA-005"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 149,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "INV-C1"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 149,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "INV-C6"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 171,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-002-ERRATA-002"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 218,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-003-ERRATA-003"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 242,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "INV-C9"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 256,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-003-ERRATA-003"
     },
@@ -438,13 +452,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 57,
-    "errata": 4,
+    "amendment": 58,
+    "errata": 5,
     "gate": 13,
     "invariant": 11,
-    "rationale": 28
+    "rationale": 29
   },
-  "object_count": 113,
+  "object_count": 116,
   "objects": [
     {
       "attrs": {
@@ -2300,6 +2314,47 @@
     },
     {
       "attrs": {
+        "author": "RLVGL Maintainer (Claude), proposing PCDN-47 for I. Abbott's decision",
+        "change_kind": "semantic",
+        "chronological_rank": 51,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-11-14",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": true,
+        "rev": "0.1.34",
+        "shape": "block",
+        "status": "drafted",
+        "summary": "Records the minimum-Rust-version measurement that PCDN-45 (b) called",
+        "touches": [
+          "§5 item 7 (the \"no `rust-version` floor\" sentence); publishable"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2536,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.34",
+      "text": "Records the minimum-Rust-version measurement that PCDN-45 (b) called"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "§5 item 7 (the \"no `rust-version` floor\" sentence); publishable"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 2536,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.34-rationale",
+      "text": "PCDN-45 (b) deferred a floor until it was measured. The measurement shows a\nsingle effective floor for the main crate line and one published declaration\nthat is already wrong, so declaring the floor and checking it is cheaper than\nleaving users to find it from compile errors."
+    },
+    {
+      "attrs": {
         "checked": true,
         "cited_ids": []
       },
@@ -2757,7 +2812,16 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 34,
+      "line": 36,
+      "obj_id": "crates-ci:ERRATA-005",
+      "text": "`rlvgl-playit` declares Rust 1.85 but needs 1.88"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/crates-ci/ERRATA.md",
+      "family": "crates-ci",
+      "kind": "errata",
+      "line": 76,
       "obj_id": "crates-ci:ERRATA-001",
       "text": "Core and bridge deferral breaks unpublished core resolution"
     },
@@ -2766,7 +2830,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 103,
+      "line": 145,
       "obj_id": "crates-ci:ERRATA-002",
       "text": "Continuation source is not frozen to its selected release"
     },
@@ -2775,7 +2839,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 136,
+      "line": 178,
       "obj_id": "crates-ci:ERRATA-004",
       "text": "`polish` CI job can never run"
     },
@@ -2784,7 +2848,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 169,
+      "line": 211,
       "obj_id": "crates-ci:ERRATA-003",
       "text": "fatfs firmware CI job cannot fail"
     }

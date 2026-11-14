@@ -2532,3 +2532,76 @@ manifests). No tag or publication follows from this amendment.
 `rlvgl-platform`'s raw-pointer APIs becoming `unsafe fn` is breaking, and three
 published crates expose its types, so the release must be a new 0.x minor. The
 receipt admission is exact rather than a checksum refresh, matching 0.1.25.
+
+### 0.1.34 — 2026-11-14 — drafted
+
+**Author:** RLVGL Maintainer (Claude), proposing PCDN-47 for I. Abbott's decision
+**Change kind:** semantic
+**Touches:** §5 item 7 (the "no `rust-version` floor" sentence); publishable
+package manifests; `scripts/ci_lanes.json`; `scripts/crates_ci_workspace_contexts.json`
+manifest receipts; CRATES-CI ERRATA-005
+**Summary:** Records the minimum-Rust-version measurement that PCDN-45 (b) called
+for and proposes a declared floor with a floor check. Effective behavior is
+unchanged until PCDN-47 is accepted.
+
+#### Measurement
+
+On docker-vm, in a container-local snapshot of `f1d0d70`'s tree (never pushed),
+each of the 31 publishable packages was checked with
+`cargo +<version> check --locked -p <package>` (default features, host target,
+committed `Cargo.lock`), searching official stable releases 1.85 through 1.100.
+1.85 is the lowest release that accepts edition 2024. `rlvgl-platform` was also
+checked with `--lib --target thumbv7em-none-eabihf --features
+stm32h747i_disco,dma2d,audio,sd_storage,splash`.
+
+| Lowest passing release | Packages | Reason below it |
+|---|---|---|
+| 1.88 | `rlvgl`, `rlvgl-core`, `rlvgl-api`, `rlvgl-widgets`, `rlvgl-ui`, `rlvgl-platform` (host and board), `rlvgl-playit`, `rlvgl-micropython`, `rlvgl-fs-sim`, `rlvgl-app-demo`, `rlvgl-app-disco-demo`, `ratatui-rlvgl` | `let` chains (E0658), first in `rlvgl-core`; `ratatui-rlvgl` declares 1.88 |
+| 1.85 (lowest tried) | `rlvgl-audio-meters-core`, `rlvgl-i18n`, `rlvgl-kria-i2c`, the four `rlvgl-device-*` crates, `rlvgl-bsps-stm`, `disco-assets` | Edition 2024 needs 1.85 |
+| 1.85 or lower (edition 2021, not searched below 1.85) | `rlvgl-decomp` and the nine `rlvgl-chips-*` crates | — |
+
+Two packages already declare a floor: `ratatui-rlvgl` declares 1.88, which
+matches; `rlvgl-playit` declares 1.85 but cannot build below 1.88 because its
+dependency `rlvgl-api` uses `let` chains (`api/src/protocol.rs:4452`). That false
+declaration is CRATES-CI ERRATA-005.
+
+Limits: one feature set per package (the defaults, plus the board set for
+platform), and the committed lockfile. A consumer that resolves newer
+dependency releases may need a newer compiler; Cargo's resolver only avoids
+that when the consumer declares its own `rust-version`.
+
+#### PCDN-47 — decisions requested
+
+- **(a) Floor value.** Recommended: declare `rust-version = "1.88"` on every
+  publishable package, through `[workspace.package]` and
+  `rust-version.workspace = true` where the package already inherits workspace
+  fields. One number for the whole line is what users read, 1.88 is the floor
+  of every crate that depends on `rlvgl-core`, and it fixes ERRATA-005.
+  Alternative: declare each package's own measured floor (1.85 for the 19
+  independent crates), which is more precise but means 2 numbers to keep true.
+- **(b) Floor check.** Recommended: one `ci.yml` job, a third lane named
+  `floor`, that installs the declared release and runs
+  `cargo check --locked` for every publishable package plus the platform board
+  set, required on pull requests. Without it the declaration can go false again,
+  as `rlvgl-playit`'s did. Alternative: declare only, and re-measure before each
+  release.
+- **(c) Cleanup of new-lint fixes.** Recommended: Clippy fixes that rely on
+  a standard-library API newer than the declared floor are not allowed without
+  raising the floor through this section. `ce43433` (`as_chunks`, 1.88) is
+  within the proposed floor.
+
+#### Boundary
+
+This entry records a proposal and its evidence only. No manifest, receipt,
+lockfile or workflow changes until PCDN-47 is accepted. Acceptance would admit
+a separate implementation commit limited to the publishable manifests, the
+exact receipt replacements those manifests cause, `scripts/ci_lanes.json` and
+its runner and test if (b) is accepted, `ci.yml`, the `AGENTS.md` mirror and
+the release record.
+
+#### Rationale
+
+PCDN-45 (b) deferred a floor until it was measured. The measurement shows a
+single effective floor for the main crate line and one published declaration
+that is already wrong, so declaring the floor and checking it is cheaper than
+leaving users to find it from compile errors.
