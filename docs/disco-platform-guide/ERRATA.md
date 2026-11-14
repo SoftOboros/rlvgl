@@ -38,7 +38,7 @@ records no inferred historical issues beyond the entries below.
 
 | EOQ id | Errata | Ask |
 |---|---|---|
-| `EOQ-003-ERRATA-004` | [ERRATA-004](#errata-004--safe-public-apis-hand-unchecked-raw-pointers-to-dma-engines) | The approved break cascades: `rlvgl-widgets`, `rlvgl-ui` and `rlvgl` expose platform types, so they must also go to 0.3.0, and `rlvgl-app-demo` / `rlvgl-app-disco-demo` need new versions. Approve the 0.3.0 release line for these crates? |
+| *(none)* | — | — |
 
 ---
 
@@ -49,7 +49,7 @@ records no inferred historical issues beyond the entries below.
 | `ERRATA-001` | Unsafe block hygiene rule is normative but not mechanically enforced | 🟡 diagnosed (owner chose Clippy lint, 2026-11-14) | Register-Mashing Discipline rule 7 (`CLAUDE.md`) | 2026-11-14 |
 | `ERRATA-002` | ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent | 🟡 fix landed (`aac8c86`); hosted verification pending | Pre-Publish Validation Phase 1 (`CLAUDE.md`); `.github/workflows/ci.yml` | 2026-11-14 |
 | `ERRATA-003` | Zephyr builds always send the second panel reset pulse | 🟡 diagnosed | DISCO Zephyr port; `platform/src/display_init.rs` | 2026-11-14 |
-| `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🔴 open (A-H implemented; cascade on EOQ-003; item I pending DCB) | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
+| `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🔴 open (A-H implemented; 0.3.0 admitted; item I pending DCB) | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
 
 ---
 
@@ -323,8 +323,8 @@ Found while fixing ERRATA-002 (`aac8c86`). Related: the FT5336 note in
 and rule 7 (`CLAUDE.md`); DCB-00 §8 (engine submission contract) for the typed
 successors
 **EOQ:** `EOQ-002-ERRATA-004` — resolved 2026-11-14: the owner approved the
-minimal API change as proposed. `EOQ-003-ERRATA-004` — open: approve the
-version cascade described under "Version cascade (correction)"?
+minimal API change as proposed. `EOQ-003-ERRATA-004` — resolved 2026-11-14:
+the owner approved the 0.3.0 cascade, admitted by CRATES-CI-00 §15 0.1.33.
 
 ### Symptom
 

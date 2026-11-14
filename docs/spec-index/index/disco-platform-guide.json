@@ -1,5 +1,5 @@
 {
-  "edge_count": 17,
+  "edge_count": 16,
   "edges": [
     {
       "edge_type": "cites",
@@ -14,13 +14,6 @@
       "line": 13,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "SBC-INV-7"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 41,
-      "source": "docs/disco-platform-guide/ERRATA.md",
-      "target": "EOQ-003-ERRATA-004"
     },
     {
       "edge_type": "cites",

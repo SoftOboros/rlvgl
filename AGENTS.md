@@ -384,6 +384,12 @@ points; their commands live in `scripts/ci_lanes.json` under Gate P jobs
 `precommit`, `supplements` and `nightly-only`. Edit commands there, not in the
 scripts or workflows. Gate P runs both lanes for them.
 
+[CRATES-CI §15 amendment 0.1.33](docs/crates-ci/CRATES-CI-00-CONCEPTS.md) admits the
+0.3.0 line (DISCO ERRATA-004, owner EOQ-002/003): `rlvgl`, `rlvgl-platform`,
+`rlvgl-widgets`, `rlvgl-ui` and `rlvgl-app-disco-demo` 0.3.0, `rlvgl-app-demo`
+0.2.6, with exactly ten receipt-hash replacements. Gate R stays red until 0.3.0
+is published. Any further manifest or README change needs its own admission.
+
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
 clippy, doc tests, `no_std` cross-compilation, and `cargo package` dry runs all

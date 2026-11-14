@@ -1,5 +1,5 @@
 {
-  "edge_count": 60,
+  "edge_count": 62,
   "edges": [
     {
       "edge_type": "cites",
@@ -277,6 +277,20 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
+      "line": 2474,
+      "source": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "target": "EOQ-002-ERRATA-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 2474,
+      "source": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "target": "EOQ-003-ERRATA-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
       "line": 62,
       "source": "docs/crates-ci/CRATES-CI-01B-STAGING-ISOLATION.md",
       "target": "INV-C1"
@@ -424,13 +438,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 56,
+    "amendment": 57,
     "errata": 4,
     "gate": 13,
     "invariant": 11,
-    "rationale": 27
+    "rationale": 28
   },
-  "object_count": 111,
+  "object_count": 113,
   "objects": [
     {
       "attrs": {
@@ -2242,6 +2256,47 @@
       "line": 2448,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.32",
       "text": "Records local end-to-end evidence for the 0.1.31 implementation"
+    },
+    {
+      "attrs": {
+        "author": "RLVGL Maintainer (Claude), recording I. Abbott's acceptance of DISCO",
+        "change_kind": "semantic",
+        "chronological_rank": 50,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-11-14",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": true,
+        "rev": "0.1.33",
+        "shape": "block",
+        "status": "amended",
+        "summary": "Admits the 0.3.0 release line forced by DISCO ERRATA-004's breaking",
+        "touches": [
+          "§5 release package allocations; `scripts/crates_ci_workspace_contexts.json`"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2471,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.33",
+      "text": "Admits the 0.3.0 release line forced by DISCO ERRATA-004's breaking"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "§5 release package allocations; `scripts/crates_ci_workspace_contexts.json`"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 2471,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.33-rationale",
+      "text": "`rlvgl-platform`'s raw-pointer APIs becoming `unsafe fn` is breaking, and three\npublished crates expose its types, so the release must be a new 0.x minor. The\nreceipt admission is exact rather than a checksum refresh, matching 0.1.25."
     },
     {
       "attrs": {

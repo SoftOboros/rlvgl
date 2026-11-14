@@ -2467,3 +2467,68 @@ from a fresh checkout state before each run:
 
 These are local checks, not hosted CI. No hosted Gate P run of the new shards
 exists yet.
+
+### 0.1.33 — 2026-11-14 — amended
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of DISCO
+EOQ-002-ERRATA-004 and EOQ-003-ERRATA-004
+**Change kind:** semantic
+**Touches:** §5 release package allocations; `scripts/crates_ci_workspace_contexts.json`
+manifest, descriptor and shared-file receipts; Gate R consumer requirements
+**Summary:** Admits the 0.3.0 release line forced by DISCO ERRATA-004's breaking
+safety change, and exactly the receipt values those manifests and the root README
+change.
+
+#### Allocations
+
+The owner approved the minimal API change in DISCO ERRATA-004 (EOQ-002) and its
+version cascade (EOQ-003). `rlvgl-platform` becomes 0.3.0. `rlvgl-widgets` (whose
+public API uses platform types), `rlvgl-ui` (which re-exports widgets types) and
+`rlvgl` (which re-exports all three) become 0.3.0. `rlvgl-app-disco-demo`
+becomes 0.3.0 because its public API uses `rlvgl_platform::Screen`;
+`rlvgl-app-demo` becomes 0.2.6 because only its requirements change. The earlier
+owned-bridge allocations (`rlvgl-api` 0.2.2, `rlvgl-core` 0.2.8, `ratatui-rlvgl`
+0.1.2) are unchanged and ship in the same line.
+
+#### Admitted changes
+
+- Package versions in `Cargo.toml`, `platform/`, `widgets/`, `ui/`,
+  `examples/apps/demo/` and `examples/apps/disco-demo/` manifests as above.
+- Requirements on those crates updated to the new versions in the same
+  manifests and in `examples/apps/sctd-demo/` and `runtime-std/`; the Gate P/R
+  consumers `consumers/lib-smoke` and `consumers/user-sim` move from `"0.2"` to
+  `"0.3"`.
+- `Cargo.lock` and `examples/beetle-esp32p4-idf/components/rlvgl_app/rust/Cargo.lock`
+  regenerated with `cargo update --workspace`; only the six bumped packages change.
+- `README.md`'s current-release paragraph and install snippet, and the
+  allocation table and order in `docs/releases/owned-bridge-maintenance.md`.
+- Exactly these receipt replacements; every other receipt byte, the Ratatui
+  workspace, all targets and every other member stay exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/descriptor_sha256` | `ddb1ee0b32907519e0bf804b158e2494090e1b14b634868b0efb4f63776a2c3e` | `862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c` |
+| `/workspaces/0/members/0/manifest_sha256 (rlvgl)` | `ddb1ee0b32907519e0bf804b158e2494090e1b14b634868b0efb4f63776a2c3e` | `862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c` |
+| `/workspaces/0/members/0/shared_files/0/sha256 (README.md)` | `48d1ccf7e63162a23ccd73c29d54aff5cb6c28592cd178846637122ce7763974` | `7457f0b7d3e75d8f91c88c63bed545682b1b5c724ca82b5fdce685d0f8987ed6` |
+| `/workspaces/0/members/22/manifest_sha256 (rlvgl-app-demo)` | `6845affe15244e3a10c861b402f22dd7debdf4262926296117b363cbe7b3825d` | `084b7fb44a34694c4c7ac38ebd4bbd1f93870cce63e2f52c74787dd07c957293` |
+| `/workspaces/0/members/23/manifest_sha256 (rlvgl-app-disco-demo)` | `db4ae967a43f97492c70094fe8d0631b2af5cad28d3ee0bba594880a62089ddb` | `eaa5367ca1ce7f9b652961685f0fa9bc89eafcd980c8f31495fc120d3d19c2f6` |
+| `/workspaces/0/members/25/manifest_sha256 (rlvgl-app-sctd-demo)` | `26548e5775a322b3d4714bd7e441edcbdf0f4acde13ffb5a447b0f8116be6280` | `d21d0d318378eafcaefea6ea86931fda106fe12d8c088ce0b29a93c1e2ac4c30` |
+| `/workspaces/0/members/41/manifest_sha256 (rlvgl-platform)` | `27ac01c83570036e437abd7f9b60eb74f1bba0358c568f06a634a4918ff07e61` | `41a1b3958689853a45296e10b5bb859bf185347b362e39ba2440f9ddf0de484c` |
+| `/workspaces/0/members/44/manifest_sha256 (rlvgl-runtime-std)` | `a1dba0603f764af250fd1e2c7840e41fed5666d409d75893be885d4763f2b406` | `1f338665a158a0a3bda27f638873a4750ec881a50e26cfd0de913ce66a4e3163` |
+| `/workspaces/0/members/46/manifest_sha256 (rlvgl-ui)` | `552b13f8b542ec1cf46abe86891e7c31631bcfc470eb940ce067376303f8fb24` | `6530cf125f75b37dffdef7d876b2ac2512d9267a9d2512aa16ef0f3ced76a123` |
+| `/workspaces/0/members/47/manifest_sha256 (rlvgl-widgets)` | `e90d1cf024333b4e25ed8ace714ee7126efa506640781a418aa270db7a5fbfab` | `cb7a7579242aaf08ffdb6f8b085d3e41c5adac1d88694e3f8ee3663c0e56dcfa` |
+
+#### Consequences and verification
+
+Gate R builds the consumers against crates.io. With `"0.3"` requirements it stays
+red until the 0.3.0 crates are published; that red is the truthful registry state
+under Gate R's no-silent-skip rule, as with v0.2.2. Release qualification still
+requires full Gate P on both lanes on the exact release ref, which these
+receipt values make possible (`P-MEMBER-CHANGED` otherwise refuses the changed
+manifests). No tag or publication follows from this amendment.
+
+#### Rationale
+
+`rlvgl-platform`'s raw-pointer APIs becoming `unsafe fn` is breaking, and three
+published crates expose its types, so the release must be a new 0.x minor. The
+receipt admission is exact rather than a checksum refresh, matching 0.1.25.
