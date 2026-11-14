@@ -62,7 +62,8 @@ def select(doc, channel, job=None, set_name=None, workflow=None):
     if workflow is not None:
         units = [u for u in units if workflow_of(u) == workflow]
     if job is not None:
-        units = [u for u in units if u["job"] == job]
+        jobs = [job] if isinstance(job, str) else list(job)
+        units = [u for u in units if u["job"] in jobs]
     if set_name is not None:
         units = [u for u in units if u["set"] == set_name]
     return units
@@ -319,7 +320,7 @@ def yaml_loader():
     return lambda text: yaml.safe_load(text)
 
 
-def execute(units, channel, cwd=None):
+def execute(units, channel, cwd=None, fail_fast=False):
     grouped = os.environ.get("GITHUB_ACTIONS") == "true"
     cwd = Path(cwd or Path.cwd())
     results = []
@@ -344,9 +345,13 @@ def execute(units, channel, cwd=None):
             print(("::error::" if grouped else "FAILED: ") + "%s exited %d%s" % (unit["id"], status, note),
                   flush=True)
         results.append((unit, status))
+        if status and fail_fast:
+            break
     print("\nLane summary (%s):" % channel)
     for unit, status in results:
         print("  %-26s %-13s %s" % (unit["id"], unit["set"], "ok" if not status else "FAILED (%d)" % status))
+    for unit in units[len(results):]:
+        print("  %-26s %-13s %s" % (unit["id"], unit["set"], "not run (fail-fast)"))
     return 1 if any(status for _, status in results) else 0
 
 
@@ -356,8 +361,10 @@ def main(argv=None):
     run = sub.add_parser("run")
     run.add_argument("--channel", choices=CHANNELS, required=True)
     run.add_argument("--workflow", default=DEFAULT_WORKFLOW)
+    run.add_argument("--fail-fast", action="store_true",
+                     help="stop at the first failing unit (local entry-point scripts)")
     group = run.add_mutually_exclusive_group(required=True)
-    group.add_argument("--job")
+    group.add_argument("--job", action="append", help="repeatable; units keep record order")
     group.add_argument("--set", dest="set_name", choices=SETS)
     listing = sub.add_parser("list")
     listing.add_argument("--channel", choices=CHANNELS)
@@ -389,7 +396,7 @@ def main(argv=None):
     if not units:
         print("No lane units selected for %s" % vars(args), file=sys.stderr)
         return 2
-    return execute(units, args.channel)
+    return execute(units, args.channel, fail_fast=args.fail_fast)
 
 
 if __name__ == "__main__":

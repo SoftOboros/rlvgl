@@ -110,6 +110,28 @@ class MembershipRecordTests(unittest.TestCase):
         self.assertFalse(stable & (by_set["nightly-only"] | by_set["quarantine"]))
         self.assertTrue(by_set["intersection"] and by_set["nightly-only"] and by_set["quarantine"])
 
+    def test_repeated_jobs_keep_record_order(self):
+        picked = lanes.select(self.doc, "nightly", job=["nightly-only", "precommit"],
+                              workflow="gate-p-shards.yml")
+        order = [u["id"] for u in self.doc["units"] if u in picked]
+        self.assertEqual([u["id"] for u in picked], order)
+        self.assertEqual(picked[0]["id"], "gate-p-fmt", "formatting stays first, as in pre-commit.sh")
+        self.assertEqual({u["job"] for u in picked}, {"nightly-only", "precommit"})
+        stable = lanes.select(self.doc, "stable", job=["nightly-only", "precommit"],
+                              workflow="gate-p-shards.yml")
+        self.assertTrue(stable and all(u["job"] == "precommit" for u in stable))
+
+    def test_fail_fast_stops_at_first_failure(self):
+        with tempfile.TemporaryDirectory() as temp:
+            units = [{"id": "a", "set": "intersection", "run": ["exit 3"]},
+                     {"id": "b", "set": "intersection", "run": ["touch ran-b"]}]
+            with mock.patch("sys.stdout"):
+                self.assertEqual(lanes.execute(units, "stable", cwd=temp, fail_fast=True), 1)
+            self.assertFalse((Path(temp) / "ran-b").exists())
+            with mock.patch("sys.stdout"):
+                self.assertEqual(lanes.execute(units, "stable", cwd=temp), 1)
+            self.assertTrue((Path(temp) / "ran-b").exists())
+
     def test_runner_refuses_mismatched_cohort(self):
         with mock.patch.dict(os.environ, {"RLVGL_COHORT_CHANNEL": "nightly"}), \
              mock.patch.object(lanes, "execute", side_effect=AssertionError("must not run")):
@@ -197,9 +219,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertRefused("stable lane call without a stable cohort")
 
     def test_unlisted_compiler_job_is_refused(self):
-        doc = copy.deepcopy(self.doc)
-        doc["staged"] = [s for s in doc["staged"] if s["job"] != "precommit"]
-        self.assertRefused("gate-p-shards.yml/precommit: prepares a compiler but runs no lane units", doc)
+        shards = self.root / ".github/workflows/gate-p-shards.yml"
+        text = shards.read_text(encoding="utf-8")
+        call = ('python3 "$RUNNER_TEMP/rlvgl-gate-tools/ci_lanes.py" run --workflow gate-p-shards.yml '
+                '--channel nightly --job precommit')
+        self.assertEqual(text.count(call), 1)
+        shards.write_text(text.replace(call, "echo lane units removed"), encoding="utf-8")
+        self.assertRefused("gate-p-shards.yml/precommit: prepares a compiler but runs no lane units")
+        self.assertRefused("gate-p-shards.yml/precommit: units of this job never run on the nightly lane")
+        shards.write_text(text, encoding="utf-8")
         doc = copy.deepcopy(self.doc)
         doc["not_build_units"] = []
         self.assertRefused("gate-p-shards.yml/stage: prepares a compiler but runs no lane units", doc)
