@@ -285,8 +285,8 @@ mod tests {
             },
             0x11223344,
         );
-        for px in buf.chunks_exact(4) {
-            assert_eq!(u32::from_le_bytes(px.try_into().unwrap()), 0x11223344);
+        for px in buf.as_chunks::<4>().0 {
+            assert_eq!(u32::from_le_bytes(*px), 0x11223344);
         }
     }
 
@@ -295,7 +295,7 @@ mod tests {
         let mut src_buf = [0u8; 16];
         let mut dst_buf = [0u8; 32];
         let src_colors = [0xff0000ffu32, 0xff00ff00, 0xffff0000, 0xffffffff];
-        for (i, chunk) in src_buf.chunks_exact_mut(4).enumerate() {
+        for (i, chunk) in src_buf.as_chunks_mut::<4>().0.iter_mut().enumerate() {
             chunk.copy_from_slice(&src_colors[i].to_le_bytes());
         }
         let src = Surface::new(&mut src_buf, 8, PixelFmt::Argb8888, 2, 2);
@@ -332,10 +332,10 @@ mod tests {
     fn blend_argb8888() {
         let mut src_buf = [0u8; 16];
         let mut dst_buf = [0u8; 16];
-        for chunk in src_buf.chunks_exact_mut(4) {
+        for chunk in src_buf.as_chunks_mut::<4>().0 {
             chunk.copy_from_slice(&0x80ff0000u32.to_le_bytes());
         }
-        for chunk in dst_buf.chunks_exact_mut(4) {
+        for chunk in dst_buf.as_chunks_mut::<4>().0 {
             chunk.copy_from_slice(&0xff000000u32.to_le_bytes());
         }
         let src = Surface::new(&mut src_buf, 8, PixelFmt::Argb8888, 2, 2);
@@ -352,8 +352,8 @@ mod tests {
             &mut dst,
             (0, 0),
         );
-        for chunk in dst_buf.chunks_exact(4) {
-            assert_eq!(u32::from_le_bytes(chunk.try_into().unwrap()), 0xff800000);
+        for chunk in dst_buf.as_chunks::<4>().0 {
+            assert_eq!(u32::from_le_bytes(*chunk), 0xff800000);
         }
     }
 }
