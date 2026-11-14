@@ -158,6 +158,9 @@ cargo fmt --all -- --check
 
 # Phase 1: clippy (all workspace crates, warnings = errors)
 RUSTFLAGS="" cargo clippy --workspace -- -D warnings
+# Board-only platform modules compile only for the H747 target
+# (DISCO ERRATA-002); lint them there too.
+RUSTFLAGS="" cargo clippy -p rlvgl-platform --lib --target thumbv7em-none-eabihf --features stm32h747i_disco,dma2d,audio,sd_storage,splash -- -D warnings
 
 # Phase 2: tests (all workspace crates including doc tests)
 RUSTFLAGS="" cargo test --workspace

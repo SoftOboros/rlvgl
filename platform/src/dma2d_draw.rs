@@ -97,21 +97,21 @@ impl Dma2dOverlayCtx {
             let argb = color.to_argb8888();
 
             // Use DMA2D for large fills
-            if fw as u32 * fh as u32 >= DMA2D_THRESHOLD {
-                if let Some(dma2d_ptr) = self.dma2d {
-                    let dst = self.fb_ptr(fx, fy);
-                    unsafe {
-                        (*dma2d_ptr).fill_raw(
-                            dst,
-                            self.fb_stride,
-                            fw as u32,
-                            fh as u32,
-                            argb,
-                            PixelFmt::Argb8888,
-                        );
-                    }
-                    return;
+            if fw as u32 * fh as u32 >= DMA2D_THRESHOLD
+                && let Some(dma2d_ptr) = self.dma2d
+            {
+                let dst = self.fb_ptr(fx, fy);
+                unsafe {
+                    (*dma2d_ptr).fill_raw(
+                        dst,
+                        self.fb_stride,
+                        fw as u32,
+                        fh as u32,
+                        argb,
+                        PixelFmt::Argb8888,
+                    );
                 }
+                return;
             }
 
             // CPU fallback for small fills or when DMA2D unavailable
@@ -383,6 +383,7 @@ impl Dma2dOverlayCtx {
     ///
     /// Hidden during typed-API migration; use [`Self::draw_glyph_rotated_typed`].
     #[doc(hidden)]
+    #[allow(clippy::too_many_arguments)]
     pub fn draw_glyph_rotated(
         &mut self,
         gx: i32,
@@ -399,7 +400,7 @@ impl Dma2dOverlayCtx {
         }
 
         // Rotated FB destination
-        let fx = self.fb_w as i32 - gy as i32 - gh as i32;
+        let fx = self.fb_w as i32 - gy - gh as i32;
         let fy = gx;
 
         // Clip check
@@ -426,30 +427,30 @@ impl Dma2dOverlayCtx {
         let rot_h = gw;
 
         // Use DMA2D A8 blend for large glyphs
-        if rot_w * rot_h >= DMA2D_THRESHOLD {
-            if let Some(dma2d_ptr) = self.dma2d {
-                // Pre-modulate scratch alpha by fg_color.3 if not fully opaque
-                if fg_color.3 != 255 {
-                    let base = fg_color.3 as u16;
-                    for i in 0..(rot_w * rot_h) as usize {
-                        scratch[i] = ((scratch[i] as u16 * base) / 255) as u8;
-                    }
+        if rot_w * rot_h >= DMA2D_THRESHOLD
+            && let Some(dma2d_ptr) = self.dma2d
+        {
+            // Pre-modulate scratch alpha by fg_color.3 if not fully opaque
+            if fg_color.3 != 255 {
+                let base = fg_color.3 as u16;
+                for a in scratch[..(rot_w * rot_h) as usize].iter_mut() {
+                    *a = ((*a as u16 * base) / 255) as u8;
                 }
-                let fg_rgb =
-                    ((fg_color.0 as u32) << 16) | ((fg_color.1 as u32) << 8) | (fg_color.2 as u32);
-                let dst = self.fb_ptr(fx, fy);
-                unsafe {
-                    (*dma2d_ptr).blend_a8_color(
-                        scratch.as_ptr(),
-                        rot_w,
-                        rot_h,
-                        fg_rgb,
-                        dst,
-                        self.fb_stride,
-                    );
-                }
-                return;
             }
+            let fg_rgb =
+                ((fg_color.0 as u32) << 16) | ((fg_color.1 as u32) << 8) | (fg_color.2 as u32);
+            let dst = self.fb_ptr(fx, fy);
+            unsafe {
+                (*dma2d_ptr).blend_a8_color(
+                    scratch.as_ptr(),
+                    rot_w,
+                    rot_h,
+                    fg_rgb,
+                    dst,
+                    self.fb_stride,
+                );
+            }
+            return;
         }
 
         // CPU source-over blend fallback
@@ -512,10 +513,11 @@ impl Dma2dOverlayCtx {
                 // Position glyph relative to baseline using ymin
                 let gy = y + font.ascent as i32 - glyph.ymin as i32 - gh as i32;
 
-                if total > 0 && total <= scratch.len() {
-                    if let Some(data) = font.data.get(off..off + total) {
-                        self.draw_glyph_rotated(cx, gy, data, gw, gh, color, scratch);
-                    }
+                if total > 0
+                    && total <= scratch.len()
+                    && let Some(data) = font.data.get(off..off + total)
+                {
+                    self.draw_glyph_rotated(cx, gy, data, gw, gh, color, scratch);
                 }
                 cx += (glyph.advance_fp16 as i32 + 8) >> 4;
             } else {
@@ -533,7 +535,7 @@ fn isqrt(n: u32) -> u32 {
         return 0;
     }
     let mut x = n;
-    let mut y = (x + 1) / 2;
+    let mut y = x.div_ceil(2);
     while y < x {
         x = y;
         y = (x + n / x) / 2;

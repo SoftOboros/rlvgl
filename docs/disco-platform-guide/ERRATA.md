@@ -47,7 +47,7 @@ records no inferred historical issues beyond the entries below.
 | Id | Title | Status | Phase | First seen |
 |---|---|---|---|---|
 | `ERRATA-001` | Unsafe block hygiene rule is normative but not mechanically enforced | 🔴 open | Register-Mashing Discipline rule 7 (`CLAUDE.md`) | 2026-11-14 |
-| `ERRATA-002` | ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent | 🟡 diagnosed | Pre-Publish Validation Phase 1 (`CLAUDE.md`); `.github/workflows/ci.yml` | 2026-11-14 |
+| `ERRATA-002` | ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent | 🟡 fix landed; hosted verification pending | Pre-Publish Validation Phase 1 (`CLAUDE.md`); `.github/workflows/ci.yml` | 2026-11-14 |
 
 ---
 
@@ -221,6 +221,23 @@ on the bench when a flash round is authorized.
   this path.
 
 ---
+
+## ERRATA-002 resolution note (2026-11-14)
+
+All 85 board-target Clippy findings were cleared (identical on stable 1.100.0 and
+nightly 1.102.0), including `erasing_op`. A `platform-stm32-clippy` unit now runs
+in `ci.yml` (`stm32h747i-disco`) and the Gate P `precommit` job, and Phase 1 of
+the `CLAUDE.md` runbook lists it. Negative control: reinserting the zero ODF term
+fails the unit; restoring passes. Not yet done: a before/after firmware binary
+comparison (baseline `.text` sha256 `99419ea8…` recorded) and hosted CI.
+
+Correction to ERRATA-001: its "`unsafe_op_in_unsafe_fn` reports zero" claim was
+wrong; rustc reported three such sites as code E0133 (`dma2d.rs`, `dsi_cmd_mode.rs`),
+now wrapped with `// SAFETY:` comments.
+
+Found while fixing: `#[cfg(not(feature = "zephyr"))]` in `display_init.rs` names a
+feature `rlvgl-platform` does not declare, so Zephyr builds always send the second
+panel reset pulse. To be filed as ERRATA-003; behavior is unchanged here.
 
 ## How to add an entry
 

@@ -154,15 +154,10 @@ impl DcaCache for NullCache {
 #[cfg(feature = "cortex-m")]
 impl DcaCache for cortex_m::peripheral::SCB {
     fn clean(&mut self, addr: usize, len: usize) {
-        // SAFETY: caller (DCB typestate transition) has established that
-        // `[addr, addr+len)` is the extent of a `DcaBuf` whose alignment
-        // and padding satisfy INV-D1 / INV-D2 — i.e. addr is cache-line
-        // aligned and len is a multiple of CACHE_LINE. The DcaBuf is
-        // owned by a single typestate handle, so no concurrent CPU
-        // access can race the clean.
-        unsafe {
-            cortex_m::peripheral::SCB::clean_dcache_by_address(self, addr, len);
-        }
+        // `clean_dcache_by_address` is a safe cortex-m API (cleaning cannot
+        // lose data). The DCB typestate still guarantees `[addr, addr+len)`
+        // is one `DcaBuf` extent (INV-D1 / INV-D2) owned by a single handle.
+        cortex_m::peripheral::SCB::clean_dcache_by_address(self, addr, len);
     }
     fn invalidate(&mut self, addr: usize, len: usize) {
         // SAFETY: as above; INV-D3 forbids cache-line sharing so this
@@ -173,10 +168,8 @@ impl DcaCache for cortex_m::peripheral::SCB {
         }
     }
     fn clean_invalidate(&mut self, addr: usize, len: usize) {
-        // SAFETY: as above.
-        unsafe {
-            cortex_m::peripheral::SCB::clean_invalidate_dcache_by_address(self, addr, len);
-        }
+        // Safe cortex-m API, as for `clean`; the same DCB invariants apply.
+        cortex_m::peripheral::SCB::clean_invalidate_dcache_by_address(self, addr, len);
     }
     fn barrier(&mut self) {
         // The architecturally-mandated DSB barrier; on Cortex-M7 this

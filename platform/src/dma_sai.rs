@@ -6,6 +6,9 @@
 //!
 //! Register definitions from RM0399 Rev 4, Sections 16 and 18.
 
+// Register offsets and fields are spelled out, zeros included, to mirror the
+// reference manual one-to-one.
+#![allow(clippy::identity_op)]
 // ---------------------------------------------------------------------------
 // DMA1 register addresses
 // ---------------------------------------------------------------------------
@@ -99,6 +102,7 @@ pub struct DmaSai1Tx {
 
 impl DmaSai1Tx {
     /// Create a new (unconfigured) driver instance.
+    #[allow(clippy::new_without_default)] // a driver handle is created explicitly
     pub fn new() -> Self {
         Self { ndtr: 0 }
     }

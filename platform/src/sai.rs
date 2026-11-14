@@ -117,6 +117,7 @@ pub struct Sai1Audio {
 
 impl Sai1Audio {
     /// Create a new SAI1 driver at the default base address.
+    #[allow(clippy::new_without_default)] // a driver handle is created explicitly
     pub fn new() -> Self {
         Self { base: SAI1_BASE }
     }
