@@ -131,6 +131,10 @@ impl Sai1Audio {
     /// - 3 = I2S_CKIN
     /// - 4 = PER_CK
     pub fn enable_clock(&self, clock_source: u8) {
+        // SAFETY: `self.reg` yields a pointer into the SAI1 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             // Enable SAI1 in APB2ENR (bit 22)
             // RCC clock-gate access — covered by a future typed Rcc handle.
@@ -151,6 +155,10 @@ impl Sai1Audio {
     /// `mckdiv` is the master clock divider (0 = /1, 1 = /2, etc.).
     /// Frame: 32 bit-clocks, 16-bit left + 16-bit right, I2S Philips standard.
     pub fn configure_tx(&self, mckdiv: u8) {
+        // SAFETY: `self.reg` yields a pointer into the SAI1 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             // Ensure sub-block A is disabled
             let acr1 = self.reg(ACR1);
@@ -205,6 +213,10 @@ impl Sai1Audio {
     /// Must be called after `configure_tx()`.  Sub-block B uses the clock
     /// and frame sync from sub-block A.
     pub fn configure_rx(&self) {
+        // SAFETY: `self.reg` yields a pointer into the SAI1 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             // Ensure sub-block B is disabled
             let bcr1 = self.reg(BCR1);
@@ -241,6 +253,10 @@ impl Sai1Audio {
     ///
     /// Call `configure_tx()` before this.
     pub fn enable_tx(&self) {
+        // SAFETY: `self.reg` yields a pointer into the SAI1 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             let acr1 = self.reg(ACR1);
             acr1.write_volatile(acr1.read_volatile() | CR1_SAIEN);
@@ -251,6 +267,10 @@ impl Sai1Audio {
     ///
     /// Should be enabled before sub-block A when both are used, per RM0399.
     pub fn enable_rx(&self) {
+        // SAFETY: `self.reg` yields a pointer into the SAI1 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             let bcr1 = self.reg(BCR1);
             bcr1.write_volatile(bcr1.read_volatile() | CR1_SAIEN);
@@ -259,6 +279,10 @@ impl Sai1Audio {
 
     /// Disable sub-block A.
     pub fn disable_tx(&self) {
+        // SAFETY: `self.reg` yields a pointer into the SAI1 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             let acr1 = self.reg(ACR1);
             acr1.write_volatile(acr1.read_volatile() & !CR1_SAIEN);
@@ -268,6 +292,10 @@ impl Sai1Audio {
 
     /// Disable sub-block B.
     pub fn disable_rx(&self) {
+        // SAFETY: `self.reg` yields a pointer into the SAI1 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             let bcr1 = self.reg(BCR1);
             bcr1.write_volatile(bcr1.read_volatile() & !CR1_SAIEN);
@@ -277,11 +305,13 @@ impl Sai1Audio {
 
     /// Returns `true` when the TX FIFO can accept more data.
     pub fn tx_fifo_ready(&self) -> bool {
+        // SAFETY: volatile read of the SAI1 ASR register via `self.reg`.
         unsafe { self.reg(ASR).read_volatile() & SR_FREQ != 0 }
     }
 
     /// Returns `true` when the RX FIFO has data available.
     pub fn rx_fifo_ready(&self) -> bool {
+        // SAFETY: volatile read of the SAI1 BSR register via `self.reg`.
         unsafe { self.reg(BSR).read_volatile() & SR_FREQ != 0 }
     }
 
@@ -291,6 +321,10 @@ impl Sai1Audio {
     /// in the lower 16 bits.
     pub fn write_sample(&self, sample: u32) {
         while !self.tx_fifo_ready() {}
+        // SAFETY: `self.reg` yields a pointer into the SAI1 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             self.reg(ADR).write_volatile(sample);
         }
@@ -299,11 +333,16 @@ impl Sai1Audio {
     /// Read a 32-bit sample from the RX FIFO (blocking until data is available).
     pub fn read_sample(&self) -> u32 {
         while !self.rx_fifo_ready() {}
+        // SAFETY: volatile read of the SAI1 BDR data register via `self.reg`.
         unsafe { self.reg(BDR).read_volatile() }
     }
 
     /// Enable DMA requests for sub-block A TX.
     pub fn enable_dma_tx(&self) {
+        // SAFETY: `self.reg` yields a pointer into the SAI1 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             let acr1 = self.reg(ACR1);
             acr1.write_volatile(acr1.read_volatile() | CR1_DMAEN);
@@ -312,6 +351,10 @@ impl Sai1Audio {
 
     /// Disable DMA requests for sub-block A TX.
     pub fn disable_dma_tx(&self) {
+        // SAFETY: `self.reg` yields a pointer into the SAI1 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             let acr1 = self.reg(ACR1);
             acr1.write_volatile(acr1.read_volatile() & !CR1_DMAEN);

@@ -34,8 +34,12 @@ use crate::hwcore::regs::ltdc::Ltdc;
 /// AF setup and PJ0 BSRR pulses (atomic, single-bit) — no aliasing
 /// concern with the bare-metal `scope_probe` GPIOJ writers.
 static DSI_HOST: Dsi = unsafe { Dsi::new() };
+// SAFETY: as above; this module owns the DSI wrapper alongside the host.
 static DSI_W: DsiWrapper = unsafe { DsiWrapper::new() };
+// SAFETY: as above; this module owns LTDC during adapted-command-mode setup.
 static LTDC_PERIPH: Ltdc = unsafe { Ltdc::new() };
+// SAFETY: as above; GPIOJ use is limited to PJ2 AF setup and atomic PJ0
+// BSRR pulses.
 static GPIOJ: Gpio = unsafe { Gpio::gpioj() };
 
 // ── Public API ───────────────────────────────────────────────────────────────
