@@ -121,6 +121,9 @@ impl Compositor {
             let y = fb.y + row;
             let off = y as usize * stride + fb.x as usize * 4;
             let len = fb.w as usize * 4;
+            // SAFETY: `save`'s contract makes `front_buffer` a valid frame; `draw_to_fb`
+            // clipped `fb` to the frame, so `off..off + len` lies inside it. The bytes
+            // are copied out immediately.
             unsafe {
                 let src = core::slice::from_raw_parts(front_buffer.add(off), len);
                 pixels.extend_from_slice(src);
@@ -161,7 +164,11 @@ impl Compositor {
     /// Call before drawing the widget tree each frame.
     ///
     /// # Safety
-    /// `back_buffer` must point to a valid framebuffer.
+    /// `back_buffer` must point to a valid, writable framebuffer of
+    /// `stride * fb_height` bytes. If the `pristine_addr` passed to
+    /// [`Compositor::new`] is nonzero, it must point to a readable pristine
+    /// copy of the same size that does not overlap `back_buffer` and stays
+    /// valid for every call (DISCO ERRATA-004 item G).
     pub unsafe fn restore(&mut self, back_buffer: *mut u8) {
         let stride = self.stride;
         let mut pristine_regions = 0u16;
@@ -177,6 +184,9 @@ impl Compositor {
                     let y = region.y + row;
                     let off = y as usize * stride + region.x as usize * 4;
                     let len = region.w as usize * 4;
+                    // SAFETY: `restore`'s contract covers `back_buffer` and the pristine copy
+                    // (both frame-sized and disjoint); the region was clipped by `draw_to_fb`,
+                    // so both ranges are in bounds.
                     unsafe {
                         core::ptr::copy_nonoverlapping(prist.add(off), back_buffer.add(off), len);
                     }
@@ -199,6 +209,10 @@ impl Compositor {
                 let y = fb.y + row;
                 let fb_off = y as usize * stride + fb.x as usize * 4;
                 let save_off = row as usize * row_bytes;
+                // SAFETY: the source is this entry's own `save.pixels` (`fb.w * fb.h * 4`
+                // bytes; `save_off + row_bytes` stays inside it); the destination is the
+                // clipped region in `back_buffer` per `restore`'s contract. A heap `Vec`
+                // cannot overlap the framebuffer.
                 unsafe {
                     core::ptr::copy_nonoverlapping(
                         save.pixels.as_ptr().add(save_off),

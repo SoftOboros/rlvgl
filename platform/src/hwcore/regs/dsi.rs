@@ -232,9 +232,9 @@ impl Dsi {
     /// clock (`RCC.APB3ENR.DSIEN`) must be enabled before any field is
     /// accessed.
     pub const unsafe fn new() -> Self {
-        // SAFETY: caller contract; address is the silicon-defined DSI
-        // host base.
         Self {
+            // SAFETY: caller contract; address is the silicon-defined DSI
+            // host base.
             base: unsafe { MmioAddr::new(DSI_HOST_BASE) },
         }
     }
@@ -263,9 +263,9 @@ impl DsiWrapper {
     /// See [`Dsi::new`]. The wrapper block is at `DSI + 0x400`; its
     /// access discipline matches the host block.
     pub const unsafe fn new() -> Self {
-        // SAFETY: caller contract; address is the silicon-defined DSI
-        // wrapper base.
         Self {
+            // SAFETY: caller contract; address is the silicon-defined DSI
+            // wrapper base.
             base: unsafe { MmioAddr::new(DSI_WRAPPER_BASE) },
         }
     }

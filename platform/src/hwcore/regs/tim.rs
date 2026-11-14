@@ -65,8 +65,8 @@ impl TimBasic {
     /// clock (`RCC.APB1LENR.TIM{6,7}EN`) must be enabled before any
     /// field is accessed and the timer must be unaliased.
     pub const unsafe fn new(base: usize) -> Self {
-        // SAFETY: caller contract.
         Self {
+            // SAFETY: caller contract (unaliased bank, clock enabled).
             base: unsafe { MmioAddr::new(base) },
         }
     }

@@ -159,9 +159,9 @@ impl Ltdc {
     /// clock (`RCC.APB3ENR.LTDCEN`) must be enabled before any field is
     /// accessed.
     pub const unsafe fn new() -> Self {
-        // SAFETY: caller contract; address is the silicon-defined LTDC
-        // base.
         Self {
+            // SAFETY: caller contract; address is the silicon-defined LTDC
+            // base.
             base: unsafe { MmioAddr::new(LTDC_BASE) },
         }
     }

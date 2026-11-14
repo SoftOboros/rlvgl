@@ -89,8 +89,8 @@ impl Gpio {
     /// bank must be unaliased: at most one [`Gpio`] handle for a
     /// given bank exists in the program.
     pub const unsafe fn new(base: usize) -> Self {
-        // SAFETY: caller contract.
         Self {
+            // SAFETY: caller contract (unaliased bank, clock enabled).
             base: unsafe { MmioAddr::new(base) },
         }
     }

@@ -82,10 +82,11 @@ impl<T> MmioAddr<T> {
     }
 }
 
-// `MmioAddr<T>` is `Send`/`Sync` by contract: the construction SAFETY note
-// requires the caller to prove uniqueness, so the type itself imposes no
+// SAFETY: `MmioAddr<T>` is `Send`/`Sync` by contract: the construction SAFETY
+// note requires the caller to prove uniqueness, so the type itself imposes no
 // interior-mutability hazard beyond what individual register fields do.
 unsafe impl<T> Send for MmioAddr<T> {}
+// SAFETY: as for `Send` above.
 unsafe impl<T> Sync for MmioAddr<T> {}
 
 // ─── PhysAddr ────────────────────────────────────────────────────────────

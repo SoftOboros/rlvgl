@@ -151,6 +151,7 @@ impl Blitter for CpuBlitter {
                     if end > dst.buf.len() {
                         break;
                     }
+                    let line = &mut dst.buf[start..end];
                     // SAFETY: `dst.buf[start..end]` is a contiguous
                     // mutable byte slice owned by `dst` (Surface holds a
                     // unique `&mut [u8]`). `start` is `row * stride + sx *
@@ -161,7 +162,6 @@ impl Blitter for CpuBlitter {
                     // aliasing: we have unique access for this match arm;
                     // no ISR touches `dst.buf` (Surface is single-writer
                     // by construction).
-                    let line = &mut dst.buf[start..end];
                     let line_u32 = unsafe {
                         core::slice::from_raw_parts_mut(
                             line.as_mut_ptr().cast::<u32>(),
@@ -180,11 +180,11 @@ impl Blitter for CpuBlitter {
                     if end > dst.buf.len() {
                         break;
                     }
+                    let line = &mut dst.buf[start..end];
                     // SAFETY: same provenance argument as the Argb8888
                     // branch above, with `*mut u16` instead. `start` is
                     // `row * stride + sx * 2`; Rgb565 surfaces have a
                     // 2-aligned stride and sx*2 is 2-aligned.
-                    let line = &mut dst.buf[start..end];
                     let line_u16 = unsafe {
                         core::slice::from_raw_parts_mut(
                             line.as_mut_ptr().cast::<u16>(),

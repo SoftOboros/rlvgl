@@ -659,14 +659,20 @@ impl StarCrawl {
                 let dst = unsafe { self.back_buf.add(dst_offset) };
                 sync.note_start();
                 sync.dma2d_active();
-                dma2d.start_blend_a8_color(
-                    A8_BUF as *const u8,
-                    A8_WIDTH,
-                    A8_HEIGHT,
-                    YELLOW,
-                    dst,
-                    self.fb_w * BPP,
-                );
+                // SAFETY: `A8_BUF` is the fixed D2 SRAM text layer (`A8_SIZE` bytes, at
+                // least `A8_WIDTH * A8_HEIGHT`); `dst` is the text-layer rows of the back buffer,
+                // whose stride is `fb_w * BPP`. The stage moves to `RenderStage::WaitTextBlend`, which polls
+                // `is_in_flight()` before either buffer is touched again.
+                unsafe {
+                    dma2d.start_blend_a8_color(
+                        A8_BUF as *const u8,
+                        A8_WIDTH,
+                        A8_HEIGHT,
+                        YELLOW,
+                        dst,
+                        self.fb_w * BPP,
+                    )
+                };
                 self.stage = RenderStage::WaitTextBlend;
                 StepResult::Pending
             }
@@ -802,7 +808,10 @@ impl StarCrawl {
             let dst_off = ((A8_Y_BASE + self.compose_blend_y) * fb_w * BPP) as usize;
             let dst = unsafe { fb.add(dst_off) };
             sync.dma2d_active();
-            dma2d.start_blend_a8_color(src, A8_WIDTH, h, YELLOW, dst, fb_w * BPP);
+            // SAFETY: `src` is `h` rows of the fixed D2 SRAM A8 layer and `dst` the
+            // matching back-buffer rows (`fb_w * BPP` stride); the loop below waits
+            // on `is_in_flight()` before either is touched again.
+            unsafe { dma2d.start_blend_a8_color(src, A8_WIDTH, h, YELLOW, dst, fb_w * BPP) };
             while dma2d.is_in_flight() {
                 cortex_m::asm::nop();
             }
@@ -860,7 +869,10 @@ impl StarCrawl {
             let src = (A8_BUF + src_off) as *const u8;
             let dst_off = ((A8_Y_BASE + y) * fb_w * BPP) as usize;
             let dst = unsafe { back_buf.add(dst_off) };
-            dma2d.start_blend_a8_color(src, A8_WIDTH, h, YELLOW, dst, fb_w * BPP);
+            // SAFETY: `src` is `h` rows of the fixed D2 SRAM A8 layer and `dst` the
+            // matching back-buffer rows; the loop below waits on `is_in_flight()`
+            // before either is touched again.
+            unsafe { dma2d.start_blend_a8_color(src, A8_WIDTH, h, YELLOW, dst, fb_w * BPP) };
             while dma2d.is_in_flight() {
                 cortex_m::asm::nop();
             }
@@ -1193,14 +1205,19 @@ impl StarCrawl {
 
     #[cfg(all(feature = "dma2d", any(target_arch = "arm", target_arch = "aarch64")))]
     fn render_starfield(&mut self, dma2d: &mut Dma2dBlitter) {
-        dma2d.fill_raw(
-            self.starfield,
-            STAR_STRIDE,
-            FB_W,
-            STAR_ROWS,
-            BG_COLOR,
-            PixelFmt::Argb8888,
-        );
+        // SAFETY: the caller has just set `starfield` to `CRAWL_BASE`, the SDRAM
+        // crawl region sized for `STAR_ROWS` rows of `STAR_STRIDE` bytes;
+        // `fill_raw` blocks until DMA2D finishes.
+        unsafe {
+            dma2d.fill_raw(
+                self.starfield,
+                STAR_STRIDE,
+                FB_W,
+                STAR_ROWS,
+                BG_COLOR,
+                PixelFmt::Argb8888,
+            )
+        };
 
         let mut rng = 0xDEAD_BEEFu32;
         let pixel_count = FB_W * FB_H;

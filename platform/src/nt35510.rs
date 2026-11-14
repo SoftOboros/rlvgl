@@ -39,6 +39,9 @@ impl Nt35510 {
         if !Self::wait_fifo(dsi) {
             return false;
         }
+        // SAFETY: raw field writes to the DSI host GHCR (generic packet header)
+        // through the caller's `&mut DSIHOST`; DT, VCID and the word-count bytes hold
+        // MIPI DSI values within their field widths.
         dsi.ghcr.write(|w| unsafe {
             w.dt()
                 .bits(0x05)
@@ -58,6 +61,9 @@ impl Nt35510 {
         if !Self::wait_fifo(dsi) {
             return false;
         }
+        // SAFETY: raw field writes to the DSI host GHCR (generic packet header)
+        // through the caller's `&mut DSIHOST`; DT, VCID and the word-count bytes hold
+        // MIPI DSI values within their field widths.
         dsi.ghcr.write(|w| unsafe {
             w.dt()
                 .bits(0x15)
@@ -88,11 +94,16 @@ impl Nt35510 {
                     word |= (data[i + j] as u32) << (8 * j);
                 }
             }
+            // SAFETY: raw write of one payload word to GPDR through `&mut DSIHOST`; any
+            // bit pattern is a valid payload word.
             dsi.gpdr.write(|w| unsafe { w.bits(word) });
             i += 4;
         }
         // Write header: DT=0x39 (DCS long write), VCID=0, WC=data.len()
         let len = data.len() as u16;
+        // SAFETY: raw field writes to the DSI host GHCR (generic packet header)
+        // through the caller's `&mut DSIHOST`; DT, VCID and the word-count bytes hold
+        // MIPI DSI values within their field widths.
         dsi.ghcr.write(|w| unsafe {
             w.dt()
                 .bits(0x39)
@@ -205,6 +216,8 @@ impl Nt35510 {
     /// Call with LTDC stopped and auto-refresh disabled so nothing overwrites.
     pub fn pixel_test(dsi: &mut DSIHOST) {
         // Enable LP mode for DCS writes
+        // SAFETY: raw `bits()` write to CMCR through `&mut DSIHOST`; only the TEARE and
+        // LP-override bits listed below are set.
         dsi.cmcr.write(|w| unsafe {
             w.bits(
                 (1 << 0)   // TEARE
@@ -245,6 +258,7 @@ impl Nt35510 {
         Self::dcs_long_write(dsi, &[0x2B, 0x00, 0x00, 0x03, 0x1F]);
 
         // Clear LP overrides, keep TEARE
+        // SAFETY: raw `bits()` write to CMCR leaving only TEARE (bit 0) set.
         dsi.cmcr.write(|w| unsafe { w.bits(1) });
     }
 }

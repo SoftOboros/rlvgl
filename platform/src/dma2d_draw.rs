@@ -21,8 +21,9 @@ const DMA2D_THRESHOLD: u32 = 64;
 /// internally rotate to portrait FB coordinates (480×800).
 /// Uses DMA2D hardware for bulk operations and CPU for small ones.
 pub struct Dma2dOverlayCtx {
-    /// Back-buffer base address in SDRAM.
-    pub fb: *mut u8,
+    /// Back-buffer base address in SDRAM. Private: only [`Self::new`]'s
+    /// contract makes it valid (DISCO ERRATA-004 item F).
+    fb: *mut u8,
     /// Bytes per framebuffer row (fb_w × 4 for ARGB8888).
     pub fb_stride: u32,
     /// Portrait framebuffer width (480 on STM32H747I-DISCO).
@@ -34,11 +35,51 @@ pub struct Dma2dOverlayCtx {
     /// DWT cycles waited for EoR (diagnostic). u32::MAX = timeout.
     pub eor_wait_cycles: u32,
     /// Optional DMA2D blitter for hardware-accelerated fills and blends.
-    /// Raw pointer to avoid lifetime propagation; caller must ensure validity.
-    pub dma2d: Option<*mut Dma2dBlitter>,
+    /// Raw pointer to avoid lifetime propagation; private so that only
+    /// [`Self::new`]'s contract can supply it (DISCO ERRATA-004 item F).
+    dma2d: Option<*mut Dma2dBlitter>,
 }
 
 impl Dma2dOverlayCtx {
+    /// Create an overlay context for a portrait ARGB8888 framebuffer.
+    ///
+    /// `eor_gated` starts `false` and `eor_wait_cycles` at 0.
+    ///
+    /// # Safety
+    ///
+    /// `fb` must be 4-byte aligned and valid for reads and writes of
+    /// `fb_stride * fb_h` bytes, with `fb_stride >= fb_w * 4`, and must stay
+    /// valid for the context's lifetime. If `dma2d` is `Some`, it must point
+    /// to a live [`Dma2dBlitter`] that nothing else uses while this context
+    /// exists, and DMA2D must be able to reach `fb`.
+    pub unsafe fn new(
+        fb: *mut u8,
+        fb_stride: u32,
+        fb_w: u32,
+        fb_h: u32,
+        dma2d: Option<*mut Dma2dBlitter>,
+    ) -> Self {
+        Self {
+            fb,
+            fb_stride,
+            fb_w,
+            fb_h,
+            eor_gated: false,
+            eor_wait_cycles: 0,
+            dma2d,
+        }
+    }
+
+    /// Back-buffer base address this context draws into.
+    pub fn fb(&self) -> *mut u8 {
+        self.fb
+    }
+
+    /// Whether a DMA2D blitter is attached for hardware acceleration.
+    pub fn has_dma2d(&self) -> bool {
+        self.dma2d.is_some()
+    }
+
     // ── Coordinate rotation ────────────────────────────────────────────
 
     /// Rotate a landscape widget rect to portrait FB coordinates.
@@ -76,6 +117,9 @@ impl Dma2dOverlayCtx {
     /// Pointer to a pixel at portrait FB coordinates.
     #[inline]
     fn fb_ptr(&self, fx: i32, fy: i32) -> *mut u8 {
+        // SAFETY: `Dma2dOverlayCtx::new`'s contract makes `self.fb` cover
+        // `fb_stride * fb_h` bytes; every caller passes coordinates already clipped
+        // to the portrait frame, so the offset stays in bounds.
         unsafe {
             self.fb
                 .add(fy as usize * self.fb_stride as usize + fx as usize * 4)
@@ -101,6 +145,9 @@ impl Dma2dOverlayCtx {
                 && let Some(dma2d_ptr) = self.dma2d
             {
                 let dst = self.fb_ptr(fx, fy);
+                // SAFETY: `dma2d_ptr` is live per `Dma2dOverlayCtx::new`'s contract; `dst` is
+                // the clipped `fw` x `fh` rectangle inside the frame, and `fill_raw` blocks
+                // until DMA2D finishes, so nothing else touches it meanwhile.
                 unsafe {
                     (*dma2d_ptr).fill_raw(
                         dst,
@@ -118,6 +165,8 @@ impl Dma2dOverlayCtx {
             for row in 0..fh {
                 let ptr = self.fb_ptr(fx, fy + row).cast::<u32>();
                 for col in 0..fw {
+                    // SAFETY: `ptr` is row `fy + row` of the clipped rectangle and `col < fw`,
+                    // so the 4-byte write stays inside the frame.
                     unsafe { ptr.add(col as usize).write_volatile(argb) };
                 }
                 if !self.eor_gated {
@@ -138,6 +187,8 @@ impl Dma2dOverlayCtx {
             return;
         }
         let ptr = self.fb_ptr(fx, fy);
+        // SAFETY: `ptr` addresses a pixel bounds-checked above; ARGB8888 pixels
+        // are 4-byte aligned because `fb` is (constructor contract).
         unsafe {
             if alpha == 255 {
                 let argb = color.to_argb8888();
@@ -440,6 +491,9 @@ impl Dma2dOverlayCtx {
             let fg_rgb =
                 ((fg_color.0 as u32) << 16) | ((fg_color.1 as u32) << 8) | (fg_color.2 as u32);
             let dst = self.fb_ptr(fx, fy);
+            // SAFETY: `dma2d_ptr` is live per the constructor contract; `scratch` holds
+            // `rot_w * rot_h` A8 bytes; `dst` is the clipped rectangle inside the frame;
+            // `blend_a8_color` blocks until DMA2D finishes.
             unsafe {
                 (*dma2d_ptr).blend_a8_color(
                     scratch.as_ptr(),
@@ -468,6 +522,8 @@ impl Dma2dOverlayCtx {
                     continue;
                 }
                 let ptr = self.fb_ptr(px, py);
+                // SAFETY: `(px, py)` was bounds-checked above, so `ptr` addresses one
+                // aligned ARGB8888 pixel inside the frame.
                 unsafe {
                     if alpha >= 255 {
                         let argb = fg_color.to_argb8888();

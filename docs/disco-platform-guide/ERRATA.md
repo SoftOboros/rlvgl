@@ -39,6 +39,7 @@ records no inferred historical issues beyond the entries below.
 | EOQ id | Errata | Ask |
 |---|---|---|
 | `EOQ-003-ERRATA-004` | [ERRATA-004](#errata-004--safe-public-apis-hand-unchecked-raw-pointers-to-dma-engines) | The approved break cascades: `rlvgl-widgets`, `rlvgl-ui` and `rlvgl` expose platform types, so they must also go to 0.3.0, and `rlvgl-app-demo` / `rlvgl-app-disco-demo` need new versions. Approve the 0.3.0 release line for these crates? |
+| `EOQ-004-ERRATA-004` | [ERRATA-004](#errata-004--safe-public-apis-hand-unchecked-raw-pointers-to-dma-engines) | `MicCapture::init` lends `&mut [u16]` buffers to BDMA beyond the call, so items A/B cannot be completed without it: make `init` `unsafe` (recommended, same pattern as A/B) or take `&'static mut [u16]`? |
 
 ---
 
@@ -49,7 +50,7 @@ records no inferred historical issues beyond the entries below.
 | `ERRATA-001` | Unsafe block hygiene rule is normative but not mechanically enforced | 🟡 diagnosed (owner chose Clippy lint, 2026-11-14) | Register-Mashing Discipline rule 7 (`CLAUDE.md`) | 2026-11-14 |
 | `ERRATA-002` | ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent | 🟡 fix landed (`aac8c86`); hosted verification pending | Pre-Publish Validation Phase 1 (`CLAUDE.md`); `.github/workflows/ci.yml` | 2026-11-14 |
 | `ERRATA-003` | Zephyr builds always send the second panel reset pulse | 🟡 diagnosed | DISCO Zephyr port; `platform/src/display_init.rs` | 2026-11-14 |
-| `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🔴 open (API change approved; version cascade pending) | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
+| `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🔴 open (C-H implemented; A/B held on EOQ-004; cascade on EOQ-003) | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
 
 ---
 
@@ -419,6 +420,38 @@ their requirement updates. Unpublished examples and consumers use path
 dependencies or `0.2` requirements that move with them. This cascade was not
 part of the approved proposal and is asked separately as `EOQ-003-ERRATA-004`.
 The source-level API change does not depend on the version numbers.
+
+**Implementation status (2026-11-14).** Implemented: C, D and E (E also
+covers `start_blend_a8_column`, missed by the first scan; same treatment), F,
+G, and the five example call sites. Also implemented without an API change:
+
+- **H.** `Dma2dBlitter`'s safe `Blitter::fill`/`blit`/`blend` computed DMA2D
+  addresses from an unchecked `Rect` (negative or oversized origins put
+  `ptr.add` and the transfer outside the borrowed `Surface`). A private
+  `span_offset` check now skips any request whose rectangle does not fit; valid
+  requests are unchanged, and `wait` returns at once when nothing started.
+
+Proposed only:
+
+- **I.** The typed DCB path `start_fill_typed` / `start_blit_typed` also does
+  not bounds-check `area` / `dst_pos`, and `start_blit_typed` takes an unchecked
+  raw `src`. Its old comments called out-of-bounds input "a caller bug, not
+  unsafety"; they now state the gap. Clippy's deny-by-default
+  `not_unsafe_ptr_arg_deref` is allowed on `start_blit_typed` with a comment
+  citing this item. The fix (bounds handling and the `InFlight` result for
+  rejected input) is a DCB-00 §8 decision.
+
+Held: A and B. `MicCapture::init` (safe) passes caller-borrowed `&mut [u16]`
+buffers to `BdmaSai4Rx::configure`, and the BDMA keeps writing them after
+`init` returns, so `configure` cannot become `unsafe` until `init` itself is
+resolved (`EOQ-004-ERRATA-004`). `AudioPlayer` is not affected: its `new` is
+already `unsafe` under DCB-00 INV-D13.
+
+Verification so far (docker-vm container, local): board-target Clippy with
+`-D warnings` passes on stable 1.100.0 and nightly 1.102.0; the CM7 firmware
+builds; host workspace Clippy and tests pass. Compile-fail tests for C to F
+are not written yet: the DMA2D API is ARM-only, so they need a
+`thumbv7em-none-eabihf` compile-fail harness rather than host trybuild.
 
 **Not proposed here.** Retiring the raw functions in favor of the typed
 `InFlight`/`DcaBuf` API is the right long-term fix and belongs to a DCB

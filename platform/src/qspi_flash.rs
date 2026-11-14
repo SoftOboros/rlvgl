@@ -98,6 +98,12 @@ impl Mt25tlFlash {
         // for probe-rs while the QSPI errata reset sequence is in flight.
         const BC: *mut u32 = 0x3800_0314 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         let rb = self.qspi.inner_mut();
+        // SAFETY: `rb` is the QSPI register block borrowed through `&mut self`, so no
+        // other code touches it during the sequence; `bits()` writes either restore a
+        // value just read from the same register or set the errata 2.8.3 values.
+        // `BC` is a word in the D3 SRAM telemetry area (SRAM4, always mapped, word
+        // aligned) used as a probe-rs breadcrumb; that reservation is a convention,
+        // not a linker guarantee.
         unsafe {
             // Save the HAL-configured CR value so we can restore it after
             // the timing-critical reset sequence.
@@ -151,6 +157,7 @@ impl Mt25tlFlash {
         // Issue software reset to the flash device
         let _ = self.command_only(cmd::RESET_ENABLE);
         let _ = self.command_only(cmd::RESET_MEMORY);
+        // SAFETY: breadcrumb write to the D3 SRAM telemetry word `BC`, as above.
         unsafe {
             BC.write_volatile(0xE283_0007);
         }
@@ -257,6 +264,8 @@ impl Mt25tlFlash {
         // The HAL's extended API sends instruction in current mode, so we
         // use a manual CCR configuration for the mixed-mode command.
         let rb = self.qspi.inner();
+        // SAFETY: raw `bits()` writes to the FCR, DLR, CCR and AR registers of the
+        // QSPI block borrowed through `&mut self`, encoding an RM0399 indirect read.
         unsafe {
             // Clear TCF
             rb.fcr.write(|w| w.bits(0x1));
@@ -293,6 +302,9 @@ impl Mt25tlFlash {
             if level > 0 {
                 let to_read = core::cmp::min(level, dest.len() - idx);
                 for _ in 0..to_read {
+                    // SAFETY: `dr_ptr` is the QSPI DR register of the block borrowed through
+                    // `&mut self`; a byte-wide volatile read pops one FIFO byte (RM0399 allows
+                    // byte access to DR).
                     dest[idx] = unsafe { ptr::read_volatile(dr_ptr) };
                     idx += 1;
                 }
@@ -365,6 +377,8 @@ impl Mt25tlFlash {
                 let fifo_free = 32 - sr.flevel().bits() as usize;
                 let to_write = core::cmp::min(fifo_free, data.len() - idx);
                 for _ in 0..to_write {
+                    // SAFETY: byte-wide volatile write to the QSPI DR register of the block
+                    // borrowed through `&mut self`, pushing one FIFO byte.
                     unsafe {
                         ptr::write_volatile(core::cell::UnsafeCell::raw_get(dr_ptr), data[idx])
                     };
@@ -425,6 +439,8 @@ impl Mt25tlFlash {
         self.errata_2_8_3_reset();
 
         let rb = self.qspi.inner_mut();
+        // SAFETY: `self` is consumed, so this is the last user of the indirect-mode
+        // driver; raw register writes program memory-mapped mode per RM0399.
         unsafe {
             // Abort any ongoing operation
             rb.cr.modify(|_, w| w.abort().set_bit());
@@ -485,12 +501,17 @@ impl QspiMemoryMapped {
     pub unsafe fn read_slice(&self, offset: usize, len: usize) -> &[u8] {
         // Memory-mapped QSPI flash region — see `base_ptr`.
         let ptr = (MEMORY_MAPPED_BASE as usize + offset) as *const u8; // rlvgl-discipline: allow(raw_addr_cast)
+        // SAFETY: caller contract of `read_slice`: `offset + len <= FLASH_SIZE` and the
+        // MPU allows reads of the QSPI window. The window is read-only in
+        // memory-mapped mode, so the shared slice cannot alias a write.
         unsafe { core::slice::from_raw_parts(ptr, len) }
     }
 
     /// Exit memory-mapped mode and return to indirect mode.
     pub fn exit(mut self) -> Mt25tlFlash {
         let rb = self.qspi.inner_mut();
+        // SAFETY: `self` is consumed; raw register writes return the block to
+        // indirect mode per RM0399.
         unsafe {
             // Abort memory-mapped mode
             rb.cr.modify(|_, w| w.abort().set_bit());
