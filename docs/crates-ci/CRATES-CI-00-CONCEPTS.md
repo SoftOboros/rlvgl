@@ -185,7 +185,9 @@ One owner per concept; Consumer Projects cite these, never restate them.
 
    Membership is recorded once, in `scripts/ci_lanes.json`, and checked by
    `scripts/test_ci_lanes.py`; workflows execute units through
-   `scripts/ci_lanes.py` and MUST NOT restate membership. Moving a unit from the
+   `scripts/ci_lanes.py` and MUST NOT restate membership. `scripts/pre-commit.sh`
+   and `scripts/gate_p_supplements.sh` are entry points that run their units
+   through the same runner. Moving a unit from the
    intersection set to the nightly-only set requires a §15 amendment naming the
    nightly feature (Specification Required). Moving a unit into the
    intersection set is Expert Review. Adding a quarantine member requires its
@@ -2399,3 +2401,46 @@ local `pre-commit.sh` from a straight script into a runner call.
 Option (a) is the only one that satisfies item 7 for the whole release gate
 without restating commands. The scripts are guarded release inputs, so the
 change needs an explicit owner admission rather than riding on stage 2.
+
+### 0.1.31 — 2026-11-14 — ratified
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of PCDN-46
+**Change kind:** semantic
+**Touches:** §5 item 7; `scripts/pre-commit.sh`; `scripts/gate_p_supplements.sh`;
+Gate P `precommit` and `supplements` shards
+**Summary:** The owner accepted PCDN-46 option (a). The commands of both scripts
+move into `scripts/ci_lanes.json`; the scripts become runner entry points; Gate
+P gains stable shards for them. This admits that implementation.
+
+#### Decision and admitted boundary
+
+Each script line becomes one unit, keeping its exact command text and order, so
+the commands named in the `CLAUDE.md` pre-publish phases still appear verbatim.
+The units go under jobs `precommit` and `supplements` of `gate-p-shards.yml`,
+except the three nightly-only commands (formatting, the trybuild `ui` test and
+the nightly documentation build), which go to one Gate P `nightly-only` job.
+That keeps one set per job. The `ui` test, which appeared in both scripts, is
+one unit.
+
+Gate P adds the `nightly-only`, `precommit-stable` and `supplements-stable`
+shards. The aggregate requires all of them, and `stage` still waits for every
+nightly source guard (`precommit`, `supplements`, `nightly-only`) as before.
+
+`scripts/pre-commit.sh` stays the local entry point named in `AGENTS.md`. It
+selects the lane from `RLVGL_COHORT_CHANNEL`, or from `rustc -V` when unset,
+runs with fail-fast as before, and on nightly also runs the Gate P nightly-only
+units, which adds the nightly documentation build to a local run.
+`scripts/gate_p_supplements.sh` runs the `supplements` job the same way. The
+publish and nightly-cohort tests read the commands from the membership record
+instead of the scripts, with the same coverage assertions.
+
+Admitted paths: the two scripts, `scripts/ci_lanes.json`, `scripts/ci_lanes.py`,
+`.github/workflows/gate-p-shards.yml`, the three CI-script test files, this
+document, its `AGENTS.md` mirror and the regenerated indexes. No compiled source,
+manifest, version, lock or other workflow changes.
+
+#### Rationale
+
+Moving the commands is the only way to give the whole release gate a stable
+lane without restating them, which item 7 forbids. Keeping exact command text
+preserves the existing pre-publish coverage check unchanged in substance.
