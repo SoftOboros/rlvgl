@@ -462,6 +462,8 @@ impl Blitter for WgpuBlitter {
             ((color >> 24) & 0xff) as f32 / 255.0,
         ];
         let color_bytes =
+            // SAFETY: `color_vec` is a live `[f32; 4]`: 16 initialized bytes with no
+            // padding, and `u8` has no alignment requirement.
             unsafe { core::slice::from_raw_parts(color_vec.as_ptr() as *const u8, 16) };
         let color_buf = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("color"),

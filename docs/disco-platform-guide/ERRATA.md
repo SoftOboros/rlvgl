@@ -46,10 +46,11 @@ records no inferred historical issues beyond the entries below.
 
 | Id | Title | Status | Phase | First seen |
 |---|---|---|---|---|
-| `ERRATA-001` | Unsafe block hygiene rule is normative but not mechanically enforced | 🟡 diagnosed (owner chose Clippy lint, 2026-11-14) | Register-Mashing Discipline rule 7 (`CLAUDE.md`) | 2026-11-14 |
+| `ERRATA-001` | Unsafe block hygiene rule is normative but not mechanically enforced | 🟡 fix landed for `rlvgl-platform`; example scope in ERRATA-005 | Register-Mashing Discipline rule 7 (`CLAUDE.md`) | 2026-11-14 |
 | `ERRATA-002` | ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent | 🟡 fix landed (`aac8c86`); hosted verification pending | Pre-Publish Validation Phase 1 (`CLAUDE.md`); `.github/workflows/ci.yml` | 2026-11-14 |
 | `ERRATA-003` | Zephyr builds always send the second panel reset pulse | 🟡 diagnosed | DISCO Zephyr port; `platform/src/display_init.rs` | 2026-11-14 |
 | `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🔴 open (A-H implemented; 0.3.0 admitted; item I pending DCB) | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
+| `ERRATA-005` | `stm32h747i-disco` example cannot pass board-target Clippy or rule 7 | 🟡 diagnosed | Register-Mashing Discipline rule 7; CREATOR BSP templates | 2026-11-14 |
 
 ---
 
@@ -139,6 +140,19 @@ units, on both lanes and on both the host and the board targets
 fingerprinted CRATES-CI package input. Every undocumented block is documented
 rather than baselined; each comment states what the block accesses and why its
 preconditions hold, as rule 7 asks.
+
+**Implementation (2026-11-14).** Every unsafe block in `rlvgl-platform`
+carries a `// SAFETY:` comment stating what it touches and why the access is
+sound, and `platform/src/lib.rs` sets
+`#![warn(clippy::undocumented_unsafe_blocks)]`, which the `-D warnings` Clippy
+units make an error. Verified on the docker-vm container: zero findings on the
+board target (stable 1.100.0 and nightly 1.102.0), the workspace host gate, the
+extra host backends (`mock_blitter`, `linux_fbdev`, `simulator`, `wayland`) and
+the platform test targets. Negative control: deleting one SAFETY comment in
+`bdma.rs` fails the board gate at that block; restoring it passes. Where a
+block is unsound or relies on convention, its comment says so and cites the
+errata (DISCO ERRATA-004 items; cross-core breadcrumbs in SRAM4 and the
+`D1_CM4` AXI share). The example crate is not covered yet: see ERRATA-005.
 
 The second half of the original question, which ratified document owns rule 7,
 is not decided by this disposition. The rule stays in `CLAUDE.md` until a DISCO
@@ -483,6 +497,53 @@ amendment (DCB-03-A's reopen trigger).
 Found during ERRATA-001 (rule 7) work. The unsafe blocks inside items A and B
 already carry SAFETY comments that cite this entry. Related: DCB-00 INV-D9,
 INV-D10, DCB-03-A.
+
+---
+
+## ERRATA-005 — `stm32h747i-disco` example cannot pass board-target Clippy or rule 7
+
+**Status:** 🟡 diagnosed
+**First seen:** 2026-11-14
+**Owning phase:** Register-Mashing Discipline rule 7 (scope includes
+`examples/stm32h747i-disco/`); CREATOR BSP generator templates
+
+### Symptom
+
+Pinned to `c824275`. `cargo clippy --target thumbv7em-none-eabihf -p
+rlvgl-example-disco --bin rlvgl-stm32h747i-disco --features
+cm7,splash,desktop,dma2d,qspi_flash,sd_storage,audio` fails with 202 errors,
+all `clippy::erasing_op` (deny by default), all in the generated
+`examples/stm32h747i-disco/src/bsp/cm7/pac.rs`. With
+`clippy::undocumented_unsafe_blocks` enabled the example reports 694 sites: 510
+in the same generated `pac.rs` and 184 hand-written (`main.rs` 118,
+`star_crawl.rs` 36, `config_menu.rs` 10, `crawl_buffers.rs` 5,
+`audio_scope.rs` 4, `event_overlay.rs` 4, `sys_info.rs` 4, `ipc.rs` 3).
+No CI unit runs Clippy on the example's target, so neither is gated.
+
+### Root cause
+
+`pac.rs` is emitted by `rlvgl-creator`'s BSP templates, which write zero-valued
+register fields as `(0 & mask) << shift` and emit raw register blocks without
+SAFETY comments. The hand-written sites predate rule 7.
+
+### Fix
+
+Proposed, in order: (1) fix the CREATOR BSP template to omit zero-valued field
+terms and to emit a `// SAFETY:` comment per generated block, then regenerate
+`pac.rs` (CREATOR family; its errata log owns the template change); (2) document
+the 184 hand-written sites; (3) add a board-target Clippy lane unit for the
+example and enable `clippy::undocumented_unsafe_blocks` in it, as done for
+`rlvgl-platform` under ERRATA-001.
+
+### Verification
+
+The example's board-target Clippy with `-D warnings` and the rule-7 lint
+passes on both lanes, with a negative control as in ERRATA-001.
+
+### Tracking
+
+Split from ERRATA-001 (rule 7) so the platform fix could land. Related:
+ERRATA-002 (board-target Clippy coverage), CREATOR ERRATA-001 (same generator).
 
 ---
 

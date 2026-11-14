@@ -72,6 +72,8 @@ impl LinuxEvdevInput {
 
         // Set non-blocking
         let fd = file.as_raw_fd();
+        // SAFETY: `fd` belongs to `file`, which outlives these calls; F_GETFL and
+        // F_SETFL only read and set the descriptor's status flags.
         unsafe {
             let flags = libc::fcntl(fd, libc::F_GETFL);
             libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK);
