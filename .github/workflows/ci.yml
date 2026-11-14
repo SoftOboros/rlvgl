@@ -157,6 +157,38 @@ jobs:
       - name: Nightly lane units (scripts/ci_lanes.json)
         run: python3 scripts/ci_lanes.py run --channel nightly --job build
 
+  # Nightly-only units (each names its nightly dependency in scripts/ci_lanes.json).
+  # Kept apart from the intersection jobs so it can be a required check while
+  # nightly intersection results stay advisory on pull requests (PCDN-45 (a)).
+  nightly-only:
+    needs: nightly-cohort
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/iraa/rlvgl:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.nightly-cohort.outputs.source_sha }}
+          fetch-depth: 0
+          submodules: recursive
+      - name: Download immutable producer cohort
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.nightly-cohort.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/rlvgl-nightly-cohort
+      - name: Prepare build environment
+        shell: bash
+        run: |
+          bash scripts/setup-ci-env.sh prepare \
+            --cohort "$RUNNER_TEMP/rlvgl-nightly-cohort/cohort.json" \
+            --manifest "$RUNNER_TEMP/rlvgl-nightly-cohort/channel-rust-nightly.toml" \
+            --expected-manifest-sha "${{ needs.nightly-cohort.outputs.manifest_sha256 }}" \
+            --source-sha "${{ needs.nightly-cohort.outputs.source_sha }}" \
+            --workflow-sha "${{ needs.nightly-cohort.outputs.workflow_sha }}"
+      - name: Nightly lane units (scripts/ci_lanes.json)
+        run: python3 scripts/ci_lanes.py run --channel nightly --job nightly-only
+
   stm32h747i-disco:
     needs: nightly-cohort
     runs-on: ubuntu-latest

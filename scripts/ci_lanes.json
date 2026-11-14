@@ -11,7 +11,7 @@
     {
       "id": "host-fmt",
       "set": "nightly-only",
-      "job": "build",
+      "job": "nightly-only",
       "run": ["cargo fmt --all -- --check"],
       "nightly_feature": "unstable rustfmt options (format_macro_matchers, imports_granularity, group_imports) in vendor/ratatui/rustfmt.toml, which cargo fmt --all applies to the local path dependencies; stable rustfmt ignores them and checks a different policy"
     },
@@ -37,7 +37,7 @@
     {
       "id": "platform-ui-diagnostics",
       "set": "nightly-only",
-      "job": "build",
+      "job": "nightly-only",
       "run": ["cargo test -p rlvgl-platform --test discipline_compile"],
       "nightly_feature": "trybuild compile-fail snapshots in platform/tests/ui/*.stderr pin newest-nightly diagnostic text (CRATES-CI-00 section 15 0.1.15 and 0.1.28)"
     },
@@ -51,7 +51,7 @@
     {
       "id": "host-docs",
       "set": "nightly-only",
-      "job": "build",
+      "job": "nightly-only",
       "env": {"RUSTDOCFLAGS": "--cfg docsrs --cfg nightly"},
       "run": ["cargo doc --all-features --no-deps --target x86_64-unknown-linux-gnu"],
       "nightly_feature": "feature(doc_cfg) under cfg(all(docsrs, nightly)) in core/src/lib.rs"
