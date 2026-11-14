@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "authority": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md section 5 item 7; INV-C8, INV-C9",
+  "units": [
+    {
+      "id": "host-build",
+      "set": "intersection",
+      "job": "build",
+      "run": ["cargo build --workspace --verbose"]
+    },
+    {
+      "id": "host-fmt",
+      "set": "nightly-only",
+      "job": "build",
+      "run": ["cargo fmt --all -- --check"],
+      "nightly_feature": "unstable rustfmt options (format_macro_matchers, imports_granularity, group_imports) in vendor/ratatui/rustfmt.toml, which cargo fmt --all applies to the local path dependencies; stable rustfmt ignores them and checks a different policy"
+    },
+    {
+      "id": "host-clippy",
+      "set": "intersection",
+      "job": "build",
+      "run": ["cargo clippy --workspace -- -D warnings"]
+    },
+    {
+      "id": "host-test",
+      "set": "intersection",
+      "job": "build",
+      "run": ["cargo test --workspace --target x86_64-unknown-linux-gnu --verbose -- --exact --skip ui"],
+      "excludes": [
+        {
+          "test": "ui",
+          "defined_in": "platform/tests/discipline_compile.rs",
+          "covered_by": "platform-ui-diagnostics"
+        }
+      ]
+    },
+    {
+      "id": "platform-ui-diagnostics",
+      "set": "nightly-only",
+      "job": "build",
+      "run": ["cargo test -p rlvgl-platform --test discipline_compile"],
+      "nightly_feature": "trybuild compile-fail snapshots in platform/tests/ui/*.stderr pin newest-nightly diagnostic text (CRATES-CI-00 section 15 0.1.15 and 0.1.28)"
+    },
+    {
+      "id": "platform-discipline",
+      "set": "intersection",
+      "job": "build",
+      "env": {"RLVGL_LINT_STRICT": "1", "RUSTFLAGS": ""},
+      "run": ["cargo test -p rlvgl-platform --test discipline"]
+    },
+    {
+      "id": "host-docs",
+      "set": "nightly-only",
+      "job": "build",
+      "env": {"RUSTDOCFLAGS": "--cfg docsrs --cfg nightly"},
+      "run": ["cargo doc --all-features --no-deps --target x86_64-unknown-linux-gnu"],
+      "nightly_feature": "feature(doc_cfg) under cfg(all(docsrs, nightly)) in core/src/lib.rs"
+    },
+    {
+      "id": "platform-stm32-check",
+      "set": "intersection",
+      "job": "stm32h747i-disco",
+      "env": {"RUSTFLAGS": ""},
+      "run": ["cargo check -p rlvgl-platform --lib --target thumbv7em-none-eabihf --features stm32h747i_disco,dma2d,audio,sd_storage,splash"]
+    },
+    {
+      "id": "disco-firmware",
+      "set": "intersection",
+      "job": "stm32h747i-disco",
+      "env": {"RUSTFLAGS": ""},
+      "run": ["cargo build -p rlvgl-example-disco --bin rlvgl-stm32h747i-disco --features cm7 --target thumbv7em-none-eabihf --release"]
+    },
+    {
+      "id": "disco-firmware-fatfs",
+      "set": "quarantine",
+      "job": "stm32h747i-disco-fatfs",
+      "env": {"RUSTFLAGS": ""},
+      "run": ["cargo build -p rlvgl-example-disco --bin rlvgl-stm32h747i-disco --features cm7,sd_storage,fatfs_nostd --target thumbv7em-none-eabihf --release"],
+      "errata": "docs/crates-ci/ERRATA.md#ERRATA-003"
+    },
+    {
+      "id": "chipdb-stm",
+      "set": "intersection",
+      "job": "chipdb",
+      "setup": ["tools/build_vendor.sh"],
+      "env": {"RLVGL_CHIP_SRC": "chipdb/rlvgl-chips-stm/generated"},
+      "run": ["cargo build -p rlvgl-chips-stm"]
+    },
+    {
+      "id": "boards-afdb",
+      "set": "intersection",
+      "job": "boards",
+      "run": ["bash scripts/stm32_afdb_pipeline.sh"]
+    }
+  ],
+  "staged": [
+    {
+      "workflow": ".github/workflows/ci.yml",
+      "job": "polish",
+      "reason": "Runs scripts/pre-commit.sh; its condition github.event_name == 'push' is never true because ci.yml has no push trigger. Classified in stage 2 with the Gate P precommit shard, which runs the same script."
+    },
+    {
+      "workflow": ".github/workflows/creator-e2e.yml",
+      "job": "pipeline",
+      "reason": "Stage 2 of CRATES-CI-00 section 15 0.1.27."
+    },
+    {
+      "workflow": ".github/workflows/gate-p-shards.yml",
+      "job": "*",
+      "reason": "Stage 2; Gate P is reached through crates-ci.yml, publish.yml and publish-continue.yml."
+    },
+    {
+      "workflow": ".github/workflows/gate-r.yml",
+      "job": "*",
+      "reason": "Stage 2 of CRATES-CI-00 section 15 0.1.27."
+    }
+  ]
+}

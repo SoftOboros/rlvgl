@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# One immutable official nightly cohort per workflow; publication stays stable.
+# One immutable official cohort per channel per workflow (nightly, and stable
+# for the CRATES-CI-00 section 5 item 7 lane); publication stays stable.
 set -euo pipefail
 python3 - "$0" "$@" <<'COHORT_PY'
 import argparse
@@ -18,6 +19,7 @@ import tempfile
 import urllib.parse
 import urllib.request
 
+CHANNELS = ("nightly", "stable")
 LATEST = "https://static.rust-lang.org/dist/channel-rust-nightly.toml"
 CROSS_TARGETS = (
     "thumbv7em-none-eabihf", "riscv32imc-unknown-none-elf",
@@ -27,7 +29,7 @@ CROSS_TARGETS = (
 COMPONENTS = ("rustfmt-preview", "clippy-preview", "rust-src", "llvm-tools-preview")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 GIT_SHA = re.compile(r"[0-9a-f]{40}")
-VERSION = re.compile(r"(?P<version>\d+\.\d+\.\d+-nightly) \((?P<commit>[0-9a-f]{7,40}) (?P<date>\d{4}-\d{2}-\d{2})\)")
+VERSION = re.compile(r"(?P<version>\d+\.\d+\.\d+(?P<suffix>-nightly)?) \((?P<commit>[0-9a-f]{7,40}) (?P<date>\d{4}-\d{2}-\d{2})\)")
 
 
 class CohortError(RuntimeError):
@@ -68,19 +70,33 @@ def fetch_bytes(url, limit=8 * 1024 * 1024):
     return body
 
 
-def latest_manifest():
-    body = fetch_bytes(LATEST)
-    checksum = fetch_bytes(LATEST + ".sha256", 4096).decode("ascii").strip().split()
+def latest_url(channel="nightly"):
+    require(channel in CHANNELS, "Unsupported Rust channel: %s" % channel)
+    return "https://static.rust-lang.org/dist/channel-rust-%s.toml" % channel
+
+
+def manifest_name(channel="nightly"):
+    return "channel-rust-%s.toml" % channel
+
+
+def latest_manifest(channel="nightly"):
+    url = latest_url(channel)
+    body = fetch_bytes(url)
+    checksum = fetch_bytes(url + ".sha256", 4096).decode("ascii").strip().split()
     require(checksum and SHA256.fullmatch(checksum[0]), "Official manifest checksum is malformed")
     require(digest(body) == checksum[0], "Newest manifest/checksum disagree; resolve a fresh workflow cohort")
     return body
 
 
-def identity(value, label):
+def identity(value, label, channel="nightly"):
     match = VERSION.fullmatch(value or "")
-    require(match is not None, "%s advertised nightly identity is malformed" % label)
+    require(match is not None, "%s advertised %s identity is malformed" % (label, channel))
+    require(bool(match["suffix"]) == (channel == "nightly"),
+            "%s advertised identity does not belong to the %s channel" % (label, channel))
     datetime.date.fromisoformat(match["date"])
-    return match.groupdict()
+    found = match.groupdict()
+    found.pop("suffix")
+    return found
 
 
 def archive(manifest, package, target):
@@ -153,16 +169,16 @@ def parse_manifest(text):
     return result
 
 
-def validate_manifest(body):
+def validate_manifest(body, channel="nightly"):
     try:
         manifest = parse_manifest(body.decode("utf-8"))
         date = manifest.get("date", "")
         require(isinstance(date, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", date),
-                "Nightly manifest date is missing")
+                "%s manifest date is missing" % channel.capitalize())
         datetime.date.fromisoformat(date)
-        require(manifest.get("manifest-version") == "2", "Unsupported nightly manifest schema")
-        rustc = identity(manifest.get("pkg", {}).get("rustc", {}).get("version"), "rustc")
-        cargo = identity(manifest.get("pkg", {}).get("cargo", {}).get("version"), "Cargo")
+        require(manifest.get("manifest-version") == "2", "Unsupported %s manifest schema" % channel)
+        rustc = identity(manifest.get("pkg", {}).get("rustc", {}).get("version"), "rustc", channel)
+        cargo = identity(manifest.get("pkg", {}).get("cargo", {}).get("version"), "Cargo", channel)
         commit = manifest["pkg"]["rustc"].get("git_commit_hash", "")
         require(GIT_SHA.fullmatch(commit) and commit.startswith(rustc["commit"]),
                 "Official rustc full commit does not match advertised compiler")
@@ -172,7 +188,7 @@ def validate_manifest(body):
         return manifest, {"date": date, "rustc": dict(rustc, full_commit=commit),
                           "cargo": cargo}
     except (UnicodeError, ValueError, KeyError, TypeError) as exc:
-        raise CohortError("Malformed official nightly manifest: %s" % exc) from exc
+        raise CohortError("Malformed official %s manifest: %s" % (channel, exc)) from exc
 
 
 def github_binding():
@@ -196,18 +212,28 @@ def provenance(source_sha, workflow_sha, helper):
     return digest(blob.stdout)
 
 
+def channel_of(args):
+    channel = getattr(args, "channel", None) or "nightly"
+    require(channel in CHANNELS, "Unsupported Rust channel: %s" % channel)
+    return channel
+
+
 def produce(args, helper):
+    channel = channel_of(args)
     helper_sha = provenance(args.source_sha, args.workflow_sha, helper)
-    body = latest_manifest()
-    _, advertised = validate_manifest(body)
+    body = latest_manifest(channel)
+    _, advertised = validate_manifest(body, channel)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    require(not (out / "cohort.json").exists() and not (out / "channel-rust-nightly.toml").exists(),
+    require(not (out / "cohort.json").exists() and not (out / manifest_name(channel)).exists(),
             "An immutable cohort already exists; never overwrite it")
     cohort = dict(schema=1, manifest_sha256=digest(body), helper_sha256=helper_sha,
                   source_sha=args.source_sha, workflow_sha=args.workflow_sha,
                   github=github_binding(), **advertised)
-    (out / "channel-rust-nightly.toml").write_bytes(body)
+    if channel != "nightly":
+        # Nightly cohorts keep their original key set; an absent key means nightly.
+        cohort["channel"] = channel
+    (out / manifest_name(channel)).write_bytes(body)
     write_json(out / "cohort.json", cohort)
     outputs = {name: cohort[name] for name in
                ("date", "manifest_sha256", "helper_sha256", "source_sha", "workflow_sha")}
@@ -219,12 +245,15 @@ def produce(args, helper):
 
 
 def verify(args, helper):
+    channel = channel_of(args)
     require(SHA256.fullmatch(args.expected_manifest_sha), "Expected manifest digest is malformed")
     body = Path(args.manifest).read_bytes()
     require(digest(body) == args.expected_manifest_sha, "Transported manifest checksum mismatch")
-    manifest, advertised = validate_manifest(body)
+    manifest, advertised = validate_manifest(body, channel)
     cohort = json.loads(Path(args.cohort).read_text())
     require(isinstance(cohort, dict) and cohort.get("schema") == 1, "Invalid immutable cohort schema")
+    require(cohort.get("channel", "nightly") == channel,
+            "Cohort channel mismatch: expected %s" % channel)
     for key, value in advertised.items():
         require(cohort.get(key) == value, "Cohort advertised identity mismatch: " + key)
     for key, value in (("manifest_sha256", args.expected_manifest_sha),
@@ -241,6 +270,7 @@ def compiler_fields(verbose):
 
 
 def verify_actual(cohort, rustc_verbose, cargo_verbose, host):
+    nightly = cohort.get("channel", "nightly") == "nightly"
     rust = compiler_fields(rustc_verbose)
     cargo = compiler_fields(cargo_verbose)
     require(rust.get("host") == host and cargo.get("host") == host,
@@ -251,10 +281,13 @@ def verify_actual(cohort, rustc_verbose, cargo_verbose, host):
             and rust.get("commit-date") == expected["date"],
             "Actual rustc identity differs from immutable manifest")
     expected = cohort["cargo"]
+    # A nightly Cargo reports a -nightly release; a stable one reports the toolchain release.
+    release_ok = (cargo.get("release", "").endswith("-nightly") if nightly
+                  else cargo.get("release") == cohort["rustc"]["version"])
     require(cargo.get("commit-hash", "").startswith(expected["commit"])
             and cargo.get("commit-date") == expected["date"]
-            and cargo.get("release", "").endswith("-nightly"),
-            "Actual Cargo own commit/date/nightly differs from immutable manifest")
+            and release_ok,
+            "Actual Cargo own commit/date/channel differs from immutable manifest")
     # Package Cargo version is not its CLI version. The trusted archive below
     # binds the actual executable without inventing a version conversion.
 
@@ -317,11 +350,12 @@ def prepare(args, helper):
            for target in {host, *CROSS_TARGETS}},
     }
     parent = Path(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir())
-    profile = Path(tempfile.mkdtemp(prefix="rlvgl-nightly-", dir=parent)).resolve()
+    channel = cohort.get("channel", "nightly")
+    profile = Path(tempfile.mkdtemp(prefix="rlvgl-%s-" % channel, dir=parent)).resolve()
     cargo_home, rustup_home = profile / "cargo-home", profile / "rustup-home"
     cargo_home.mkdir()
     rustup_home.mkdir()
-    toolchain = "nightly-" + cohort["date"]
+    toolchain = channel + "-" + cohort["date"]
     env = os.environ.copy()
     for key in ("RUSTC", "RUSTDOC", "RUSTUP_TOOLCHAIN", "TRYBUILD",
                 "RUSTUP_DIST_SERVER", "RUSTUP_UPDATE_ROOT"):
@@ -329,7 +363,7 @@ def prepare(args, helper):
     env.update(CARGO_HOME=str(cargo_home), RUSTUP_HOME=str(rustup_home),
                RUSTUP_TOOLCHAIN=toolchain)
     env["RUSTUP_NO_UPDATE_CHECK"] = "1"
-    # Exact date prevents rustup's floating-nightly older-component fallback.
+    # Exact date prevents rustup's floating-channel older-component fallback.
     command = [rustup, "toolchain", "install", toolchain, "--profile", "minimal",
                "--component", "rustfmt,clippy,rust-src,llvm-tools-preview",
                "--target", ",".join(sorted({host, *CROSS_TARGETS})), "--no-self-update"]
@@ -360,7 +394,8 @@ def prepare(args, helper):
                 "GitHub qualification requires job-scoped GITHUB_ENV")
         exports = dict(RUSTUP_TOOLCHAIN=toolchain, CARGO_HOME=str(cargo_home),
                        RUSTUP_HOME=str(rustup_home), RUSTC=rustc, RUSTDOC=rustdoc,
-                       RLVGL_NIGHTLY_COHORT_SHA256=cohort["manifest_sha256"],
+                       RLVGL_COHORT_CHANNEL=channel,
+                       **{"RLVGL_%s_COHORT_SHA256" % channel.upper(): cohort["manifest_sha256"]},
                        RLVGL_QUALIFICATION_RECEIPT=str(profile / "qualification.json"))
         if os.environ.get("GITHUB_ENV"):
             with open(os.environ["GITHUB_ENV"], "a") as stream:
@@ -377,32 +412,34 @@ def prepare(args, helper):
 
 
 def freshness(args, helper):
+    channel = channel_of(args)
     _, cohort = verify(args, helper)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     require(not (out / "freshness.json").exists() and
-            not (out / "channel-rust-nightly.toml").exists(),
+            not (out / manifest_name(channel)).exists(),
             "Freshness evidence already exists")
-    latest = latest_manifest()
-    _, advertised = validate_manifest(latest)
-    (out / "channel-rust-nightly.toml").write_bytes(latest)
+    latest = latest_manifest(channel)
+    _, advertised = validate_manifest(latest, channel)
+    (out / manifest_name(channel)).write_bytes(latest)
     receipt = dict(qualified_manifest_sha256=cohort["manifest_sha256"],
                    observed_manifest_sha256=digest(latest), qualified_date=cohort["date"],
                    observed_date=advertised["date"], source_sha=args.source_sha,
                    github=github_binding(), observed_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
                    current=(digest(latest) == cohort["manifest_sha256"]))
     write_json(out / "freshness.json", receipt)
-    require(receipt["current"], "Most recent nightly advanced; compiler-dependent requalification required before authentication")
+    require(receipt["current"], "Most recent %s advanced; compiler-dependent requalification required before authentication" % channel)
     print(json.dumps(receipt, sort_keys=True))
 
 
 def main(argv, helper):
-    parser = argparse.ArgumentParser(description="Immutable newest-nightly qualification cohort")
+    parser = argparse.ArgumentParser(description="Immutable newest qualification cohort per Rust channel")
     subparsers = parser.add_subparsers(dest="mode", required=True)
     for mode in ("resolve", "prepare", "freshness"):
         sub = subparsers.add_parser(mode)
         sub.add_argument("--source-sha", required=True)
         sub.add_argument("--workflow-sha", required=True)
+        sub.add_argument("--channel", choices=CHANNELS, default="nightly")
         if mode in ("resolve", "freshness"):
             sub.add_argument("--output-dir", required=True)
         if mode != "resolve":
@@ -413,7 +450,7 @@ def main(argv, helper):
     try:
         {"resolve": produce, "prepare": prepare, "freshness": freshness}[args.mode](args, helper)
     except (CohortError, OSError, ValueError, KeyError, TypeError, tarfile.TarError) as exc:
-        print("Nightly cohort refused: %s" % exc, file=sys.stderr)
+        print("%s cohort refused: %s" % (channel_of(args).capitalize(), exc), file=sys.stderr)
         return 1
     return 0
 

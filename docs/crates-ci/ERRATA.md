@@ -185,6 +185,8 @@ underlying build fails: with feature `fatfs_nostd`, the build script of
 core_io?" on stable 1.100.0 and on nightly 1.91 (2025-08-31), observed
 2026-11-14 in a Linux container (local checks, not hosted CI). The same
 target builds without `fatfs_nostd` on stable 1.100.0 and nightly 1.102.0.
+Run as a quarantine unit through `scripts/ci_lanes.py` on the genuine
+`nightly-2026-11-14` cohort, it fails the same way and the job exits 1.
 
 ### Root cause
 
