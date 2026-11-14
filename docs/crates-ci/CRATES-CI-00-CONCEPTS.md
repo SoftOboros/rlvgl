@@ -2444,3 +2444,26 @@ manifest, version, lock or other workflow changes.
 Moving the commands is the only way to give the whole release gate a stable
 lane without restating them, which item 7 forbids. Keeping exact command text
 preserves the existing pre-publish coverage check unchanged in substance.
+
+### 0.1.32 — 2026-11-14 — editorial
+
+**Author:** RLVGL Maintainer (Claude)
+**Change kind:** editorial (verification record; no normative change)
+**Touches:** none
+**Summary:** Records local end-to-end evidence for the 0.1.31 implementation
+(`33d52ff`).
+
+On docker-vm, in a container-local snapshot of `33d52ff`'s tree (never pushed),
+from a fresh checkout state before each run:
+
+- `scripts/pre-commit.sh` on the genuine `stable-2026-11-12` cohort: all 16
+  `precommit` units pass, including the creator tests that had failed only in a
+  checkout contaminated by regenerated chipdb assets (CREATOR ERRATA-002).
+- `scripts/gate_p_supplements.sh` on the same cohort: all 36 `supplements`
+  units pass.
+- The Gate P `nightly-only` job through the runner on the genuine
+  `nightly-2026-11-14` cohort: formatting, the trybuild `ui` test and the
+  nightly documentation build pass.
+
+These are local checks, not hosted CI. No hosted Gate P run of the new shards
+exists yet.

@@ -424,13 +424,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 55,
+    "amendment": 56,
     "errata": 4,
     "gate": 13,
     "invariant": 11,
     "rationale": 27
   },
-  "object_count": 110,
+  "object_count": 111,
   "objects": [
     {
       "attrs": {
@@ -2216,6 +2216,32 @@
       "line": 2405,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.31-rationale",
       "text": "Moving the commands is the only way to give the whole release gate a stable\nlane without restating them, which item 7 forbids. Keeping exact command text\npreserves the existing pre-publish coverage check unchanged in substance."
+    },
+    {
+      "attrs": {
+        "author": "RLVGL Maintainer (Claude)",
+        "change_kind": "editorial (verification record; no normative change)",
+        "chronological_rank": 49,
+        "commits": null,
+        "conformant_change_kind": false,
+        "conformant_status": false,
+        "date": "2026-11-14",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": false,
+        "rationale_required": false,
+        "rev": "0.1.32",
+        "shape": "block",
+        "status": "editorial",
+        "summary": "Records local end-to-end evidence for the 0.1.31 implementation",
+        "touches": []
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2448,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.32",
+      "text": "Records local end-to-end evidence for the 0.1.31 implementation"
     },
     {
       "attrs": {
