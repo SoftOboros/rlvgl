@@ -31,6 +31,30 @@ retained. The API/core allocations join the bridge, platform and umbrella
 maintenance changes; they do not bump every workspace package or dependency
 requirement. These five packages are the ones v0.2.8 published.
 
+### Unreleased 0.3.0 line
+
+The maintenance source also ships in the Unreleased 0.3.0 line (DISCO
+ERRATA-004, owner decision EOQ-003 of 2026-11-14; status as of **2026-11-14**).
+These allocations do not assert registry availability or select a future release
+tag.
+
+| Component | 0.3.0-line version | Meaning |
+| --- | --- | --- |
+| `rlvgl` | 0.3.0 | Umbrella package; re-exports platform, widgets and ui, so it follows their breaking change |
+| `rlvgl-platform` | 0.3.0 | Breaking safety change (DISCO ERRATA-004); includes the earlier one-line compile-diagnostic correction; typed front-buffer write prohibition remains |
+| `rlvgl-widgets` | 0.3.0 | Public API uses platform types (`Effect`, `Surface`, `Blitter`) |
+| `rlvgl-ui` | 0.3.0 | Re-exports widgets types |
+| `rlvgl-app-disco-demo` | 0.3.0 | Public API uses `rlvgl_platform::Screen` |
+| `rlvgl-app-demo` | 0.2.6 | Dependency requirements only; no affected type in its public API |
+| `ratatui-rlvgl` | 0.1.2 | Unchanged from v0.2.8 |
+| `rlvgl-api` | 0.2.2 | Unchanged from v0.2.8 |
+| `rlvgl-core` | 0.2.9 | Unchanged from v0.2.9 |
+
+In the existing full order this line is `rlvgl-api` 0.2.2 → `rlvgl-core` 0.2.9 →
+`ratatui-rlvgl` 0.1.2 → `rlvgl-platform` 0.3.0 → `rlvgl-widgets` 0.3.0 →
+`rlvgl-ui` 0.3.0 → `rlvgl` 0.3.0, with `rlvgl-app-demo` 0.2.6 and
+`rlvgl-app-disco-demo` 0.3.0.
+
 Current source consumers use `ratatui_core` for `Terminal`, `Buffer`, `Rect`,
 styles, text and native widget traits, and `ratatui_rlvgl` for the backend, view
 and owned compatibility. Keep **one native core type identity** across both.

@@ -11,10 +11,10 @@ rlvgl preserves the widget-based UI paradigm of LVGL while eliminating unsafe C-
 
 The C version of LVGL is included as a git submodule for reference and test vector extraction, but not linked or compiled into this library.
 
-## Current release status — 2026-12-22
+## Current release status — 2026-12-23
 
-Released **v0.2.7 / A2**, **v0.2.8**, **v0.2.9** and **v0.2.10** remain
-immutable source releases. The v0.2.8 owned-bridge maintenance release
+Released **v0.2.7 / A2**, **v0.2.8**, **v0.2.9**, **v0.2.10** and **v0.2.11**
+remain immutable source releases. The v0.2.8 owned-bridge maintenance release
 allocated `rlvgl` 0.2.8, `rlvgl-api` 0.2.2, `rlvgl-core` 0.2.8,
 `rlvgl-platform` 0.2.7 and `ratatui-rlvgl` 0.1.2; published core 0.2.7 remains
 part of the unchanged A2 release. The v0.2.9 patch release (2026-12-22)
@@ -26,16 +26,26 @@ line-stroke fix and arc and fontdue speedups contributed by
 the optional ST7789 SPI panel driver adapted from the maxi-tools fork by
 [Maxi Boch](https://github.com/maxiboch); see the
 [v0.2.10 release notes](docs/releases/v0.2.10.md).
-The **v0.2.11** patch-release source is **Unreleased**: it allocates only
-`rlvgl` 0.2.11, and every other package keeps its released version. It adds a
-detached ESP32-S3 + ST7789 example,
+The v0.2.11 patch release (tag `v0.2.11` at `87d6a1f`, released on GitHub on
+2026-12-23, with crates.io publication in progress at the time of writing)
+allocates only `rlvgl` 0.2.11, and every other package keeps its released
+version. It adds a detached ESP32-S3 + ST7789 example,
 [examples/esp32s3-st7789](./examples/esp32s3-st7789/README.md), whose pin and
 bus settings come from the same fork; it is compiled for the ESP32-S3 in CI
 and has not been run on hardware. See the
 [v0.2.11 release notes](docs/releases/v0.2.11.md).
-The v0.2.11 allocation is a candidate allocation, not a registry installation
-promise or a new release tag. Source release, package publication and
-family/hardware qualification have separate gates.
+
+The next release is the **Unreleased 0.3.0 line**: package allocations are
+`rlvgl` 0.3.0, `rlvgl-platform` 0.3.0, `rlvgl-widgets` 0.3.0, `rlvgl-ui` 0.3.0,
+`rlvgl-app-disco-demo` 0.3.0 and `rlvgl-app-demo` 0.2.6, with the already
+released `rlvgl-api` 0.2.2, `rlvgl-core` 0.2.9 and `ratatui-rlvgl` 0.1.2. The
+major step is a breaking safety change: `rlvgl-platform` APIs that hand raw
+pointers to DMA engines are now `unsafe fn`, and `MicCapture::init` takes
+`&'static mut` buffers (see
+[DISCO ERRATA-004](docs/disco-platform-guide/ERRATA.md)).
+These are candidate allocations, not a registry installation promise or a new
+release tag. Source release, package publication and family/hardware
+qualification have separate gates.
 
 The current source uses unmodified official Ratatui 0.30.2, its `ratatui-core` 0.1.2
 primitives and the RLVGL-owned bridge at `crates/ratatui-rlvgl`. Start with the
@@ -357,7 +367,7 @@ cargo add rlvgl
 ```
 Or add the following line to your Cargo.toml:
 ```toml
-rlvgl = "0.2"
+rlvgl = "0.3.0"
 ```
 
 ## Community
