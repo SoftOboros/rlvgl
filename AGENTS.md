@@ -366,6 +366,18 @@ allocations, profiles, A2, Ratatui and parent/vendor pins. The changed README
 still needs fresh exact-source full qualification and package/consumer proof
 through existing protected gates. Stop for new PCDN; no release or gate waiver.
 
+Owner-accepted PCDN-45 admits [CRATES-CI §15 amendments 0.1.26 and 0.1.27](docs/crates-ci/CRATES-CI-00-CONCEPTS.md).
+CRATES-CI-00 §5 item 7 adds a stable lane beside the unchanged newest-nightly
+item 6. Every CI build unit is in exactly one set in `scripts/ci_lanes.json`:
+intersection (stable and nightly), nightly-only (names its nightly feature) or
+quarantine (cites an open errata entry, real exit status visible). Workflows run
+units through `scripts/ci_lanes.py`; never restate membership in a workflow.
+INV-C8: no nightly-only feature in an intersection unit. INV-C9: no `|| true`
+or `continue-on-error` on a qualifying step. Stable is required on pull requests;
+nightly is advisory there for intersection units. Releases need both lanes on
+the exact ref. No `rust-version` floor yet. Implementation is staged; no release
+qualifies under item 7 while `scripts/ci_lanes.json` has a staged entry.
+
 Owner-accepted PCDN-49 admits only [CRATES-CI §15 amendment 0.1.42](docs/crates-ci/CRATES-CI-00-CONCEPTS.md).
 Numbered 0.1.42/PCDN-49 by owner choice because the 0.3.0 candidate already uses
 0.1.26-0.1.41 and PCDN-45-48; the v0.2.9 pair is now PCDN-51 / 0.1.44 (cited

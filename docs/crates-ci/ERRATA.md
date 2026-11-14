@@ -18,7 +18,7 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | EOQ id | Errata | Ask |
 | --- | --- | --- |
-| `EOQ-003-ERRATA-003` | `ERRATA-003` | Accept the quarantine rule and INV-C9 proposed in CRATES-CI-00 §15 0.1.26 (PCDN-45), so the fatfs build runs with its real exit status as a quarantine member? |
+| `EOQ-003-ERRATA-003` | `ERRATA-003` | Resolved by owner 2026-11-14: PCDN-45 accepted (CRATES-CI-00 §15 0.1.27); the fatfs build becomes a quarantine member under INV-C9. Workflow change and the `core_io` repair pending. |
 | `EOQ-002-ERRATA-002` | `ERRATA-002` | Resolved by owner 2026-10-06: frozen tagged source, same-ref Gate P and manual-only continuation. Provider/full Gate P verification pending. |
 | `EOQ-001-ERRATA-001` | `ERRATA-001` | Mechanism accepted 2026-10-10 in CRATES-CI-00 §15 0.1.4: bounded real source graph admission, extracted-only verification/consumers. Implementation/full proof pending. |
 
@@ -26,7 +26,7 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | Id | Title | Status | Phase | First seen |
 | --- | --- | --- | --- | --- |
-| `ERRATA-003` | fatfs firmware CI job cannot fail; the build fails on every current compiler | 🔴 | CRATES-CI-00 §5 (`ci.yml`) | 2026-11-14 |
+| `ERRATA-003` | fatfs firmware CI job cannot fail; the build fails on every current compiler | 🟡 | CRATES-CI-00 §5 (`ci.yml`) | 2026-11-14 |
 | `ERRATA-002` | Continuation can publish workflow-HEAD sources without same-ref Gate P | 🟡 | CRATES-CI-00 §5 | 2026-10-05 |
 | `ERRATA-001` | Core/bridge deferral breaks unpublished core resolution | 🟡 | CRATES-CI-01b | 2026-10-05 |
 
@@ -134,7 +134,8 @@ provider/full packaged-consumer evidence. ERRATA-001 still blocks staging.
 
 ## ERRATA-003 — fatfs firmware CI job cannot fail
 
-**Status:** 🔴 open — failure diagnosed; disposition awaits PCDN-45
+**Status:** 🟡 diagnosed — owner disposition accepted (PCDN-45, CRATES-CI-00 §15
+0.1.27); quarantine workflow change and `core_io` repair pending
 **First seen:** 2026-11-14
 **Owning phase:** CRATES-CI-00 §5; `.github/workflows/ci.yml` job
 `stm32h747i-disco-fatfs`
@@ -173,7 +174,8 @@ the quarantine set.
 
 ### Tracking
 
-PCDN-45 (CRATES-CI-00 §15 0.1.26). DISCO ERRATA-002 records the related gap in
+PCDN-45, proposed in CRATES-CI-00 §15 0.1.26 and accepted in 0.1.27;
+EOQ-003-ERRATA-003 resolved 2026-11-14. DISCO ERRATA-002 records the related gap in
 target Clippy coverage for ARM-gated platform modules.
 
 ## Maintenance
