@@ -47,7 +47,8 @@ records no inferred historical issues beyond the entries below.
 | Id | Title | Status | Phase | First seen |
 |---|---|---|---|---|
 | `ERRATA-001` | Unsafe block hygiene rule is normative but not mechanically enforced | 🔴 open | Register-Mashing Discipline rule 7 (`CLAUDE.md`) | 2026-11-14 |
-| `ERRATA-002` | ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent | 🟡 fix landed; hosted verification pending | Pre-Publish Validation Phase 1 (`CLAUDE.md`); `.github/workflows/ci.yml` | 2026-11-14 |
+| `ERRATA-002` | ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent | 🟡 fix landed (`aac8c86`); hosted verification pending | Pre-Publish Validation Phase 1 (`CLAUDE.md`); `.github/workflows/ci.yml` | 2026-11-14 |
+| `ERRATA-003` | Zephyr builds always send the second panel reset pulse | 🟡 diagnosed | DISCO Zephyr port; `platform/src/display_init.rs` | 2026-11-14 |
 
 ---
 
@@ -85,7 +86,9 @@ Concentration on the STM32 target (unsafe sites / undocumented blocks):
 
 The typed perimeter conforms: `platform/src/hwcore/dca.rs` 18 / 0,
 `platform/src/hwcore/isr.rs` 5 / 0, `platform/src/hwcore/surface.rs` 3 / 0.
-`unsafe_op_in_unsafe_fn` reports zero in every scope. The five `rlvgl-core`
+`unsafe_op_in_unsafe_fn` reports zero in every scope (incorrect: three sites were
+reported under code E0133; see the correction in the ERRATA-002 resolution note).
+The five `rlvgl-core`
 sites are all in `core/src/animation.rs` (lines 239, 305, 374, 443, 556).
 
 "Unsafe sites" is the `unsafe_code` lint count, which includes unsafe
@@ -228,16 +231,72 @@ All 85 board-target Clippy findings were cleared (identical on stable 1.100.0 an
 nightly 1.102.0), including `erasing_op`. A `platform-stm32-clippy` unit now runs
 in `ci.yml` (`stm32h747i-disco`) and the Gate P `precommit` job, and Phase 1 of
 the `CLAUDE.md` runbook lists it. Negative control: reinserting the zero ODF term
-fails the unit; restoring passes. Not yet done: a before/after firmware binary
-comparison (baseline `.text` sha256 `99419ea8…` recorded) and hosted CI.
+fails the unit; restoring passes. Resolving commit: `aac8c86`.
+
+Firmware comparison (CM7 release, features
+`cm7,splash,desktop,dma2d,qspi_flash,sd_storage,audio`, stable 1.100.0, local
+container): `.data` is identical; `.text` grew 136 bytes (173,768 to 173,904).
+Rebuilt unstripped with LLVM's machine outliner disabled (it renumbers outlined
+helpers whenever code moves), all 760 functions are present in both images. The
+only instruction change is in `__cortex_m_rt_main` (13,796 to 13,843
+instructions), which inlines the edited drawing and driver code; the
+iterator, let-chain and `div_ceil` rewrites are not byte-identical by nature.
+Three other functions differed only in alignment padding after their final
+`pop`. No bench flash was run; that needs an authorized bench round. Hosted CI
+remains pending.
 
 Correction to ERRATA-001: its "`unsafe_op_in_unsafe_fn` reports zero" claim was
 wrong; rustc reported three such sites as code E0133 (`dma2d.rs`, `dsi_cmd_mode.rs`),
 now wrapped with `// SAFETY:` comments.
 
-Found while fixing: `#[cfg(not(feature = "zephyr"))]` in `display_init.rs` names a
-feature `rlvgl-platform` does not declare, so Zephyr builds always send the second
-panel reset pulse. To be filed as ERRATA-003; behavior is unchanged here.
+Found while fixing: the undeclared `zephyr` feature, filed as ERRATA-003.
+
+---
+
+## ERRATA-003 — Zephyr builds always send the second panel reset pulse
+
+**Status:** 🟡 diagnosed — fix needs a CRATES-CI manifest admission and a Zephyr bench check
+**First seen:** 2026-11-14
+**Owning phase:** DISCO Zephyr port (`docs/disco-zephyr-guide/`); `platform/src/display_init.rs`
+
+### Symptom
+
+Pinned to `aac8c86`. `init_full_adapted_cmd` in `platform/src/display_init.rs`
+guards the second `pulse_panel_reset()` with `#[cfg(not(feature = "zephyr"))]`.
+The adjacent comment says a second pulse corrupts the FT5336 touch sensor
+(registers respond but `TD_STATUS` stays zero), and that the guard keeps it off
+Zephyr builds. `rlvgl-platform` declares no `zephyr` feature, so the condition is
+always true. The example's `zephyr = []` feature in
+`examples/stm32h747i-disco/Cargo.toml` does not forward to `rlvgl-platform`, and
+`zephyr_entry.rs` calls `display_init::init_full_adapted_cmd`, so Zephyr builds
+send the second pulse. Not observed on the bench; derived from source.
+
+### Root cause
+
+The feature check names a feature of the example crate, not of the crate that
+compiles the check. Before `aac8c86` rustc reported it only as the
+`unexpected_cfgs` warning on the board target, which no gate linted (ERRATA-002).
+`aac8c86` keeps the behavior and allows that lint on the function, citing this
+entry.
+
+### Fix
+
+Proposed: declare `zephyr = []` in `platform/Cargo.toml`, forward it from the
+example (`zephyr = ["rlvgl-platform/zephyr"]`), and remove the lint allowance.
+`platform/Cargo.toml` is a fingerprinted package input in
+`scripts/crates_ci_workspace_contexts.json`, so the change needs its own
+CRATES-CI §15 admission first.
+
+### Verification
+
+With the fix, a Zephyr build sends one reset pulse and FT5336 `TD_STATUS`
+reports touches. That needs an authorized bench round. Bare-metal builds must
+keep both pulses.
+
+### Tracking
+
+Found while fixing ERRATA-002 (`aac8c86`). Related: the FT5336 note in
+`display_init.rs` and the Zephyr port guide.
 
 ## How to add an entry
 
