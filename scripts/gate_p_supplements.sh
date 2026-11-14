@@ -1,41 +1,16 @@
 #!/usr/bin/env bash
-# The exact release supplements previously inline in publish.yml.
+# scripts/gate_p_supplements.sh - Exact release supplements (Gate P supplements shard).
+# The commands live in scripts/ci_lanes.json (Gate P jobs supplements and nightly-only); this script
+# only selects the lane and runs them in order, stopping at the first failure.
+# CRATES-CI-00 section 5 item 7 and section 15 0.1.31.
 set -euo pipefail
-RLVGL_LINT_STRICT=1 RUSTFLAGS="" cargo test -p rlvgl-platform --test discipline
-RUSTFLAGS="" cargo test -p rlvgl-platform --test discipline_compile
-RUSTFLAGS="" cargo test -p rlvgl-chips-esp
-RUSTFLAGS="" cargo test -p rlvgl --test esp_ir_roundtrip --features creator
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32c3_render --features creator,regression
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32c3_cli --features creator,regression
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32c3_compile --features compile-verify -- --test-threads=1
-RUSTFLAGS="" cargo check -p rlvgl-example-beetle-esp32c3 --features esp_hal --target riscv32imc-unknown-none-elf
-RUSTFLAGS="" cargo check -p rlvgl-example-beetle-esp32c3 --features bsp_pac --target riscv32imc-unknown-none-elf
-RUSTFLAGS="" cargo clippy -p rlvgl-example-beetle-esp32c3 --features esp_hal --target riscv32imc-unknown-none-elf -- -D warnings
-RUSTFLAGS="" cargo clippy -p rlvgl-example-beetle-esp32c3 --features bsp_pac --target riscv32imc-unknown-none-elf -- -D warnings
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32p4_render --features creator,regression
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32p4_cli --features creator
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32p4_compile --features compile-verify -- --test-threads=1
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32c6_render --features creator,regression
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32c6_cli --features creator
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32c6_compile --features compile-verify -- --test-threads=1
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32c5_render --features creator,regression
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32c5_compile --features compile-verify -- --test-threads=1
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32h2_render --features creator,regression
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32h2_compile --features compile-verify -- --test-threads=1
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32c61_render --features creator,regression
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_esp32c61_compile --features compile-verify -- --test-threads=1
-RUSTFLAGS="" cargo test -p rlvgl-chips-silabs
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_silabs_slstk3701a_render --features creator,regression
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_silabs_slstk3701a_compile --features compile-verify -- --test-threads=1
-RUSTFLAGS="" cargo test -p rlvgl-chips-ti
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_ti_cc1352r_render --features creator,regression
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_ti_cc1352r_compile --features compile-verify -- --test-threads=1
-RUSTFLAGS="" cargo test -p rlvgl-chips-microchip
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_microchip_render --features creator,regression
-RUSTFLAGS="" cargo test -p rlvgl --test bsp_microchip_compile --features compile-verify -- --test-threads=1
-RUSTFLAGS="" cargo check --manifest-path examples/launchxl-cc1352r1/Cargo.toml --target thumbv7em-none-eabihf
-RUSTFLAGS="" cargo check --manifest-path examples/slstk3701a/Cargo.toml --target thumbv7em-none-eabihf
-RUSTFLAGS="" cargo check --manifest-path examples/feather-m4-express/Cargo.toml --target thumbv7em-none-eabihf
-RUSTFLAGS="" cargo check -p rlvgl-platform --target aarch64-unknown-linux-gnu --features linux_fbdev
-RUSTFLAGS="" cargo check -p rlvgl-platform --target armv7-unknown-linux-gnueabihf --features linux_fbdev
-RUSTDOCFLAGS="--cfg docsrs --cfg nightly" cargo doc --all-features --no-deps --target x86_64-unknown-linux-gnu
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+lane="${RLVGL_COHORT_CHANNEL:-}"
+if [[ -z "$lane" ]]; then
+  if rustc -V | grep -q -- '-nightly'; then lane=nightly; else lane=stable; fi
+fi
+jobs=(--job supplements)
+# Nightly-only units (formatting policy, compile-fail diagnostics, nightly docs)
+# run only on a nightly toolchain.
+if [[ "$lane" == nightly ]]; then jobs+=(--job nightly-only); fi
+exec python3 scripts/ci_lanes.py run --workflow gate-p-shards.yml --channel "$lane" "${jobs[@]}" --fail-fast

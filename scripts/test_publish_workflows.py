@@ -59,15 +59,17 @@ class PublishWorkflows(unittest.TestCase):
         consumers = {'lib': 'bash consumers/lib-smoke/gate_p.sh',
                      'creator': 'bash consumers/creator-cli/smoke.sh',
                      'user-sim': 'bash consumers/user-sim/gate_p.sh'}
-        stable_shards = [job + '-stable' for job in consumers]
-        self.assertEqual(set(shard_jobs['gate-p']['needs']),
-                         {'precommit', 'supplements', 'stage', *consumers, *stable_shards})
+        sources = ['precommit', 'supplements']
+        stable_shards = [job + '-stable' for job in [*sources, *consumers]]
+        everything = {*sources, 'nightly-only', 'stage', *consumers, *stable_shards}
+        self.assertEqual(set(shard_jobs['gate-p']['needs']), everything)
         aggregate = '\n'.join(s.get('run', '') for s in shard_jobs['gate-p']['steps'])
-        for job in [*consumers, *stable_shards]:
+        for job in everything:
             self.assertIn("test '${{ needs.%s.result }}' = success" % job, aggregate)
         self.assertNotIn('continue-on-error', shard_jobs['gate-p'])
         self.assertNotIn('if', shard_jobs['gate-p'])  # Failed/skipped shard skips aggregate.
-        self.assertEqual(set(shard_jobs['stage']['needs']), {'precommit', 'supplements'})
+        # Every nightly source guard still precedes staging (CRATES-CI-00 0.1.31).
+        self.assertEqual(set(shard_jobs['stage']['needs']), {'precommit', 'supplements', 'nightly-only'})
         self.assertTrue(any('setup-ci-env.sh freshness' in s.get('run', '')
                             for s in shard_jobs['gate-p']['steps']))
         # Consumer commands live once in scripts/ci_lanes.json (CRATES-CI-00
@@ -84,18 +86,39 @@ class PublishWorkflows(unittest.TestCase):
                 self.assertIn('ci_lanes.py" run --workflow gate-p-shards.yml --channel %s --job %s'
                               % (channel, job), runs)
                 self.assertEqual('--channel stable' in runs, channel == 'stable')
-        for name in ['precommit', 'supplements', 'stage', *consumers, *stable_shards]:
+        for name in sorted(everything - {'stage'}) + ['stage']:
             steps = shard_jobs[name]['steps']
             checkouts = [s for s in steps if s.get('uses', '').startswith('actions/checkout@')]
             self.assertEqual(checkouts[-1]['with']['ref'], '${{ inputs.source_sha }}')
             self.assertEqual(checkouts[-1]['with']['submodules'], 'recursive')
             self.assertTrue(any('setup-ci-env.sh" prepare' in s.get('run', '') for s in steps))
-        precommit = '\n'.join(s.get('run', '') for s in shard_jobs['precommit']['steps'])
-        self.assertIn('cargo fmt --all -- --check', precommit)
-        self.assertIn('bash scripts/pre-commit.sh', precommit)
-        supplements = (ROOT / 'scripts/gate_p_supplements.sh').read_text()
-        self.assertEqual(supplements.count('cargo '), 38)
-        self.assertIn('RUSTDOCFLAGS="--cfg docsrs --cfg nightly" cargo doc --all-features --no-deps', supplements)
+        # The pre-commit and supplement commands live in the lane record and run
+        # through the runner on both lanes (PCDN-46, CRATES-CI-00 0.1.31).
+        gate_units = [u for u in lanes['units'] if u.get('workflow') == 'gate-p-shards.yml']
+        by_job = {}
+        for item in gate_units:
+            by_job.setdefault(item['job'], []).extend(item['run'])
+        for shard, job, channel in (('precommit', 'precommit', 'nightly'),
+                                    ('supplements', 'supplements', 'nightly'),
+                                    ('nightly-only', 'nightly-only', 'nightly'),
+                                    ('precommit-stable', 'precommit', 'stable'),
+                                    ('supplements-stable', 'supplements', 'stable')):
+            runs = '\n'.join(s.get('run', '') for s in shard_jobs[shard]['steps'])
+            self.assertIn('ci_lanes.py" run --workflow gate-p-shards.yml --channel %s --job %s'
+                          % (channel, job), runs)
+            self.assertNotIn('bash scripts/pre-commit.sh', runs)
+        self.assertIn('cargo fmt --all -- --check', by_job['nightly-only'])
+        supplements_cargo = [c for c in by_job['supplements'] + by_job['nightly-only']
+                             if 'cargo ' in c and 'fmt' not in c]
+        self.assertEqual(len(supplements_cargo), 38)  # 36 + shared ui test + nightly docs
+        self.assertIn('RUSTDOCFLAGS="--cfg docsrs --cfg nightly" cargo doc --all-features --no-deps '
+                      '--target x86_64-unknown-linux-gnu', by_job['nightly-only'])
+        for script, job in (('pre-commit.sh', 'precommit'), ('gate_p_supplements.sh', 'supplements')):
+            text = (ROOT / 'scripts' / script).read_text()
+            self.assertNotIn('cargo ', text.replace('scripts/ci_lanes.py', ''))
+            self.assertIn('ci_lanes.py run --workflow gate-p-shards.yml', text)
+            self.assertIn('jobs=(--job %s)' % job, text)
+            self.assertIn('--fail-fast', text)
         primary = workflow('publish.yml')
         self.assertNotIn('schedule', triggers(primary))
         self.assertEqual(set(primary['jobs']['publish']['needs']), {'resolve-release', 'gate-p'})

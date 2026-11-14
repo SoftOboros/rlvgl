@@ -617,18 +617,26 @@ class NightlyWorkflowTests(unittest.TestCase):
             document = load_workflow((ROOT / ".github/workflows" / (name + ".yml")).read_text())
             self.assertEqual(document["jobs"]["gate-p"]["uses"],
                              "./.github/workflows/gate-p-shards.yml")
-            self.assertEqual(set(shards["stage"]["needs"]), {"precommit", "supplements"})
+            self.assertEqual(set(shards["stage"]["needs"]), {"precommit", "supplements", "nightly-only"})
             self.assertEqual(set(shards["gate-p"]["needs"]),
-                             {"precommit", "supplements", "stage", "lib", "creator", "user-sim",
-                              "lib-stable", "creator-stable", "user-sim-stable"})
+                             {"precommit", "supplements", "nightly-only", "stage", "lib", "creator",
+                              "user-sim", "precommit-stable", "supplements-stable", "lib-stable",
+                              "creator-stable", "user-sim-stable"})
             self.assertTrue(any(step.get("run", "").strip() == "bash scripts/crates_ci_stage.sh"
                                 for step in shards["stage"]["steps"]))
-            body = "\n".join(step.get("run", "") for step in shards["precommit"]["steps"])
-            body += "\n" + (ROOT / "scripts/gate_p_supplements.sh").read_text()
-            commands = {line.strip() for line in body.splitlines()
-                        if line.strip() and not line.lstrip().startswith("#")}
-            self.assertTrue(set(missing) <= commands)
-            self.assertIn("set -euo pipefail", commands)
+            # Commands live in the lane record (CRATES-CI-00 0.1.31); the nightly
+            # source guards that precede staging run every one of them.
+            lanes = json.loads((ROOT / "scripts/ci_lanes.json").read_text())
+            guard_jobs = {"precommit", "supplements", "nightly-only"}
+            for job in guard_jobs:
+                self.assertIn("--channel nightly --job " + job,
+                              "\n".join(step.get("run", "") for step in shards[job]["steps"]))
+            commands = {c.strip() for unit in lanes["units"]
+                        if unit.get("workflow") == "gate-p-shards.yml" and unit["job"] in guard_jobs
+                        for c in unit["run"]}
+            self.assertTrue(set(missing) <= commands, sorted(set(missing) - commands))
+            self.assertIn("set -euo pipefail; ", (ROOT / "scripts/ci_lanes.py").read_text(),
+                          "Each unit command runs under errexit/pipefail")
             self.assertIn("cargo fmt --all -- --check", commands)
             self.assertIn('RUSTDOCFLAGS="--cfg docsrs --cfg nightly" cargo doc --all-features --no-deps --target x86_64-unknown-linux-gnu', commands)
             self.assertFalse(any("|| true" in command for command in commands))
