@@ -378,6 +378,12 @@ nightly is advisory there for intersection units. Releases need both lanes on
 the exact ref. No `rust-version` floor yet. Implementation is staged; no release
 qualifies under item 7 while `scripts/ci_lanes.json` has a staged entry.
 
+Owner-accepted PCDN-46 admits [CRATES-CI §15 amendment 0.1.31](docs/crates-ci/CRATES-CI-00-CONCEPTS.md):
+`scripts/pre-commit.sh` and `scripts/gate_p_supplements.sh` are runner entry
+points; their commands live in `scripts/ci_lanes.json` under Gate P jobs
+`precommit`, `supplements` and `nightly-only`. Edit commands there, not in the
+scripts or workflows. Gate P runs both lanes for them.
+
 Owner-accepted PCDN-49 admits only [CRATES-CI §15 amendment 0.1.42](docs/crates-ci/CRATES-CI-00-CONCEPTS.md).
 Numbered 0.1.42/PCDN-49 by owner choice because the 0.3.0 candidate already uses
 0.1.26-0.1.41 and PCDN-45-48; the v0.2.9 pair is now PCDN-51 / 0.1.44 (cited
