@@ -209,14 +209,18 @@ One owner per concept; Consumer Projects cite these, never restate them.
    rather than relying on a toolchain baked into the image. See §15 amendments
    0.1.26 and 0.1.27.
 
-   Every publishable package MUST declare the same `rust-version`, the
-   **declared floor**. A third lane, the **floor lane**, installs exactly that
-   release and MUST build every publishable package on it with the committed
-   lockfile; its units form the floor set in `scripts/ci_lanes.json` and run on
-   no other lane. The floor lane is required on pull requests and at release.
-   A change that needs a newer compiler or standard-library API than the
-   declared floor MUST raise the floor through this section first. See §15
-   amendments 0.1.34 and 0.1.35.
+   The **declared floor** is the one `rust-version` that publishable packages
+   declare. Every publishable package MUST build on it, and MUST declare it in
+   the commit that next gives the package a new version; until then the
+   package is listed with its already-published version in
+   `scripts/msrv_floor_pending.json`. All declarations MUST name the same
+   release. A third lane, the **floor lane**, installs exactly that release and
+   MUST build every publishable package on it with the committed lockfile; its
+   units form the floor set in `scripts/ci_lanes.json` and run on no other
+   lane. The floor lane is required on pull requests and at release. A change
+   that needs a newer compiler or standard-library API than the declared floor
+   MUST raise the floor through this section first. See §15 amendments 0.1.34,
+   0.1.35 and 0.1.37.
 
 ## §6 Frozen decision — Staged Registry mechanism (Specification Required)
 
@@ -2764,3 +2768,62 @@ The drift guard is right to refuse silent manifest changes at published
 versions; the rollout has to respect it. Option (a) gets the floor checked
 everywhere now and declared on crates.io at the natural pace, without
 republishing unchanged code.
+
+### 0.1.37 — 2026-11-14 — ratified
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of PCDN-48
+**Change kind:** semantic
+**Touches:** §5 item 7 (declaration timing); §15 0.1.35 admitted changes;
+package allocations (`rlvgl-playit`); manifest and descriptor receipts;
+CRATES-CI ERRATA-005 and ERRATA-006
+**Summary:** The owner accepted PCDN-48 option (a). Packages declare the floor
+at their next version; every publishable package builds on it now.
+`rlvgl-playit` gets 0.2.5. This narrows 0.1.35's admitted changes and
+replaces its receipt table.
+
+#### Decision and admitted boundary
+
+- `rust-version = "1.88"` in the packages that get a new version in this line:
+  `rlvgl`, `rlvgl-platform`, `rlvgl-widgets`, `rlvgl-ui`,
+  `rlvgl-app-disco-demo` (0.3.0), `rlvgl-app-demo` (0.2.6), and `rlvgl-playit`,
+  allocated **0.2.5** (its 1.85 changes to 1.88). `ratatui-rlvgl` already
+  declares 1.88.0. The other 23 publishable packages keep their published
+  manifests and are listed in `scripts/msrv_floor_pending.json` with their
+  current versions; `scripts/msrv_floor.py` refuses an unlisted undeclared
+  package, a listed package whose version changed without a declaration, a
+  listed package that already declares, and a stale entry. 0.1.35's other 23
+  manifest edits are withdrawn.
+- `rlvgl-playit` source: the two `collapsible_if` rewrites to `let` chains that
+  Clippy requires once 1.88 is declared. `Cargo.lock`'s `rlvgl-playit` entry
+  moves to 0.2.5. Dependency requirements on `rlvgl-playit` (`"0.2.4"`) stay.
+- Unchanged from 0.1.35: the floor set and lane in `scripts/ci_lanes.{json,py}`,
+  the `ci.yml` `floor` job, the tests, and the rule in 0.1.35 (c).
+- The allocation tables in `docs/releases/owned-bridge-maintenance.md` and
+  `docs/releases/v0.3.0.md` gain `rlvgl-playit` 0.2.5.
+- Exactly these receipt replacements, replacing 0.1.35's table; every other
+  receipt byte, the Ratatui workspace, all targets and every other member
+  stay exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/descriptor_sha256` | `862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c` | `47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991` |
+| `/workspaces/0/members/0/manifest_sha256 (rlvgl)` | `862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c` | `47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991` |
+| `/workspaces/0/members/22/manifest_sha256 (rlvgl-app-demo)` | `084b7fb44a34694c4c7ac38ebd4bbd1f93870cce63e2f52c74787dd07c957293` | `9929b9e71435fc3c938b1ca48210bb531eb9748674355a4532d159d233ac4503` |
+| `/workspaces/0/members/23/manifest_sha256 (rlvgl-app-disco-demo)` | `eaa5367ca1ce7f9b652961685f0fa9bc89eafcd980c8f31495fc120d3d19c2f6` | `723888b416c2840cb41f28ef6ca86168667f9ba35e5cfab81f7070b6f67d9e59` |
+| `/workspaces/0/members/41/manifest_sha256 (rlvgl-platform)` | `41a1b3958689853a45296e10b5bb859bf185347b362e39ba2440f9ddf0de484c` | `3418cd4ae57ff4c8dfe308cce12f3ead1b35e56b2e797bf3bb8beb97a7c67aac` |
+| `/workspaces/0/members/42/manifest_sha256 (rlvgl-playit)` | `d68658d661443f545fbf4421611b2f6d9b904071ef816c6090d9c324b67b41f6` | `8e11ac0489ddf1f95f2185e6b420fc323b82e5fc701d207cedad8d8d9f4ff143` |
+| `/workspaces/0/members/46/manifest_sha256 (rlvgl-ui)` | `6530cf125f75b37dffdef7d876b2ac2512d9267a9d2512aa16ef0f3ced76a123` | `e5583515a0124ae943513c010ab5e07ef2683f35d10d5b7581b4b06c76d05e56` |
+| `/workspaces/0/members/47/manifest_sha256 (rlvgl-widgets)` | `cb7a7579242aaf08ffdb6f8b085d3e41c5adac1d88694e3f8ee3663c0e56dcfa` | `fd0b0862f122bf8a007a467136b8923b309534a074afcedd0d5952d999c7fd28` |
+
+#### Consequences
+
+Online Gate P's drift check passes for the 23 pending packages because their
+manifests are unchanged. When `rlvgl-playit` 0.2.5 is published, CRATES-CI
+ERRATA-005 is corrected on crates.io. The 23 pending packages reach crates.io
+with a declaration at their next versions.
+
+#### Rationale
+
+Recorded in 0.1.36: the drift guard is right, and declaring at each package's
+next version avoids republishing unchanged code while the floor lane still
+checks every package on every pull request.

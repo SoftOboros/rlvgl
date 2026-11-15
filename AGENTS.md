@@ -391,13 +391,14 @@ scripts or workflows. Gate P runs both lanes for them.
 is published. Any further manifest or README change needs its own admission.
 
 Owner-accepted PCDN-47 admits [CRATES-CI §15 amendment 0.1.35](docs/crates-ci/CRATES-CI-00-CONCEPTS.md):
-every publishable package declares `rust-version = "1.88"` (one floor). The
-required `ci.yml` `floor` job installs it (`scripts/msrv_floor.py prepare`) and
-runs the `floor` set of `scripts/ci_lanes.json`, building every publishable
-package on it with `--locked`. A change needing a newer compiler or std API
-than the floor must raise the floor through §5 item 7 first.
-Held: the implementation fails the Gate P drift check for 22 packages at
-published versions (CRATES-CI ERRATA-006); rollout awaits PCDN-48 (§15 0.1.36).
+the declared floor is `rust-version = "1.88"`. The required `ci.yml` `floor`
+job installs it (`scripts/msrv_floor.py prepare`) and runs the `floor` set of
+`scripts/ci_lanes.json`, building every publishable package on it with
+`--locked`. A change needing a newer compiler or std API than the floor must
+raise the floor through §5 item 7 first. PCDN-48 (a) ([§15 0.1.37](docs/crates-ci/CRATES-CI-00-CONCEPTS.md)):
+a package declares the floor in the commit that gives it a new version, and
+leaves `scripts/msrv_floor_pending.json` then; never add `rust-version` to a
+manifest at an already-published version (Gate P drift, CRATES-CI ERRATA-006).
 
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
