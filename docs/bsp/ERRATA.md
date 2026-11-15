@@ -29,6 +29,7 @@ The owner accepted source admission before code; no already disposed policy ques
 | --- | --- | --- | --- | --- |
 | `ERRATA-001` | Primary-only parser loses explicit virtual PLL source intent | 🟡 | CREATOR-00 §5 | 2026-10-11 |
 | `ERRATA-002` | STM chip database pipeline writes a format the creator cannot read; published 0.2.0 ships it | 🟡 | CREATOR-00 §5 | 2026-11-14 |
+| `ERRATA-003` | STM PAC template output fails Clippy and the unsafe-comment rule | 🟢 | `src/bin/creator/bsp/templates/pac.rs.jinja` | 2026-11-15 |
 
 ## ERRATA-001 — Primary-only parser loses explicit virtual PLL source intent
 
@@ -148,6 +149,56 @@ control).
 
 Found while measuring CRATES-CI-00 §15 0.1.29. Related to ERRATA-001 (same
 clock-source admission path).
+
+## ERRATA-003 — STM PAC template output fails Clippy and the unsafe-comment rule
+
+**Status:** 🟢 resolved 2026-11-15 — template fixed; output verified (see Verification)
+**First seen:** 2026-11-15 (reported 2026-11-14 as DISCO ERRATA-005)
+**Owning phase:** `src/bin/creator/bsp/templates/pac.rs.jinja`
+
+### Symptom
+
+Generated STM PAC BSPs (the DISCO example's `src/bsp/cm7/pac.rs` and
+`cm4/pac.rs`) fail board-target Clippy: 344 `erasing_op`/`identity_op` errors
+from literal arithmetic the template writes (`let shift = 0 * 2;`,
+`let afr_shift = (9 % 8) * 4;`, `(5u32 & 0xF) << afr_shift`,
+`(MAILBOX_BASE + 0)`), `empty_line_after_doc_comments` from doc comments
+followed by a blank line or describing functions the template no longer emits,
+`unused_unsafe` around the safe `NVIC::mask`, and 572 `unsafe` blocks with no
+`// SAFETY:` comment (Register-Mashing Discipline rule 7).
+
+### Root cause
+
+The template interpolates pin numbers into Rust expressions instead of
+computing them; `idx(pin)` is a macro, so it yields a string (string × number
+would even repeat the string). Doc comments sit in `{% if %}` blocks whose
+`{% endif %}` leaves a newline, and three doc blocks outlived their functions.
+No test or gate lints generated output.
+
+### Fix
+
+The template computes the values (`{{ (idx(pin) | int) * 2 }}`,
+`{{ ((idx(pin) | int) % 8) * 4 }}`, `{{ pin.af % 16 }}u32`), drops `+ 0`, the
+`unsafe` around `NVIC::mask` and the orphaned doc blocks, trims the doc
+`endif`s, allows `upper_case_acronyms` on `Supply` (names follow RM0399 and
+`gen-bsp.sh`'s `STM32_PWR_SUPPLY` check), and puts a `// SAFETY:` comment on
+every `unsafe` block: one text for PAC register access during one-time init,
+one for the cross-core mailbox pointer, one for the generated C BSP calls.
+
+### Verification
+
+2026-11-15, docker-vm (local): the DISCO `.ioc` regenerated with the old
+template and cleaned by the same rules equals the new template's output after
+formatting, apart from where one comment sits in a method chain (both valid);
+the new output has no doc comment followed by a blank line and no `unsafe`
+block without a `SAFETY` comment. The creator's BSP tests pass (`bsp` unit
+tests, `creator_app_bsp_gen`, `bsp_hal_pac_parse`). The DISCO example's
+checked-in BSP keeps its bring-up hand edits and was cleaned in place by the
+same rules (DISCO ERRATA-005, owner decision EOQ-006).
+
+### Tracking
+
+DISCO ERRATA-005 (the example's board Clippy), EOQ-006-ERRATA-005.
 
 ## How to add an entry
 

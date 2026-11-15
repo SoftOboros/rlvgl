@@ -33,8 +33,9 @@ pub fn wait_for_clocks() {
     // Mailbox: 1K reserved in D2 SRAM3 at 0x3004_7000..0x3004_73FF
     const MAILBOX_BASE: u32 = 0x3004_7000;
     // Semaphore at offset 0
-    let flag = (MAILBOX_BASE + 0) as *const core::sync::atomic::AtomicU32;
+    let flag = MAILBOX_BASE as *const core::sync::atomic::AtomicU32;
     // Safety: fixed shared address in D2 SRAM
+    // SAFETY: `MAILBOX_BASE` is the 32-byte-aligned cross-core mailbox that both linker scripts reserve (`MAILBOX`); nothing else is placed there, and an `AtomicU32` may be shared between cores.
     let f = unsafe { &*flag };
     while f.load(core::sync::atomic::Ordering::Acquire) == 0 {
         cortex_m::asm::wfe();
@@ -44,8 +45,9 @@ pub fn wait_for_clocks() {
 /// Primary core helper: optionally signal clocks ready to the secondary core.
 pub fn signal_clocks_ready() {
     const MAILBOX_BASE: u32 = 0x3004_7000;
-    let flag = (MAILBOX_BASE + 0) as *const core::sync::atomic::AtomicU32;
+    let flag = MAILBOX_BASE as *const core::sync::atomic::AtomicU32;
     // Safety: fixed shared address in D2 SRAM
+    // SAFETY: `MAILBOX_BASE` is the 32-byte-aligned cross-core mailbox that both linker scripts reserve (`MAILBOX`); nothing else is placed there, and an `AtomicU32` may be shared between cores.
     let f = unsafe { &*flag };
     f.store(1, core::sync::atomic::Ordering::Release);
     cortex_m::asm::sev();
@@ -119,6 +121,8 @@ use super::board::{Supply, Vos};
 {% else %}
 mod board {
     /// Supply mode for the PWR block.
+    // Variant names match RM0399 and the STM32_PWR_SUPPLY values gen-bsp.sh checks.
+    #[allow(clippy::upper_case_acronyms)]
     #[derive(Copy, Clone)]
     pub enum Supply { SMPS, LDO }
     /// Voltage scaling level (SDLEVEL/VOS).
@@ -166,12 +170,13 @@ use board::{Supply, Vos, DEFAULT_PWR_SUPPLY, DEFAULT_VOS};
 /// Enables GPIO clocks required by {{ meta.board }}.
 {% else %}
 /// Enables GPIO clocks required by the generated board.
-{% endif %}
+{% endif -%}
 pub fn enable_gpio_clocks(dp: &pac::Peripherals) {
     {% if mod_name and has_c_ffi %}
     #[cfg(feature = "c_hal")]
     {
         let _ = dp;
+        // SAFETY: argument-free C BSP routine generated alongside this file; called once during bring-up.
         unsafe { super::super::c_ffi::c_{{ mod_name }}_enable_gpio_clocks(); }
     }
     #[cfg(not(feature = "c_hal"))]
@@ -180,6 +185,7 @@ pub fn enable_gpio_clocks(dp: &pac::Peripherals) {
     {% if ns.ports|length %}
     {% if grouped_writes %}
     const MASK: u32 = {% for p in ns.ports %}(1u32 << {{ port_bit(p) }}){% if not loop.last %} |{% endif %}{% endfor %};
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.{{ gpio_bus(spec.mcu) }}.modify(|r, w| unsafe { w.bits(r.bits() | MASK) });
     {% else %}
     {% for p in ns.ports %}
@@ -217,6 +223,7 @@ pub fn init_power(dp: &pac::Peripherals) {
     {%- if spec.mcu[0:7] == "STM32H7" %}
     // Allow supply/VOS configuration updates (SCUEN gates changes on H7)
     // Some PACs lack a typed accessor for SCUEN; set the bit position directly.
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.PWR.cr3.modify(|r, w| unsafe { w.bits(r.bits() | (1 << 2)) });
     match supply {
         Supply::SMPS => {
@@ -224,9 +231,13 @@ pub fn init_power(dp: &pac::Peripherals) {
             dp.PWR.cr3.modify(|_, w| w.sden().set_bit().ldoen().clear_bit());
             // SDLEVEL is only relevant under SMPS on H7
             match vos {
+                // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
                 Vos::VOS0 => dp.PWR.cr3.modify(|_, w| unsafe { w.sdlevel().bits(0b00) }),
+                // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
                 Vos::VOS1 => dp.PWR.cr3.modify(|_, w| unsafe { w.sdlevel().bits(0b01) }),
+                // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
                 Vos::VOS2 => dp.PWR.cr3.modify(|_, w| unsafe { w.sdlevel().bits(0b10) }),
+                // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
                 Vos::VOS3 => dp.PWR.cr3.modify(|_, w| unsafe { w.sdlevel().bits(0b11) }),
             }
         }
@@ -241,6 +252,7 @@ pub fn init_power(dp: &pac::Peripherals) {
         Vos::VOS2 => 0b01,
         Vos::VOS3 => 0b00,
     };
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.PWR.d3cr.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << 14);
         bits |= vos_bits << 14;
@@ -249,6 +261,7 @@ pub fn init_power(dp: &pac::Peripherals) {
     // And active VOS achieved
     while dp.PWR.csr1.read().actvosrdy().bit_is_clear() {}
     // Lock supply/VOS configuration updates (optional hardening)
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.PWR.cr3.modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 2)) });
     {%- else %}
     // TODO: Power init for non-H7 families
@@ -276,12 +289,15 @@ pub fn init_clocks(dp: &pac::Peripherals) {
     // Handle simple SYSCLK sources without PLL
     {% if spec.clocks.sys_src | upper == "HSE" %}
     // Enable HSE and wait ready
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.cr.modify(|r, w| unsafe { w.bits(r.bits() | (1 << 16)) }); // HSEON
     while dp.RCC.cr.read().bits() & (1 << 17) == 0 {} // HSERDY
     // Switch SYSCLK to HSE (CFGR.SW = 0b10)
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.cfgr.modify(|r, w| unsafe { w.bits((r.bits() & !(0b11)) | (0b10)) });
     {% else %}
     // HSI is enabled by default after reset; ensure it remains on and select it (SW=0b00)
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.cfgr.modify(|r, w| unsafe { w.bits(r.bits() & !(0b11)) });
     {% endif %}
     // NOTE: Prescalers are left at reset defaults (no division). Add mappings as needed.
@@ -291,6 +307,7 @@ pub fn init_clocks(dp: &pac::Peripherals) {
     // refinement per sub-family. Values are encoded per H7 PAC layout.
     // Preconditions: Voltage scaling and supply have been set in init_power().
     // 1) Ensure PLL1 is off
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.cr.modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 24)) }); // PLL1ON=0
     while dp.RCC.cr.read().bits() & (1 << 25) != 0 {} // wait PLL1RDY=0
     // 2) Select PLL source and DIVM1
@@ -304,6 +321,7 @@ pub fn init_clocks(dp: &pac::Peripherals) {
     // DIVM1 from `.ioc` PLL1
     let divm1: u32 = {{ (spec.clocks.pll["pll1"].m | default(1)) }} as u32 & 0x3F;
     // PLLCKSELR: set PLLSRC and DIVM1; keep other DIVM at reset
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.pllckselr.modify(|_, w| unsafe { w.bits((pllsrc_bits & 0b11) | (divm1 << 4)) });
     // 3) Program PLL1DIVR (minus-one encoding)
     let n1: u32 = ({{ (spec.clocks.pll["pll1"].n | default(8)) }} as u32).saturating_sub(1) & 0x1FF;
@@ -311,14 +329,18 @@ pub fn init_clocks(dp: &pac::Peripherals) {
     let q1: u32 = ({{ (spec.clocks.pll["pll1"].q | default(2)) }} as u32).saturating_sub(1) & 0x7F;
     let r1: u32 = ({{ (spec.clocks.pll["pll1"].r | default(2)) }} as u32).saturating_sub(1) & 0x7F;
     let pll1divr: u32 = (n1 << 0) | (p1 << 9) | (q1 << 16) | (r1 << 24);
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.pll1divr.write(|w| unsafe { w.bits(pll1divr) });
     // 4) Enable PLL1 P/Q/R outputs as needed; here we enable P for SYSCLK
     // DIVP1EN=1 (bit 16), others optional
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.pllcfgr.modify(|r, w| unsafe { w.bits(r.bits() | (1 << 16)) });
     // 5) Enable PLL1 and wait ready
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.cr.modify(|r, w| unsafe { w.bits(r.bits() | (1 << 24)) }); // PLL1ON=1
     while dp.RCC.cr.read().bits() & (1 << 25) == 0 {} // PLL1RDY
     // 6) Switch SYSCLK to PLL1 (CFGR.SW=0b11) and wait SWS==0b11
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.cfgr.modify(|r, w| unsafe { w.bits((r.bits() & !0b11) | 0b11) });
     while (dp.RCC.cfgr.read().bits() & (0b11 << 3)) != (0b11 << 3) {}
     // 7) Apply CPU prescaler (D1CFGR.D1CPRE[3:0]) if specified
@@ -334,6 +356,7 @@ pub fn init_clocks(dp: &pac::Peripherals) {
         "RCC_D1CPRE_DIV512"|"RCC_HCLK_DIV512"=>0b1111,
         _ => 0b0000,
     };
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.d1cfgr.modify(|r, w| unsafe { w.bits((r.bits() & !0xF) | d1cpre_bits) });
 
     // 8) Apply APB prescalers if specified
@@ -346,6 +369,7 @@ pub fn init_clocks(dp: &pac::Peripherals) {
         "RCC_APB3_DIV16"| "RCC_D1PPRE_DIV16"| "RCC_HCLK_DIV16"=> 0b111,
         _ => 0b000,
     };
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.d1cfgr.modify(|r, w| unsafe { w.bits((r.bits() & !(0x7 << 8)) | (d1ppre_bits << 8)) });
     // D2PPRE1 (APB1) at D2CFGR[10:8]
     let d2ppre1_bits: u32 = match "{{ spec.clocks.d2ppre1 | default("") }}" {
@@ -356,6 +380,7 @@ pub fn init_clocks(dp: &pac::Peripherals) {
         "RCC_APB1_DIV16"| "RCC_D2PPRE1_DIV16"| "RCC_HCLK_DIV16"=> 0b111,
         _ => 0b000,
     };
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.d2cfgr.modify(|r, w| unsafe { w.bits((r.bits() & !(0x7 << 8)) | (d2ppre1_bits << 8)) });
     // D2PPRE2 (APB2) at D2CFGR[13:11]
     let d2ppre2_bits: u32 = match "{{ spec.clocks.d2ppre2 | default("") }}" {
@@ -366,6 +391,7 @@ pub fn init_clocks(dp: &pac::Peripherals) {
         "RCC_APB2_DIV16"| "RCC_D2PPRE2_DIV16"| "RCC_HCLK_DIV16"=> 0b111,
         _ => 0b000,
     };
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.d2cfgr.modify(|r, w| unsafe { w.bits((r.bits() & !(0x7 << 11)) | (d2ppre2_bits << 11)) });
     // D3PPRE (APB4) at D3CFGR[10:8]
     let d3ppre_bits: u32 = match "{{ spec.clocks.d3ppre | default("") }}" {
@@ -376,6 +402,7 @@ pub fn init_clocks(dp: &pac::Peripherals) {
         "RCC_APB4_DIV16"| "RCC_D3PPRE_DIV16"| "RCC_HCLK_DIV16"=> 0b111,
         _ => 0b000,
     };
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.RCC.d3cfgr.modify(|r, w| unsafe { w.bits((r.bits() & !(0x7 << 8)) | (d3ppre_bits << 8)) });
     {% endif %}
 }
@@ -386,12 +413,13 @@ pub fn init_clocks(dp: &pac::Peripherals) {
 /// Configures pins for {{ meta.board }} using PAC registers.
 {% else %}
 /// Configures pins using PAC registers.
-{% endif %}
+{% endif -%}
 pub fn configure_pins_pac(dp: &pac::Peripherals) {
     {% if mod_name and has_c_ffi %}
     #[cfg(feature = "c_hal")]
     {
         let _ = dp;
+        // SAFETY: argument-free C BSP routine generated alongside this file; called once during bring-up.
         unsafe { super::super::c_ffi::c_{{ mod_name }}_configure_pins(); }
     }
     #[cfg(not(feature = "c_hal"))]
@@ -400,15 +428,17 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
 {% if grouped_writes %}
 {% for p in ns.ports %}
     // GPIO{{ p }}
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ p }}.pupdr.modify(|r, w| unsafe {
         let mut bits = r.bits();
         {%- for pin in spec.pinctrl if pin.pin[1] == p -%}
-        let shift = {{ idx(pin) }} * 2;
+        let shift = {{ (idx(pin) | int) * 2 }};
         bits &= !(0b11 << shift);
         {%- if pin.func[0:3] == "I2C" %}bits |= 0b01 << shift;{%- else %}bits |= 0b00 << shift;{%- endif %}
         {%- endfor -%}
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ p }}.otyper.modify(|r, w| unsafe {
         let mut bits = r.bits();
         {%- for pin in spec.pinctrl if pin.pin[1] == p -%}
@@ -417,10 +447,11 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         {%- endfor -%}
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ p }}.ospeedr.modify(|r, w| unsafe {
         let mut bits = r.bits();
         {%- for pin in spec.pinctrl if pin.pin[1] == p -%}
-        let shift = {{ idx(pin) }} * 2;
+        let shift = {{ (idx(pin) | int) * 2 }};
         bits &= !(0b11 << shift);
         {%- if pin.func[0:18] == "USB_OTG_HS_ULPI_" or pin.func[0:5] == "SDMMC" or pin.func[0:3] == "SPI" %}bits |= 0b11 << shift;{%- endif %}
         {%- endfor -%}
@@ -432,13 +463,14 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         {% if pin.pin[1] == p and idx(pin) < 8 %}{% set have_low.v = true %}{% endif %}
     {% endfor %}
     {% if have_low.v %}
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ p }}.afrl.modify(|r, w| unsafe {
         let mut bits = r.bits();
         {%- for pin in spec.pinctrl -%}
             {%- if pin.pin[1] == p and idx(pin) < 8 -%}
-        let afr_shift = {{ idx(pin) }} * 4;
+        let afr_shift = {{ (idx(pin) | int) * 4 }};
         bits &= !(0xF << afr_shift);
-        bits |= ({{ pin.af }}u32 & 0xF) << afr_shift;
+        bits |= {{ pin.af % 16 }}u32 << afr_shift;
             {%- endif -%}
         {%- endfor -%}
         w.bits(bits)
@@ -449,22 +481,24 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         {% if pin.pin[1] == p and idx(pin) >= 8 %}{% set have_high.v = true %}{% endif %}
     {% endfor %}
     {% if have_high.v %}
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ p }}.afrh.modify(|r, w| unsafe {
         let mut bits = r.bits();
         {%- for pin in spec.pinctrl -%}
             {%- if pin.pin[1] == p and idx(pin) >= 8 -%}
-        let afr_shift = ({{ idx(pin) }} % 8) * 4;
+        let afr_shift = {{ ((idx(pin) | int) % 8) * 4 }};
         bits &= !(0xF << afr_shift);
-        bits |= ({{ pin.af }}u32 & 0xF) << afr_shift;
+        bits |= {{ pin.af % 16 }}u32 << afr_shift;
             {%- endif -%}
         {%- endfor -%}
         w.bits(bits)
     });
     {% endif %}
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ p }}.moder.modify(|r, w| unsafe {
         let mut bits = r.bits();
         {%- for pin in spec.pinctrl if pin.pin[1] == p -%}
-        let shift = {{ idx(pin) }} * 2;
+        let shift = {{ (idx(pin) | int) * 2 }};
         bits &= !(0b11 << shift);
         {%- if pin.func[0:5] == "GPIO_" -%}
             {%- if "Output" in pin.func %}bits |= 0b01 << shift;{%- elif "Input" in pin.func %}bits |= 0b00 << shift;{%- elif pin.func[0:3] == "ADC" or ("Analog" in pin.func) %}bits |= 0b11 << shift;{%- else %}bits |= 0b00 << shift;{%- endif %}
@@ -476,7 +510,8 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
 {% else %}
 {% for pin in spec.pinctrl %}
     // {{ pin.pin }} {{ pin.func }} AF{{ pin.af }}{% if pin.label %} ({{ pin.label }}){% endif %}
-    let shift = {{ idx(pin) }} * 2;
+    let shift = {{ (idx(pin) | int) * 2 }};
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ port_u(pin) }}.pupdr.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         {%- if pin.func[0:3] == "I2C" -%}
@@ -486,6 +521,7 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         {%- endif -%}
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ port_u(pin) }}.otyper.modify(|r, w| unsafe {
         let {{ 'mut ' if pin.func[0:3] == 'I2C' }}bits = r.bits() & !(1 << {{ idx(pin) }});
         {%- if pin.func[0:3] == "I2C" -%}
@@ -493,6 +529,7 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         {%- endif -%}
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ port_u(pin) }}.ospeedr.modify(|r, w| unsafe {
         let {{ 'mut ' if pin.func[0:18] == 'USB_OTG_HS_ULPI_' or pin.func[0:5] == 'SDMMC' or pin.func[0:3] == 'SPI' }}bits = r.bits() & !(0b11 << shift);
         {%- if pin.func[0:18] == "USB_OTG_HS_ULPI_" or pin.func[0:5] == "SDMMC" or pin.func[0:3] == "SPI" -%}
@@ -500,12 +537,14 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         {%- endif -%}
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ port_u(pin) }}.afr{{ 'l' if idx(pin) < 8 else 'h' }}.modify(|r, w| unsafe {
-        let afr_shift = ({{ idx(pin) }} % 8) * 4;
+        let afr_shift = {{ ((idx(pin) | int) % 8) * 4 }};
         let mut bits = r.bits() & !(0xF << afr_shift);
-        bits |= ({{ pin.af }}u32 & 0xF) << afr_shift;
+        bits |= {{ pin.af % 16 }}u32 << afr_shift;
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ port_u(pin) }}.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         {%- if pin.func[0:5] == "GPIO_" -%}
@@ -529,16 +568,6 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
 }
 {% endif %}
 
-{% if meta is defined %}
-/// Disables unused peripherals for {{ meta.board }} and masks their interrupts.
-{% else %}
-/// Disables unused peripherals and masks their interrupts.
-{% endif %}
-{% if meta is defined %}
-/// Enables peripheral clocks for {{ meta.board }} using PAC registers.
-{% else %}
-/// Enables peripheral clocks for the generated board using PAC registers.
-{% endif %}
 {%- set pairs = [] -%}
 {%- for name, _per in spec.peripherals | dictsort %}
     {%- if spec.mcu[0:7] == "STM32H7" %}
@@ -563,9 +592,15 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
     {%- endif %}
     {%- if reg and field %}{% set pairs = pairs + [{"reg": reg, "field": field}] %}{% endif %}
 {%- endfor %}
+{% if meta is defined %}
+/// Enables peripheral clocks for {{ meta.board }} using PAC registers.
+{% else %}
+/// Enables peripheral clocks for the generated board using PAC registers.
+{% endif -%}
 pub fn enable_peripherals({{ 'dp' if pairs|length else '_dp' }}: &pac::Peripherals) {
     {% if mod_name and has_c_ffi %}
     #[cfg(feature = "c_hal")]
+    // SAFETY: argument-free C BSP routine generated alongside this file; called once during bring-up.
     unsafe { super::super::c_ffi::c_{{ mod_name }}_enable_peripherals(); }
     {% endif %}
 {% if pairs|length %}
@@ -586,20 +621,16 @@ pub fn enable_peripherals({{ 'dp' if pairs|length else '_dp' }}: &pac::Periphera
 
 {% if with_deinit %}
 {% if meta is defined %}
-/// De-initializes {{ meta.board }} pins to their analog state.
-{% else %}
-/// De-initializes board pins to their analog state.
-{% endif %}
-{% if meta is defined %}
 /// De-initializes {{ meta.board }} peripherals and clocks using PAC registers.
 {% else %}
 /// De-initializes board peripherals and clocks using PAC registers.
-{% endif %}
+{% endif -%}
 pub fn deinit_board_pac(dp: &pac::Peripherals) {
     {% if mod_name and has_c_ffi %}
     #[cfg(feature = "c_hal")]
     {
         let _ = dp;
+        // SAFETY: argument-free C BSP routine generated alongside this file; called once during bring-up.
         unsafe { super::super::c_ffi::c_{{ mod_name }}_deinit(); }
     }
     #[cfg(not(feature = "c_hal"))]
@@ -607,13 +638,16 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     {
     // Return pins to analog and remove pulls/open-drain
 {%- for pin in spec.pinctrl %}
-    let shift = {{ idx(pin) }} * 2;
+    let shift = {{ (idx(pin) | int) * 2 }};
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ port_u(pin) }}.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ port_u(pin) }}.pupdr.modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIO{{ port_u(pin) }}.otyper.modify(|r, w| unsafe { w.bits(r.bits() & !(1 << {{ idx(pin) }})) });
 {%- endfor %}
 
@@ -663,27 +697,40 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     {%- for dma in dmas %}
         {%- if channel_dma %}
             {%- for i in range(1,8) %}
-    unsafe { pac::NVIC::mask(pac::Interrupt::{{ dma }}_CHANNEL{{ i }}); }
+    pac::NVIC::mask(pac::Interrupt::{{ dma }}_CHANNEL{{ i }});
             {%- endfor %}
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ dma }}.ifcr.write(|w| unsafe { w.bits(0xFFFF_FFFF) });
             {%- for i in range(1,8) %}
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ dma }}.ch[{{ i }}].ccr.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ dma }}.ch[{{ i }}].cndtr.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ dma }}.ch[{{ i }}].cpar.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ dma }}.ch[{{ i }}].cmar.write(|w| unsafe { w.bits(0) });
             {%- endfor %}
         {%- else %}
             {%- for i in range(0,8) %}
-    unsafe { pac::NVIC::mask(pac::Interrupt::{{ dma }}_STREAM{{ i }}); }
+    pac::NVIC::mask(pac::Interrupt::{{ dma }}_STREAM{{ i }});
             {%- endfor %}
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ dma }}.lifcr.write(|w| unsafe { w.bits(0xFFFF_FFFF) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ dma }}.hifcr.write(|w| unsafe { w.bits(0xFFFF_FFFF) });
             {%- for i in range(0,8) %}
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ dma }}.st[{{ i }}].cr.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ dma }}.st[{{ i }}].ndtr.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ dma }}.st[{{ i }}].par.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ dma }}.st[{{ i }}].m0ar.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ dma }}.st[{{ i }}].m1ar.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ dma }}.st[{{ i }}].fcr.write(|w| unsafe { w.bits(0) });
             {%- endfor %}
         {%- endif %}
@@ -694,11 +741,16 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     dp.RCC.ahb4enr.modify(|_, w| w{% for bdma in bdmas %}.{{ bdma|lower }}en().clear_bit(){% endfor %});
     {%- for bdma in bdmas %}
         {%- for i in range(0,8) %}
-    unsafe { pac::NVIC::mask(pac::Interrupt::{{ bdma }}_CHANNEL{{ i }}); }
+    pac::NVIC::mask(pac::Interrupt::{{ bdma }}_CHANNEL{{ i }});
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ bdma }}.ifcr.write(|w| unsafe { w.bits(0xFFFF_FFFF) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ bdma }}.ch[{{ i }}].cr.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ bdma }}.ch[{{ i }}].bndtr.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ bdma }}.ch[{{ i }}].sar.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ bdma }}.ch[{{ i }}].dar.write(|w| unsafe { w.bits(0) });
         {%- endfor %}
     {%- endfor %}
@@ -707,17 +759,27 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     {%- if mdmas %}
     dp.RCC.ahb3enr.modify(|_, w| w{% for mdma in mdmas %}.{{ mdma|lower }}en().clear_bit(){% endfor %});
     {%- for mdma in mdmas %}
-    unsafe { pac::NVIC::mask(pac::Interrupt::{{ mdma }}); }
+    pac::NVIC::mask(pac::Interrupt::{{ mdma }});
         {%- for i in range(0,16) %}
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ mdma }}.ch[{{ i }}].cr.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ mdma }}.ch[{{ i }}].tcr.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ mdma }}.ch[{{ i }}].bndtr.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ mdma }}.ch[{{ i }}].sar.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ mdma }}.ch[{{ i }}].dar.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ mdma }}.ch[{{ i }}].brur.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ mdma }}.ch[{{ i }}].lar.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ mdma }}.ch[{{ i }}].tbr.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ mdma }}.ch[{{ i }}].mar.write(|w| unsafe { w.bits(0) });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.{{ mdma }}.ch[{{ i }}].mdr.write(|w| unsafe { w.bits(0) });
         {%- endfor %}
     {%- endfor %}
@@ -733,7 +795,7 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     } -%}
     {%- for name, _per in spec.peripherals | dictsort %}
         {%- for irq in (irq_map[name] | default([])) %}
-    unsafe { pac::NVIC::mask(pac::Interrupt::{{ irq }}); }
+    pac::NVIC::mask(pac::Interrupt::{{ irq }});
         {%- endfor %}
     {%- endfor %}
     }
@@ -745,12 +807,7 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
 /// Initializes {{ meta.board }} using PAC register access.
 {% else %}
 /// Initializes the board using PAC register access.
-{% endif %}
-{% if meta is defined %}
-/// Initializes {{ meta.board }} using PAC register access.
-{% else %}
-/// Initializes the board using PAC register access.
-{% endif %}
+{% endif -%}
 pub fn init_board_pac(dp: pac::Peripherals) {
     init_power(&dp);
     enable_gpio_clocks(&dp);

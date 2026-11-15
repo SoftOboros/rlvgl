@@ -20,8 +20,9 @@ pub fn wait_for_clocks() {
     // Mailbox: 1K reserved in D2 SRAM3 at 0x3004_7000..0x3004_73FF
     const MAILBOX_BASE: u32 = 0x3004_7000;
     // Semaphore at offset 0
-    let flag = (MAILBOX_BASE + 0) as *const core::sync::atomic::AtomicU32;
+    let flag = MAILBOX_BASE as *const core::sync::atomic::AtomicU32;
     // Safety: fixed shared address in D2 SRAM
+    // SAFETY: `MAILBOX_BASE` is the 32-byte-aligned cross-core mailbox that both linker scripts reserve (`MAILBOX`); nothing else is placed there, and an `AtomicU32` may be shared between cores.
     let f = unsafe { &*flag };
     while f.load(core::sync::atomic::Ordering::Acquire) == 0 {
         cortex_m::asm::wfe();
@@ -42,6 +43,8 @@ macro_rules! bsp_log { ($($arg:tt)*) => { let _ = ($(& $arg),*); } }
 
 mod board {
     /// Supply mode for the PWR block.
+    // Variant names match RM0399 and the STM32_PWR_SUPPLY values gen-bsp.sh checks.
+    #[allow(clippy::upper_case_acronyms)]
     #[derive(Copy, Clone)]
     pub enum Supply {
         SMPS,
@@ -63,7 +66,6 @@ mod board {
 use board::{DEFAULT_PWR_SUPPLY, DEFAULT_VOS, Supply, Vos};
 
 /// Enables GPIO clocks required by the generated board.
-
 pub fn enable_gpio_clocks(dp: &pac::Peripherals) {
     const MASK: u32 = (1u32 << 0)
         | (1u32 << 1)
@@ -78,6 +80,7 @@ pub fn enable_gpio_clocks(dp: &pac::Peripherals) {
         | (1u32 << 10);
     dp.RCC
         .ahb4enr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() | MASK) });
 }
 
@@ -97,6 +100,7 @@ pub fn init_power(dp: &pac::Peripherals) {
     // Some PACs lack a typed accessor for SCUEN; set the bit position directly.
     dp.PWR
         .cr3
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() | (1 << 2)) });
     match supply {
         Supply::SMPS => {
@@ -106,9 +110,13 @@ pub fn init_power(dp: &pac::Peripherals) {
                 .modify(|_, w| w.sden().set_bit().ldoen().clear_bit());
             // SDLEVEL is only relevant under SMPS on H7
             match vos {
+                // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
                 Vos::VOS0 => dp.PWR.cr3.modify(|_, w| unsafe { w.sdlevel().bits(0b00) }),
+                // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
                 Vos::VOS1 => dp.PWR.cr3.modify(|_, w| unsafe { w.sdlevel().bits(0b01) }),
+                // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
                 Vos::VOS2 => dp.PWR.cr3.modify(|_, w| unsafe { w.sdlevel().bits(0b10) }),
+                // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
                 Vos::VOS3 => dp.PWR.cr3.modify(|_, w| unsafe { w.sdlevel().bits(0b11) }),
             }
         }
@@ -125,6 +133,7 @@ pub fn init_power(dp: &pac::Peripherals) {
         Vos::VOS2 => 0b01,
         Vos::VOS3 => 0b00,
     };
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.PWR.d3cr.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << 14);
         bits |= vos_bits << 14;
@@ -135,53 +144,55 @@ pub fn init_power(dp: &pac::Peripherals) {
     // Lock supply/VOS configuration updates (optional hardening)
     dp.PWR
         .cr3
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 2)) });
 }
 
 /// Configures pins using PAC registers.
-
 pub fn configure_pins_pac(dp: &pac::Peripherals) {
     // GPIOA
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.pupdr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.otyper.modify(|r, w| unsafe {
         let mut bits = r.bits();
         bits &= !(1 << 0);
@@ -198,157 +209,162 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         bits &= !(1 << 9);
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.ospeedr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
-        let shift = 11 * 2;
-        bits &= !(0b11 << shift);
-        bits |= 0b11 << shift;
-        let shift = 12 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b11 << shift;
-        let shift = 1 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
-        let shift = 2 * 2;
+        bits |= 0b11 << shift;
+        let shift = 2;
         bits &= !(0b11 << shift);
-        let shift = 3 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
-        let shift = 5 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
-        let shift = 7 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
-        let shift = 8 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
-        let shift = 9 * 2;
+        let shift = 16;
+        bits &= !(0b11 << shift);
+        let shift = 18;
         bits &= !(0b11 << shift);
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.afrh.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let afr_shift = (0 % 8) * 4;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (1 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (10 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (11 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (12 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (1 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (2 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (3 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (5 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (7 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (8 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (9 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
+        bits |= 0u32 << afr_shift;
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.moder.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
         w.bits(bits)
     });
 
     // GPIOB
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.pupdr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.otyper.modify(|r, w| unsafe {
         let mut bits = r.bits();
         bits &= !(1 << 0);
@@ -364,156 +380,161 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         bits &= !(1 << 6);
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.ospeedr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.afrh.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let afr_shift = (0 % 8) * 4;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (1 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (10 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (11 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (12 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (13 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (14 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (15 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (2 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (5 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (6 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
+        bits |= 0u32 << afr_shift;
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.moder.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
         w.bits(bits)
     });
 
     // GPIOC
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.pupdr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.otyper.modify(|r, w| unsafe {
         let mut bits = r.bits();
         bits &= !(1 << 0);
@@ -532,181 +553,186 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         bits &= !(1 << 9);
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.ospeedr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
-        let shift = 10 * 2;
-        bits &= !(0b11 << shift);
-        bits |= 0b11 << shift;
-        let shift = 11 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b11 << shift;
-        let shift = 12 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b11 << shift;
-        let shift = 13 * 2;
-        bits &= !(0b11 << shift);
-        let shift = 2 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b11 << shift;
-        let shift = 2 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
-        let shift = 3 * 2;
-        bits &= !(0b11 << shift);
-        bits |= 0b11 << shift;
-        let shift = 3 * 2;
-        bits &= !(0b11 << shift);
-        let shift = 4 * 2;
-        bits &= !(0b11 << shift);
-        let shift = 5 * 2;
-        bits &= !(0b11 << shift);
-        let shift = 8 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b11 << shift;
-        let shift = 9 * 2;
+        let shift = 4;
+        bits &= !(0b11 << shift);
+        let shift = 6;
+        bits &= !(0b11 << shift);
+        bits |= 0b11 << shift;
+        let shift = 6;
+        bits &= !(0b11 << shift);
+        let shift = 8;
+        bits &= !(0b11 << shift);
+        let shift = 10;
+        bits &= !(0b11 << shift);
+        let shift = 16;
+        bits &= !(0b11 << shift);
+        bits |= 0b11 << shift;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b11 << shift;
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.afrh.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let afr_shift = (0 % 8) * 4;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (1 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (10 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (11 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (12 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (13 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (2 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (2 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (3 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (3 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (4 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (5 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (8 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (9 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
+        bits |= 0u32 << afr_shift;
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
         w.bits(bits)
     });
 
     // GPIOD
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.pupdr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b01 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b01 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.otyper.modify(|r, w| unsafe {
         let mut bits = r.bits();
         bits &= !(1 << 0);
@@ -725,168 +751,173 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         bits &= !(1 << 9);
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.ospeedr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b11 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.afrh.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let afr_shift = (0 % 8) * 4;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (1 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (10 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (11 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (12 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (4u32 & 0xF) << afr_shift;
-        let afr_shift = (13 % 8) * 4;
+        bits |= 4u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (4u32 & 0xF) << afr_shift;
-        let afr_shift = (14 % 8) * 4;
+        bits |= 4u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (15 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (2 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (7 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (8 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (9 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
+        bits |= 0u32 << afr_shift;
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.moder.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
         w.bits(bits)
     });
 
     // GPIOE
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.pupdr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.otyper.modify(|r, w| unsafe {
         let mut bits = r.bits();
         bits &= !(1 << 0);
@@ -906,194 +937,199 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         bits &= !(1 << 9);
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.ospeedr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.afrh.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let afr_shift = (0 % 8) * 4;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (1 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (10 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (11 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (12 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (13 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (14 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (15 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (3 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (4 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (5 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (6 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (7 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (8 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (9 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
+        bits |= 0u32 << afr_shift;
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
         w.bits(bits)
     });
 
     // GPIOF
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.pupdr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.otyper.modify(|r, w| unsafe {
         let mut bits = r.bits();
         bits &= !(1 << 0);
@@ -1114,196 +1150,201 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         bits &= !(1 << 9);
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.ospeedr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.afrh.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let afr_shift = (0 % 8) * 4;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (1 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (10 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (11 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (12 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (13 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (14 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (15 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (2 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (3 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (4 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (5 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (6 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (7 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (8 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (9 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
+        bits |= 0u32 << afr_shift;
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
         w.bits(bits)
     });
 
     // GPIOG
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.pupdr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.otyper.modify(|r, w| unsafe {
         let mut bits = r.bits();
         bits &= !(1 << 0);
@@ -1322,180 +1363,185 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         bits &= !(1 << 9);
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.ospeedr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.afrh.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let afr_shift = (0 % 8) * 4;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (1 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (11 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (12 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (13 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (14 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (15 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (2 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (3 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (4 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (6 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (7 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (8 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (9 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
+        bits |= 0u32 << afr_shift;
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b01 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
         w.bits(bits)
     });
 
     // GPIOH
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.pupdr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.otyper.modify(|r, w| unsafe {
         let mut bits = r.bits();
         bits &= !(1 << 10);
@@ -1514,186 +1560,191 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         bits &= !(1 << 9);
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.ospeedr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.afrh.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let afr_shift = (10 % 8) * 4;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (11 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (12 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (13 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (14 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (15 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (2 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (3 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (4 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (5 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (6 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (7 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (8 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (9 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
+        bits |= 0u32 << afr_shift;
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
         w.bits(bits)
     });
 
     // GPIOI
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.pupdr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.otyper.modify(|r, w| unsafe {
         let mut bits = r.bits();
         bits &= !(1 << 0);
@@ -1714,199 +1765,204 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         bits &= !(1 << 9);
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.ospeedr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.afrh.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let afr_shift = (0 % 8) * 4;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (1 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (10 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (11 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (12 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (13 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (14 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (15 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (2 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (3 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (4 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (5 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (6 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (7 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (8 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (9 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
+        bits |= 0u32 << afr_shift;
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b01 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b01 << shift;
-        let shift = 14 * 2;
+        let shift = 28;
         bits &= !(0b11 << shift);
         bits |= 0b01 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b01 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
         w.bits(bits)
     });
 
     // GPIOJ
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.pupdr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.otyper.modify(|r, w| unsafe {
         let mut bits = r.bits();
         bits &= !(1 << 0);
@@ -1926,172 +1982,177 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         bits &= !(1 << 9);
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.ospeedr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
-        let shift = 10 * 2;
-        bits &= !(0b11 << shift);
-        bits |= 0b11 << shift;
-        let shift = 11 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b11 << shift;
-        let shift = 12 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
-        let shift = 13 * 2;
+        bits |= 0b11 << shift;
+        let shift = 24;
         bits &= !(0b11 << shift);
-        let shift = 15 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
-        let shift = 2 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
-        let shift = 3 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
-        let shift = 4 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
-        let shift = 5 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
-        let shift = 6 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
-        let shift = 7 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
-        let shift = 8 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
-        let shift = 9 * 2;
+        let shift = 16;
+        bits &= !(0b11 << shift);
+        let shift = 18;
         bits &= !(0b11 << shift);
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.afrh.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let afr_shift = (0 % 8) * 4;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (1 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (10 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (11 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (12 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (13 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (15 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (2 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (3 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (4 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (5 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (6 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (3u32 & 0xF) << afr_shift;
-        let afr_shift = (7 % 8) * 4;
+        bits |= 3u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (3u32 & 0xF) << afr_shift;
-        let afr_shift = (8 % 8) * 4;
+        bits |= 3u32 << afr_shift;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (9 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
+        bits |= 0u32 << afr_shift;
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 10 * 2;
+        let shift = 20;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 11 * 2;
+        let shift = 22;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 12 * 2;
+        let shift = 24;
         bits &= !(0b11 << shift);
         bits |= 0b01 << shift;
-        let shift = 13 * 2;
+        let shift = 26;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 15 * 2;
+        let shift = 30;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 8 * 2;
+        let shift = 16;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 9 * 2;
+        let shift = 18;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
         w.bits(bits)
     });
 
     // GPIOK
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOK.pupdr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOK.otyper.modify(|r, w| unsafe {
         let mut bits = r.bits();
         bits &= !(1 << 0);
@@ -2104,101 +2165,99 @@ pub fn configure_pins_pac(dp: &pac::Peripherals) {
         bits &= !(1 << 7);
         w.bits(bits)
     });
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOK.ospeedr.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b11 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b11 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOK.afrh.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let afr_shift = (0 % 8) * 4;
+        let afr_shift = 0;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (1 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 4;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (2 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 8;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (3 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 12;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (4 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 16;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (5 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 20;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (6 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 24;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
-        let afr_shift = (7 % 8) * 4;
+        bits |= 0u32 << afr_shift;
+        let afr_shift = 28;
         bits &= !(0xF << afr_shift);
-        bits |= (0u32 & 0xF) << afr_shift;
+        bits |= 0u32 << afr_shift;
         w.bits(bits)
     });
 
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOK.moder.modify(|r, w| unsafe {
         let mut bits = r.bits();
-        let shift = 0 * 2;
+        let shift = 0;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 1 * 2;
+        let shift = 2;
         bits &= !(0b11 << shift);
         bits |= 0b10 << shift;
-        let shift = 2 * 2;
+        let shift = 4;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 3 * 2;
+        let shift = 6;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 4 * 2;
+        let shift = 8;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 5 * 2;
+        let shift = 10;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 6 * 2;
+        let shift = 12;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
-        let shift = 7 * 2;
+        let shift = 14;
         bits &= !(0b11 << shift);
         bits |= 0b00 << shift;
         w.bits(bits)
     });
 }
 
-/// Disables unused peripherals and masks their interrupts.
-
 /// Enables peripheral clocks for the generated board using PAC registers.
-
 pub fn enable_peripherals(_dp: &pac::Peripherals) {}
 
-/// De-initializes board pins to their analog state.
-
 /// De-initializes board peripherals and clocks using PAC registers.
-
 pub fn deinit_board_pac(dp: &pac::Peripherals) {
     // Return pins to analog and remove pulls/open-drain
-    let shift = 0 * 2;
+    let shift = 0;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2206,11 +2265,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOA
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOA
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 0)) });
-    let shift = 1 * 2;
+    let shift = 2;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2218,11 +2280,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOA
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOA
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 1)) });
-    let shift = 10 * 2;
+    let shift = 20;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2230,11 +2295,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOA
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOA
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 10)) });
-    let shift = 11 * 2;
+    let shift = 22;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2242,11 +2310,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOA
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOA
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 11)) });
-    let shift = 12 * 2;
+    let shift = 24;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2254,11 +2325,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOA
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOA
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 12)) });
-    let shift = 1 * 2;
+    let shift = 2;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2266,11 +2340,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOA
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOA
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 1)) });
-    let shift = 2 * 2;
+    let shift = 4;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2278,11 +2355,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOA
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOA
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 2)) });
-    let shift = 3 * 2;
+    let shift = 6;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2290,11 +2370,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOA
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOA
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 3)) });
-    let shift = 5 * 2;
+    let shift = 10;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2302,11 +2385,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOA
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOA
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 5)) });
-    let shift = 7 * 2;
+    let shift = 14;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2314,11 +2400,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOA
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOA
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 7)) });
-    let shift = 8 * 2;
+    let shift = 16;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2326,11 +2415,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOA
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOA
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 8)) });
-    let shift = 9 * 2;
+    let shift = 18;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOA.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2338,11 +2430,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOA
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOA
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 9)) });
-    let shift = 0 * 2;
+    let shift = 0;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2350,11 +2445,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOB
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOB
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 0)) });
-    let shift = 1 * 2;
+    let shift = 2;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2362,11 +2460,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOB
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOB
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 1)) });
-    let shift = 10 * 2;
+    let shift = 20;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2374,11 +2475,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOB
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOB
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 10)) });
-    let shift = 11 * 2;
+    let shift = 22;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2386,11 +2490,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOB
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOB
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 11)) });
-    let shift = 12 * 2;
+    let shift = 24;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2398,11 +2505,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOB
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOB
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 12)) });
-    let shift = 13 * 2;
+    let shift = 26;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2410,11 +2520,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOB
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOB
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 13)) });
-    let shift = 14 * 2;
+    let shift = 28;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2422,11 +2535,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOB
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOB
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 14)) });
-    let shift = 15 * 2;
+    let shift = 30;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2434,11 +2550,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOB
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOB
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 15)) });
-    let shift = 2 * 2;
+    let shift = 4;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2446,11 +2565,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOB
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOB
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 2)) });
-    let shift = 5 * 2;
+    let shift = 10;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2458,11 +2580,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOB
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOB
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 5)) });
-    let shift = 6 * 2;
+    let shift = 12;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOB.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2470,11 +2595,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOB
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOB
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 6)) });
-    let shift = 0 * 2;
+    let shift = 0;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2482,11 +2610,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 0)) });
-    let shift = 1 * 2;
+    let shift = 2;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2494,11 +2625,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 1)) });
-    let shift = 10 * 2;
+    let shift = 20;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2506,11 +2640,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 10)) });
-    let shift = 11 * 2;
+    let shift = 22;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2518,11 +2655,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 11)) });
-    let shift = 12 * 2;
+    let shift = 24;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2530,11 +2670,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 12)) });
-    let shift = 13 * 2;
+    let shift = 26;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2542,11 +2685,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 13)) });
-    let shift = 2 * 2;
+    let shift = 4;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2554,11 +2700,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 2)) });
-    let shift = 2 * 2;
+    let shift = 4;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2566,11 +2715,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 2)) });
-    let shift = 3 * 2;
+    let shift = 6;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2578,11 +2730,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 3)) });
-    let shift = 3 * 2;
+    let shift = 6;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2590,11 +2745,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 3)) });
-    let shift = 4 * 2;
+    let shift = 8;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2602,11 +2760,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 4)) });
-    let shift = 5 * 2;
+    let shift = 10;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2614,11 +2775,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 5)) });
-    let shift = 8 * 2;
+    let shift = 16;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2626,11 +2790,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 8)) });
-    let shift = 9 * 2;
+    let shift = 18;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOC.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2638,11 +2805,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOC
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOC
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 9)) });
-    let shift = 0 * 2;
+    let shift = 0;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2650,11 +2820,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOD
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOD
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 0)) });
-    let shift = 1 * 2;
+    let shift = 2;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2662,11 +2835,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOD
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOD
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 1)) });
-    let shift = 10 * 2;
+    let shift = 20;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2674,11 +2850,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOD
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOD
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 10)) });
-    let shift = 11 * 2;
+    let shift = 22;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2686,11 +2865,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOD
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOD
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 11)) });
-    let shift = 12 * 2;
+    let shift = 24;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2698,11 +2880,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOD
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOD
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 12)) });
-    let shift = 13 * 2;
+    let shift = 26;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2710,11 +2895,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOD
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOD
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 13)) });
-    let shift = 14 * 2;
+    let shift = 28;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2722,11 +2910,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOD
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOD
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 14)) });
-    let shift = 15 * 2;
+    let shift = 30;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2734,11 +2925,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOD
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOD
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 15)) });
-    let shift = 2 * 2;
+    let shift = 4;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2746,11 +2940,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOD
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOD
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 2)) });
-    let shift = 7 * 2;
+    let shift = 14;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2758,11 +2955,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOD
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOD
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 7)) });
-    let shift = 8 * 2;
+    let shift = 16;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2770,11 +2970,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOD
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOD
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 8)) });
-    let shift = 9 * 2;
+    let shift = 18;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOD.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2782,11 +2985,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOD
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOD
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 9)) });
-    let shift = 0 * 2;
+    let shift = 0;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2794,11 +3000,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 0)) });
-    let shift = 1 * 2;
+    let shift = 2;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2806,11 +3015,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 1)) });
-    let shift = 10 * 2;
+    let shift = 20;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2818,11 +3030,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 10)) });
-    let shift = 11 * 2;
+    let shift = 22;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2830,11 +3045,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 11)) });
-    let shift = 12 * 2;
+    let shift = 24;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2842,11 +3060,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 12)) });
-    let shift = 13 * 2;
+    let shift = 26;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2854,11 +3075,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 13)) });
-    let shift = 14 * 2;
+    let shift = 28;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2866,11 +3090,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 14)) });
-    let shift = 15 * 2;
+    let shift = 30;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2878,11 +3105,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 15)) });
-    let shift = 3 * 2;
+    let shift = 6;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2890,11 +3120,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 3)) });
-    let shift = 4 * 2;
+    let shift = 8;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2902,11 +3135,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 4)) });
-    let shift = 5 * 2;
+    let shift = 10;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2914,11 +3150,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 5)) });
-    let shift = 6 * 2;
+    let shift = 12;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2926,11 +3165,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 6)) });
-    let shift = 7 * 2;
+    let shift = 14;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2938,11 +3180,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 7)) });
-    let shift = 8 * 2;
+    let shift = 16;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2950,11 +3195,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 8)) });
-    let shift = 9 * 2;
+    let shift = 18;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOE.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2962,11 +3210,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOE
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOE
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 9)) });
-    let shift = 0 * 2;
+    let shift = 0;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2974,11 +3225,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 0)) });
-    let shift = 1 * 2;
+    let shift = 2;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2986,11 +3240,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 1)) });
-    let shift = 10 * 2;
+    let shift = 20;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -2998,11 +3255,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 10)) });
-    let shift = 11 * 2;
+    let shift = 22;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3010,11 +3270,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 11)) });
-    let shift = 12 * 2;
+    let shift = 24;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3022,11 +3285,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 12)) });
-    let shift = 13 * 2;
+    let shift = 26;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3034,11 +3300,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 13)) });
-    let shift = 14 * 2;
+    let shift = 28;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3046,11 +3315,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 14)) });
-    let shift = 15 * 2;
+    let shift = 30;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3058,11 +3330,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 15)) });
-    let shift = 2 * 2;
+    let shift = 4;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3070,11 +3345,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 2)) });
-    let shift = 3 * 2;
+    let shift = 6;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3082,11 +3360,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 3)) });
-    let shift = 4 * 2;
+    let shift = 8;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3094,11 +3375,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 4)) });
-    let shift = 5 * 2;
+    let shift = 10;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3106,11 +3390,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 5)) });
-    let shift = 6 * 2;
+    let shift = 12;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3118,11 +3405,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 6)) });
-    let shift = 7 * 2;
+    let shift = 14;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3130,11 +3420,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 7)) });
-    let shift = 8 * 2;
+    let shift = 16;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3142,11 +3435,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 8)) });
-    let shift = 9 * 2;
+    let shift = 18;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOF.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3154,11 +3450,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOF
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOF
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 9)) });
-    let shift = 0 * 2;
+    let shift = 0;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3166,11 +3465,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 0)) });
-    let shift = 1 * 2;
+    let shift = 2;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3178,11 +3480,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 1)) });
-    let shift = 11 * 2;
+    let shift = 22;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3190,11 +3495,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 11)) });
-    let shift = 12 * 2;
+    let shift = 24;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3202,11 +3510,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 12)) });
-    let shift = 13 * 2;
+    let shift = 26;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3214,11 +3525,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 13)) });
-    let shift = 14 * 2;
+    let shift = 28;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3226,11 +3540,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 14)) });
-    let shift = 15 * 2;
+    let shift = 30;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3238,11 +3555,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 15)) });
-    let shift = 2 * 2;
+    let shift = 4;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3250,11 +3570,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 2)) });
-    let shift = 3 * 2;
+    let shift = 6;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3262,11 +3585,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 3)) });
-    let shift = 4 * 2;
+    let shift = 8;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3274,11 +3600,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 4)) });
-    let shift = 6 * 2;
+    let shift = 12;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3286,11 +3615,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 6)) });
-    let shift = 7 * 2;
+    let shift = 14;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3298,11 +3630,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 7)) });
-    let shift = 8 * 2;
+    let shift = 16;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3310,11 +3645,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 8)) });
-    let shift = 9 * 2;
+    let shift = 18;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOG.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3322,11 +3660,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOG
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOG
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 9)) });
-    let shift = 10 * 2;
+    let shift = 20;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3334,11 +3675,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 10)) });
-    let shift = 11 * 2;
+    let shift = 22;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3346,11 +3690,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 11)) });
-    let shift = 12 * 2;
+    let shift = 24;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3358,11 +3705,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 12)) });
-    let shift = 13 * 2;
+    let shift = 26;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3370,11 +3720,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 13)) });
-    let shift = 14 * 2;
+    let shift = 28;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3382,11 +3735,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 14)) });
-    let shift = 15 * 2;
+    let shift = 30;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3394,11 +3750,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 15)) });
-    let shift = 2 * 2;
+    let shift = 4;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3406,11 +3765,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 2)) });
-    let shift = 3 * 2;
+    let shift = 6;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3418,11 +3780,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 3)) });
-    let shift = 4 * 2;
+    let shift = 8;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3430,11 +3795,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 4)) });
-    let shift = 5 * 2;
+    let shift = 10;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3442,11 +3810,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 5)) });
-    let shift = 6 * 2;
+    let shift = 12;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3454,11 +3825,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 6)) });
-    let shift = 7 * 2;
+    let shift = 14;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3466,11 +3840,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 7)) });
-    let shift = 8 * 2;
+    let shift = 16;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3478,11 +3855,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 8)) });
-    let shift = 9 * 2;
+    let shift = 18;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOH.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3490,11 +3870,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOH
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOH
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 9)) });
-    let shift = 0 * 2;
+    let shift = 0;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3502,11 +3885,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 0)) });
-    let shift = 1 * 2;
+    let shift = 2;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3514,11 +3900,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 1)) });
-    let shift = 10 * 2;
+    let shift = 20;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3526,11 +3915,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 10)) });
-    let shift = 11 * 2;
+    let shift = 22;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3538,11 +3930,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 11)) });
-    let shift = 12 * 2;
+    let shift = 24;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3550,11 +3945,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 12)) });
-    let shift = 13 * 2;
+    let shift = 26;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3562,11 +3960,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 13)) });
-    let shift = 14 * 2;
+    let shift = 28;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3574,11 +3975,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 14)) });
-    let shift = 15 * 2;
+    let shift = 30;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3586,11 +3990,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 15)) });
-    let shift = 2 * 2;
+    let shift = 4;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3598,11 +4005,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 2)) });
-    let shift = 3 * 2;
+    let shift = 6;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3610,11 +4020,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 3)) });
-    let shift = 4 * 2;
+    let shift = 8;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3622,11 +4035,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 4)) });
-    let shift = 5 * 2;
+    let shift = 10;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3634,11 +4050,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 5)) });
-    let shift = 6 * 2;
+    let shift = 12;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3646,11 +4065,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 6)) });
-    let shift = 7 * 2;
+    let shift = 14;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3658,11 +4080,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 7)) });
-    let shift = 8 * 2;
+    let shift = 16;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3670,11 +4095,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 8)) });
-    let shift = 9 * 2;
+    let shift = 18;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOI.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3682,11 +4110,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOI
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOI
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 9)) });
-    let shift = 0 * 2;
+    let shift = 0;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3694,11 +4125,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 0)) });
-    let shift = 1 * 2;
+    let shift = 2;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3706,11 +4140,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 1)) });
-    let shift = 10 * 2;
+    let shift = 20;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3718,11 +4155,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 10)) });
-    let shift = 11 * 2;
+    let shift = 22;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3730,11 +4170,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 11)) });
-    let shift = 12 * 2;
+    let shift = 24;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3742,11 +4185,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 12)) });
-    let shift = 13 * 2;
+    let shift = 26;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3754,11 +4200,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 13)) });
-    let shift = 15 * 2;
+    let shift = 30;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3766,11 +4215,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 15)) });
-    let shift = 2 * 2;
+    let shift = 4;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3778,11 +4230,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 2)) });
-    let shift = 3 * 2;
+    let shift = 6;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3790,11 +4245,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 3)) });
-    let shift = 4 * 2;
+    let shift = 8;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3802,11 +4260,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 4)) });
-    let shift = 5 * 2;
+    let shift = 10;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3814,11 +4275,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 5)) });
-    let shift = 6 * 2;
+    let shift = 12;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3826,11 +4290,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 6)) });
-    let shift = 7 * 2;
+    let shift = 14;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3838,11 +4305,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 7)) });
-    let shift = 8 * 2;
+    let shift = 16;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3850,11 +4320,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 8)) });
-    let shift = 9 * 2;
+    let shift = 18;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOJ.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3862,11 +4335,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOJ
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOJ
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 9)) });
-    let shift = 0 * 2;
+    let shift = 0;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOK.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3874,11 +4350,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOK
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOK
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 0)) });
-    let shift = 1 * 2;
+    let shift = 2;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOK.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3886,11 +4365,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOK
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOK
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 1)) });
-    let shift = 2 * 2;
+    let shift = 4;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOK.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3898,11 +4380,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOK
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOK
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 2)) });
-    let shift = 3 * 2;
+    let shift = 6;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOK.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3910,11 +4395,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOK
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOK
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 3)) });
-    let shift = 4 * 2;
+    let shift = 8;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOK.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3922,11 +4410,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOK
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOK
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 4)) });
-    let shift = 5 * 2;
+    let shift = 10;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOK.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3934,11 +4425,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOK
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOK
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 5)) });
-    let shift = 6 * 2;
+    let shift = 12;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOK.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3946,11 +4440,14 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOK
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOK
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 6)) });
-    let shift = 7 * 2;
+    let shift = 14;
+    // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
     dp.GPIOK.moder.modify(|r, w| unsafe {
         let mut bits = r.bits() & !(0b11 << shift);
         bits |= 0b11 << shift;
@@ -3958,9 +4455,11 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     });
     dp.GPIOK
         .pupdr
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(0b11 << shift)) });
     dp.GPIOK
         .otyper
+        // SAFETY: register access through the PAC peripherals handle `dp`; the value only sets the fields named here (from the .ioc), and BSP init runs once at boot, before anything else uses the peripheral.
         .modify(|r, w| unsafe { w.bits(r.bits() & !(1 << 7)) });
 
     // Gate peripheral clocks
@@ -3968,30 +4467,15 @@ pub fn deinit_board_pac(dp: &pac::Peripherals) {
     // Disable DMA controllers and mask their interrupts
 
     // Disable interrupts
-    unsafe {
-        pac::NVIC::mask(pac::Interrupt::I2C4_EV);
-    }
-    unsafe {
-        pac::NVIC::mask(pac::Interrupt::I2C4_ER);
-    }
-    unsafe {
-        pac::NVIC::mask(pac::Interrupt::SPI2);
-    }
-    unsafe {
-        pac::NVIC::mask(pac::Interrupt::SPI5);
-    }
-    unsafe {
-        pac::NVIC::mask(pac::Interrupt::UART8);
-    }
-    unsafe {
-        pac::NVIC::mask(pac::Interrupt::USART1);
-    }
+    pac::NVIC::mask(pac::Interrupt::I2C4_EV);
+    pac::NVIC::mask(pac::Interrupt::I2C4_ER);
+    pac::NVIC::mask(pac::Interrupt::SPI2);
+    pac::NVIC::mask(pac::Interrupt::SPI5);
+    pac::NVIC::mask(pac::Interrupt::UART8);
+    pac::NVIC::mask(pac::Interrupt::USART1);
 }
 
 /// Initializes the board using PAC register access.
-
-/// Initializes the board using PAC register access.
-
 pub fn init_board_pac(dp: pac::Peripherals) {
     init_power(&dp);
     enable_gpio_clocks(&dp);

@@ -40,7 +40,7 @@
     "beaglebone-black": 5,
     "beetle": 112,
     "beetle-idf": 55,
-    "bsp": 2,
+    "bsp": 3,
     "chips-esp": 1,
     "chips-microchip": 72,
     "chips-silabs": 53,
@@ -67,5 +67,5 @@
   },
   "schema_version": 2,
   "total_edges": 1946,
-  "total_objects": 2444
+  "total_objects": 2445
 }
