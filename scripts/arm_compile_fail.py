@@ -9,7 +9,8 @@ checked as a `no_std` library for `thumbv7em-none-eabihf` against the local
     // expect-pass                 must compile (positive control)
     // expect-error: E0133 E0616   must fail, and report every listed code
 
-DISCO ERRATA-004 (items A-F and EOQ-004) is the authority for the cases.
+DISCO ERRATA-004 (items A-F and I, EOQ-004) and DCB-00i are the authority
+for the cases.
 
     python3 scripts/arm_compile_fail.py [--platform PATH] [--case NAME]
 """

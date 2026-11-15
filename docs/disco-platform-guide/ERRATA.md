@@ -38,7 +38,7 @@ records no inferred historical issues beyond the entries below.
 
 | EOQ id | Errata | Ask |
 |---|---|---|
-| `EOQ-005-ERRATA-004` | `ERRATA-004` | Resolved 2026-11-14: option (a), panic on an out-of-bounds rectangle; `start_blit_typed` becomes `unsafe fn` (DCB-00i). Implementation pending. |
+| *(none)* | — | — |
 
 ---
 
@@ -49,7 +49,7 @@ records no inferred historical issues beyond the entries below.
 | `ERRATA-001` | Unsafe block hygiene rule is normative but not mechanically enforced | 🟡 fix landed for `rlvgl-platform`; example scope in ERRATA-005 | Register-Mashing Discipline rule 7 (`CLAUDE.md`) | 2026-11-14 |
 | `ERRATA-002` | ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent | 🟡 fix landed (`aac8c86`); hosted verification pending | Pre-Publish Validation Phase 1 (`CLAUDE.md`); `.github/workflows/ci.yml` | 2026-11-14 |
 | `ERRATA-003` | Zephyr builds always send the second panel reset pulse | 🟡 diagnosed | DISCO Zephyr port; `platform/src/display_init.rs` | 2026-11-14 |
-| `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🔴 open (A-H implemented; 0.3.0 admitted; item I pending DCB) | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
+| `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🟡 items A-I implemented in the 0.3.0 line; hosted verification pending | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
 | `ERRATA-005` | `stm32h747i-disco` example cannot pass board-target Clippy or rule 7 | 🟡 diagnosed | Register-Mashing Discipline rule 7; CREATOR BSP templates | 2026-11-14 |
 | `ERRATA-006` | CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4 | 🟡 diagnosed | `examples/stm32h747i-disco/memory*.x`, `MEMORY.md`; Register-Mashing Discipline rules 1 and 4 | 2026-11-14 |
 
@@ -341,8 +341,8 @@ Found while fixing ERRATA-002 (`aac8c86`). Related: the FT5336 note in
 
 ## ERRATA-004 — Safe public APIs hand unchecked raw pointers to DMA engines
 
-**Status:** 🔴 open — items A to H implemented in the 0.3.0 line; item I awaits
-`EOQ-005-ERRATA-004` (a DCB-00 §8 decision)
+**Status:** 🟡 diagnosed — items A to I implemented in the 0.3.0 line (item I per
+DCB-00i); hosted CI verification pending
 **First seen:** 2026-11-14
 **Owning phase:** Register-Mashing Discipline rule 3 (DMA as ownership transfer)
 and rule 7 (`CLAUDE.md`); DCB-00 §8 (engine submission contract) for the typed
@@ -472,6 +472,18 @@ Proposed only:
   does, documented under `# Panics` (no signature change); (b) return
   `Result<InFlight, BorrowedForDma>`, giving the borrow back on rejection
   (breaking; two in-tree callers). Recommended: (a).
+  **Resolved 2026-11-14 (owner: option (a); DCB-00i) and implemented.** Both
+  typed calls check the rectangle against the borrowed back buffer with the
+  same `span_offset` check as item H and panic if it does not fit, so the engine
+  is never armed for it; signatures are unchanged.
+  `start_blit_typed` is `pub unsafe fn` with `# Safety` covering `src`, and the
+  Clippy allowance is gone. Correction: it did have an in-tree caller, the star
+  crawl's private `typed_blit` helper, itself a safe fn taking raw pointers; it
+  is now `unsafe fn` with `# Safety`, and its eight call sites carry `SAFETY`
+  comments. New compile-fail fixture `i_start_blit_typed` (E0133) passes on both
+  lanes; with `start_blit_typed` made safe again it compiles and the fixture
+  fails (negative control). Board Clippy and the CM7 release build pass on
+  stable 1.100.0 and nightly 1.102.0 (docker-vm, local).
 
 A and B, after `EOQ-004-ERRATA-004` (resolved 2026-11-14: the owner chose
 `'static` buffers): both `configure` functions are `pub unsafe fn` with

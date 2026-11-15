@@ -674,6 +674,11 @@ impl Dma2dBlitter {
     /// [`Self::ack_complete`] sequence; consume the token via
     /// [`InFlight::into_borrow`] and drop the borrow once the transfer
     /// has acked.
+    ///
+    /// # Panics
+    ///
+    /// If `area` is empty or does not fit the back buffer (DCB-00i). The
+    /// engine is never armed for it.
     pub fn start_fill_typed<'b, 'fb>(
         &'b mut self,
         mut dst: BorrowedForDma<'b, BackBuffer<'fb>>,
@@ -683,23 +688,17 @@ impl Dma2dBlitter {
         let dst_stride = dst.stride_bytes();
         let fmt = dst.format();
         let bpp = Self::pixel_size(fmt);
+        let offset = Self::typed_offset(&dst, bpp, area.x, area.y, area.w, area.h);
         let dst_base = dst.dma_addr().raw() as *mut u8;
-        // SAFETY: `BorrowedForDma` carries a `&mut BackBuffer` reborrow
-        // so the destination region is not aliased by any CPU-visible
-        // handle for the lifetime of the returned `InFlight`. The
-        // pointer arithmetic stays within the back buffer the borrow
-        // refers to (caller-supplied `area.x` / `area.y` are assumed
-        // non-negative and within bounds; nothing checks it, so an
-        // out-of-bounds origin is unsound here: DISCO ERRATA-004 item I).
-        // Alignment was
-        // validated by `BackBuffer::dma_addr()` via `DmaAddr::from_phys`.
-        let dst_ptr =
-            unsafe { dst_base.add(area.y as usize * dst_stride as usize + area.x as usize * bpp) };
+        // SAFETY: `typed_offset` checked that the whole `area` rectangle lies
+        // inside the `stride_bytes × height` back buffer the `BorrowedForDma`
+        // reborrow refers to, so the offset stays in that allocation.
+        let dst_ptr = unsafe { dst_base.add(offset) };
         let _ = &mut dst; // bind the reborrow into this scope explicitly
         // SAFETY: the `BorrowedForDma` reborrow keeps the back buffer free of
-        // CPU access for the returned `InFlight`. Bounds are NOT checked here:
-        // an out-of-range `area` reaches outside the buffer (DISCO ERRATA-004
-        // item I, pending a DCB-00 decision).
+        // CPU access for the returned `InFlight`, and the rectangle was
+        // bounds-checked above. Alignment was validated by
+        // `BackBuffer::dma_addr()` via `DmaAddr::from_phys`.
         unsafe { self.fill_engine_raw(dst_ptr, dst_stride, area.w, area.h, color, fmt) };
         InFlight::new(dst)
     }
@@ -712,10 +711,18 @@ impl Dma2dBlitter {
     /// migrate to typed `Texture<'a>` / `GlyphAtlas<'a>` handles in a
     /// follow-up step. The destination's borrow contract is enforced as
     /// for [`Self::start_fill_typed`].
-    // Known gap, kept visible: `src` is an unchecked raw pointer in a safe fn
-    // (DISCO ERRATA-004 item I, pending a DCB-00 decision).
-    #[allow(clippy::not_unsafe_ptr_arg_deref)]
-    pub fn start_blit_typed<'b, 'fb>(
+    ///
+    /// # Safety
+    ///
+    /// `src` must be valid for reads of `src_stride × height` bytes in the
+    /// back buffer's pixel format, reachable by DMA2D, and not written by the
+    /// CPU until the transfer completes (`poll_complete()` reports it).
+    ///
+    /// # Panics
+    ///
+    /// If the `width × height` rectangle at `dst_pos` is empty or does not fit
+    /// the back buffer (DCB-00i). The engine is never armed for it.
+    pub unsafe fn start_blit_typed<'b, 'fb>(
         &'b mut self,
         src: *const u8,
         src_stride: u32,
@@ -727,19 +734,38 @@ impl Dma2dBlitter {
         let dst_stride = dst.stride_bytes();
         let fmt = dst.format();
         let bpp = Self::pixel_size(fmt);
+        let offset = Self::typed_offset(&dst, bpp, dst_pos.0, dst_pos.1, width, height);
         let dst_base = dst.dma_addr().raw() as *mut u8;
-        // SAFETY: dst_base + offset stays within the back buffer the
-        // BorrowedForDma reborrow refers to (caller-supplied dst_pos is
-        // assumed to be inside the buffer; nothing checks it, so an
-        // out-of-bounds offset is unsound here: DISCO ERRATA-004 item I).
-        let dst_ptr = unsafe {
-            dst_base.add(dst_pos.1 as usize * dst_stride as usize + dst_pos.0 as usize * bpp)
-        };
+        // SAFETY: `typed_offset` checked that the destination rectangle lies
+        // inside the back buffer the `BorrowedForDma` reborrow refers to.
+        let dst_ptr = unsafe { dst_base.add(offset) };
         let _ = &mut dst;
-        // SAFETY: as for `start_fill_typed`; additionally `src` is an unchecked
-        // raw pointer in this safe fn (DISCO ERRATA-004 item I).
+        // SAFETY: the destination is bounds-checked and borrowed for the
+        // returned `InFlight`; `src` meets this fn's `# Safety` contract.
         unsafe { self.blit_engine_raw(src, src_stride, dst_ptr, dst_stride, width, height, fmt) };
         InFlight::new(dst)
+    }
+
+    /// Byte offset of a `w × h` rectangle at `(x, y)` in the borrowed back
+    /// buffer; panics when it is empty or does not fit (DCB-00i).
+    fn typed_offset(
+        dst: &BorrowedForDma<'_, BackBuffer<'_>>,
+        bpp: usize,
+        x: i32,
+        y: i32,
+        w: u32,
+        h: u32,
+    ) -> usize {
+        let stride = dst.stride_bytes() as usize;
+        let len = stride.saturating_mul(dst.height() as usize);
+        match Self::span_offset(len, stride, bpp, x, y, w, h) {
+            Some(offset) => offset,
+            None => panic!(
+                "DMA2D typed submission: {w}x{h} at ({x}, {y}) does not fit the {}x{} back buffer",
+                dst.width(),
+                dst.height()
+            ),
+        }
     }
 }
 

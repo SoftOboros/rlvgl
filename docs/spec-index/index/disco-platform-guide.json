@@ -1,5 +1,5 @@
 {
-  "edge_count": 18,
+  "edge_count": 16,
   "edges": [
     {
       "edge_type": "cites",
@@ -14,13 +14,6 @@
       "line": 13,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "SBC-INV-7"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 41,
-      "source": "docs/disco-platform-guide/ERRATA.md",
-      "target": "EOQ-005-ERRATA-004"
     },
     {
       "edge_type": "cites",
@@ -49,13 +42,6 @@
       "line": 177,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "INV-D12"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 345,
-      "source": "docs/disco-platform-guide/ERRATA.md",
-      "target": "EOQ-005-ERRATA-004"
     },
     {
       "edge_type": "cites",
@@ -95,35 +81,35 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 476,
+      "line": 488,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "EOQ-004-ERRATA-004"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 482,
+      "line": 494,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "INV-D13"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 529,
+      "line": 541,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "INV-D9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 530,
+      "line": 542,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "INV-D10"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 666,
+      "line": 678,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "SBC-INV-7"
     }
@@ -211,7 +197,7 @@
       "doc": "docs/disco-platform-guide/ERRATA.md",
       "family": "disco-platform-guide",
       "kind": "errata",
-      "line": 534,
+      "line": 546,
       "obj_id": "disco-platform-guide:ERRATA-005",
       "text": "`stm32h747i-disco` example cannot pass board-target Clippy or rule 7"
     },
@@ -220,7 +206,7 @@
       "doc": "docs/disco-platform-guide/ERRATA.md",
       "family": "disco-platform-guide",
       "kind": "errata",
-      "line": 581,
+      "line": 593,
       "obj_id": "disco-platform-guide:ERRATA-006",
       "text": "CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4"
     }

@@ -24,3 +24,12 @@ pub fn all(b: &mut Dma2dBlitter, rx: &mut BdmaSai4Rx, tx: &mut DmaSai1Tx, p: *mu
 pub fn mic(m: &mut MicCapture, a: &'static mut [u16], b: &'static mut [u16]) {
     m.init(a, b, 64, 1, 37);
 }
+
+pub fn typed_blit<'b>(
+    b: &'b mut Dma2dBlitter,
+    d: rlvgl_platform::hwcore::surface::BorrowedForDma<'b, rlvgl_platform::hwcore::surface::BackBuffer<'b>>,
+    p: *const u8,
+) {
+    // SAFETY: fixture only; never executed.
+    let _ = unsafe { b.start_blit_typed(p, 4, d, (0, 0), 1, 1) };
+}
