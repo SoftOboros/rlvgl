@@ -410,6 +410,10 @@ ERRATA-003), with two receipt replacements.
 `scripts/stm32_afdb_pipeline.sh`. Never pack `chipdb/rlvgl-chips-stm/db/` with
 `tools/pack_chipdb.py`.
 
+[CRATES-CI §15 amendment 0.1.41](docs/crates-ci/CRATES-CI-00-CONCEPTS.md) admits
+`rlvgl-platform`'s `disco_diag` feature (DISCO ERRATA-006): its fixed-address
+diagnostics compile to nothing without it; the DISCO example enables it.
+
 Owner-accepted PCDN-49 admits only [CRATES-CI §15 amendment 0.1.42](docs/crates-ci/CRATES-CI-00-CONCEPTS.md).
 Numbered 0.1.42/PCDN-49 by owner choice because the 0.3.0 candidate already uses
 0.1.26-0.1.41 and PCDN-45-48; the v0.2.9 pair is now PCDN-51 / 0.1.44 (cited
