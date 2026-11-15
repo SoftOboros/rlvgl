@@ -2916,3 +2916,35 @@ so the version is the only way the fixed database reaches users. Out of scope
 and recorded only: Gate P's `stage` job is listed in `scripts/ci_lanes.json` as
 never invoking rustc, but its asset preparation runs this pipeline, which runs
 `cargo test`.
+
+### 0.1.41 — 2026-11-14 — amended
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of DISCO
+ERRATA-006 stage B (2026-11-14)
+**Change kind:** semantic
+**Touches:** `platform/Cargo.toml` and `examples/stm32h747i-disco/Cargo.toml`;
+manifest receipts
+**Summary:** Admits a `disco_diag` feature in `rlvgl-platform`. Without it, the
+DISCO module's fixed-address diagnostic writes (D3 SRAM4 and D1 AXI SRAM)
+compile to nothing; the DISCO example enables it, and its linker reserves those
+windows.
+
+#### Admitted changes
+
+- `platform/Cargo.toml`: `disco_diag = []`, documented. Not a default feature:
+  a downstream firmware's own linker may use those addresses. `rlvgl-platform`
+  is at an unpublished 0.3.0, so the drift check is unaffected.
+- `examples/stm32h747i-disco/Cargo.toml`: the `rlvgl-platform` dependency
+  enables `disco_diag`.
+- Exactly these receipt replacements; every other receipt byte stays exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/members/34/manifest_sha256 (rlvgl-example-disco)` | `38ea0e86811bd260fb76f518fa70634e753595589a22b577f3897c1f637e9459` | `34aa3202b2958d1b68282dfe71bdadba97003fe4003dd920dea2123279f783ea` |
+| `/workspaces/0/members/41/manifest_sha256 (rlvgl-platform)` | `187bd26b5658c164c057407fa7bbb10ab4e258e1441e61e9291acfaad1a4f6b0` | `e80eaef702449798cab4d0c6c89b6e9bbe99dd450ebf46543b63034811c91647` |
+
+#### Consequences
+
+Behavior change for `rlvgl-platform` users of the `stm32h747i_disco` module
+outside this repository: the diagnostic words are no longer written unless they
+enable `disco_diag`. Recorded in the v0.3.0 release notes.

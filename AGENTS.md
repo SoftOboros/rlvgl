@@ -410,6 +410,10 @@ ERRATA-003), with two receipt replacements.
 `scripts/stm32_afdb_pipeline.sh`. Never pack `chipdb/rlvgl-chips-stm/db/` with
 `tools/pack_chipdb.py`.
 
+[CRATES-CI §15 amendment 0.1.41](docs/crates-ci/CRATES-CI-00-CONCEPTS.md) admits
+`rlvgl-platform`'s `disco_diag` feature (DISCO ERRATA-006): its fixed-address
+diagnostics compile to nothing without it; the DISCO example enables it.
+
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
 clippy, doc tests, `no_std` cross-compilation, and `cargo package` dry runs all
