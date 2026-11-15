@@ -32,8 +32,6 @@ use panic_halt as _;
 // library; not all are consumed in every build configuration.
 #[cfg(feature = "audio")]
 mod audio_scope;
-#[cfg(all(feature = "audio", not(doc), not(feature = "zephyr")))]
-mod sram4;
 #[cfg(all(
     not(feature = "c_hal"),
     not(feature = "zephyr"),
@@ -62,10 +60,13 @@ mod readme_crawl;
 mod scope_probe;
 #[allow(dead_code)]
 mod settings_dialog;
+#[cfg(all(feature = "audio", not(doc), not(feature = "zephyr")))]
+mod sram4;
 #[cfg(all(feature = "dma2d", any(target_arch = "arm", target_arch = "aarch64")))]
 mod star_crawl;
 #[allow(dead_code)]
 mod sys_info;
+mod telemetry;
 
 /// Joystick focus state machine for the bare-metal main loop.
 ///
@@ -1589,7 +1590,7 @@ fn early_fmc_setup() {
     let fmc = unsafe { &*stm32h7::stm32h747cm7::FMC::ptr() };
     // D3 SRAM telemetry for early FMC init
     unsafe {
-        (0x3800_0200u32 as *mut u32).write_volatile(0xF0C0_0001u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        crate::telemetry::Slot::at(0x3800_0200).write(0xF0C0_0001u32);
     }
     configure_fmc_sdram(fmc);
     // Capture SDCR1, SDTR1, SDSR after init
@@ -1597,10 +1598,10 @@ fn early_fmc_setup() {
         let sdcr1 = (0x5200_4140u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         let sdtr1 = (0x5200_4148u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         let sdsr = (0x5200_4158u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-        (0x3800_0204u32 as *mut u32).write_volatile(sdcr1); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-        (0x3800_0208u32 as *mut u32).write_volatile(sdtr1); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-        (0x3800_020Cu32 as *mut u32).write_volatile(sdsr); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-        (0x3800_0200u32 as *mut u32).write_volatile(0xF0C0_0002u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        crate::telemetry::Slot::at(0x3800_0204).write(sdcr1);
+        crate::telemetry::Slot::at(0x3800_0208).write(sdtr1);
+        crate::telemetry::Slot::at(0x3800_020C).write(sdsr);
+        crate::telemetry::Slot::at(0x3800_0200).write(0xF0C0_0002u32);
     }
 }
 
@@ -1727,8 +1728,8 @@ fn main() -> ! {
     ))]
     {
         // D3 breadcrumb: very first thing in Rust HAL path
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0001u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0001u32);
         }
         // Early spin delay to give debuggers time to attach before
         // peripheral clocks and pin configuration. This is a coarse, cycle-based
@@ -1739,13 +1740,13 @@ fn main() -> ! {
             cortex_m::asm::delay(10_000_000);
         }
 
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0002u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0002u32);
         } // post-delay
         let mut cp = cortex_m::Peripherals::take().unwrap();
         configure_mpu_regions(&mut cp);
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0003u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0003u32);
         } // post-MPU
 
         use core::convert::Infallible;
@@ -1991,8 +1992,8 @@ fn main() -> ! {
             // Safe to call; function is a no-op in unified builds
             ipc::signal_clocks_ready();
         }
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0005u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0005u32);
         } // pre-gpio-split
         let gpioj = GPIOJ.split(ccdr.peripheral.GPIOJ);
         let gpiog = GPIOG.split(ccdr.peripheral.GPIOG);
@@ -2005,8 +2006,8 @@ fn main() -> ! {
         let gpioc = GPIOC.split(ccdr.peripheral.GPIOC);
         #[cfg(feature = "qspi_flash")]
         let gpiob = GPIOB.split(ccdr.peripheral.GPIOB);
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0006u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0006u32);
         } // post-gpio-split
 
         // ── ADC3 temperature sensor ──────────────────────────────────────
@@ -2095,8 +2096,8 @@ fn main() -> ! {
         af12_high!(gpioi.pi7);
         af12_high!(gpioi.pi9);
         af12_high!(gpioi.pi10);
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0007u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0007u32);
         } // post-FMC-pins
 
         // ── QSPI flash init (MT25TL01G Bank 1) ──────────────────────────
@@ -2133,17 +2134,17 @@ fn main() -> ! {
             // Read and verify JEDEC ID
             match flash.read_id() {
                 Ok(id) => {
-                    unsafe {
+                    {
                         // Breadcrumb: write JEDEC ID to D3 SRAM for debug
-                        let bc = 0x3800_0320u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        bc.write_volatile(
+                        let bc = crate::telemetry::Slot::at(0x3800_0320);
+                        bc.write(
                             0x0F00_0000 | (id[0] as u32) << 16 | (id[1] as u32) << 8 | id[2] as u32,
                         );
                     }
                 }
-                Err(_) => unsafe {
-                    (0x3800_0320u32 as *mut u32).write_volatile(0xDEAD_DEAD); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                },
+                Err(_) => {
+                    crate::telemetry::Slot::at(0x3800_0320).write(0xDEAD_DEAD);
+                }
             }
             flash
         };
@@ -2238,8 +2239,8 @@ fn main() -> ! {
                 .write_volatile((1 << 29) | (1 << 3) | (1 << 2) | (1 << 0)); // FIFOEN + TE + RE + UE
         }
 
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0010u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0010u32);
         } // pre-display::new
         let mut display = Stm32h747iDiscoDisplay::new(
             blitter,
@@ -2264,8 +2265,8 @@ fn main() -> ! {
                 ALLOC.init_secondary(arena as usize, SCTD_SDRAM_HEAP_SIZE);
             }
         }
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0011u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0011u32);
         } // post-display::new
         // Early serial breadcrumb (serial_puts not yet defined)
         {
@@ -2391,18 +2392,18 @@ fn main() -> ! {
         ipc::init();
 
         // ── I2C4 for FT5336 touch controller (PD12=SCL, PD13=SDA, AF4 OD) ──
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0020u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0020u32);
         } // pre-I2C4
         let _scl = gpiod.pd12.into_alternate_open_drain::<4>();
         let _sda = gpiod.pd13.into_alternate_open_drain::<4>();
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0021u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0021u32);
         } // post-I2C4-pins
         let mut i2c4 =
             stm32h7xx_hal::i2c::I2c::i2c4(I2C4, 400.kHz(), ccdr.peripheral.I2C4, &ccdr.clocks);
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0022u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0022u32);
         } // post-I2C4-init
         // FT5336 CTRL init deferred — HAL I2C writes hang the bus.
         // Touch needs PG3 reset re-sequencing (separate task).
@@ -3117,8 +3118,8 @@ fn main() -> ! {
         // and show up as black blocks while text repaints.
         let (w_fb, h_fb) = display.dimensions();
 
-        unsafe {
-            (0x3800_0664u32 as *mut u32).write_volatile(0xA0A0_0001); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0664).write(0xA0A0_0001);
         }
         // ── Icon strip (right edge, 4 slots) + wings ────────────────────
         // Shared crawl toggle flag — set by info wing favicon callback.
@@ -3197,9 +3198,9 @@ fn main() -> ! {
                     .as_mut()
                     .unwrap()
                     .on_tap = Some(alloc::boxed::Box::new(move |slot| {
-                    unsafe {
-                        let p = 0x3800_06B4u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        p.write_volatile(0x5E00_0000 | slot as u32);
+                    {
+                        let p = crate::telemetry::Slot::at(0x3800_06B4);
+                        p.write(0x5E00_0000 | slot as u32);
                     }
                     cm.borrow_mut().toggle_visible();
                 }));
@@ -3267,9 +3268,9 @@ fn main() -> ! {
                 .as_mut()
                 .unwrap()
                 .on_tap = Some(alloc::boxed::Box::new(move |_| {
-                unsafe {
-                    let p = 0x3800_06B0u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    p.write_volatile(0x1F00_0000);
+                {
+                    let p = crate::telemetry::Slot::at(0x3800_06B0);
+                    p.write(0x1F00_0000);
                 }
                 cip.borrow_mut().toggle();
             }));
@@ -3281,9 +3282,9 @@ fn main() -> ! {
                 .as_mut()
                 .unwrap()
                 .on_tap = Some(alloc::boxed::Box::new(move |_| {
-                unsafe {
-                    let p = 0x3800_06B0u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    p.write_volatile(0x1F00_0001);
+                {
+                    let p = crate::telemetry::Slot::at(0x3800_06B0);
+                    p.write(0x1F00_0001);
                 }
                 lsp.borrow_mut().toggle();
             }));
@@ -3296,9 +3297,9 @@ fn main() -> ! {
                 .as_mut()
                 .unwrap()
                 .on_tap = Some(alloc::boxed::Box::new(move |_| {
-                unsafe {
-                    let p = 0x3800_06B0u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    p.write_volatile(0x1F00_0002);
+                {
+                    let p = crate::telemetry::Slot::at(0x3800_06B0);
+                    p.write(0x1F00_0002);
                 }
                 cf.set(true);
             }));
@@ -3311,9 +3312,9 @@ fn main() -> ! {
                 .as_mut()
                 .unwrap()
                 .on_tap = Some(alloc::boxed::Box::new(move |_| {
-                unsafe {
-                    let p = 0x3800_06B0u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    p.write_volatile(0x1F00_0003);
+                {
+                    let p = crate::telemetry::Slot::at(0x3800_06B0);
+                    p.write(0x1F00_0003);
                 }
                 sf.set(true);
             }));
@@ -3392,9 +3393,9 @@ fn main() -> ! {
                     fbp.borrow_mut().hide();
                     iw.borrow_mut().close();
                     let vis = sw.borrow_mut().toggle_visible();
-                    unsafe {
-                        let p = 0x3800_06A0u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        p.write_volatile(if vis { 0x5E77_0001 } else { 0x5E77_0000 });
+                    {
+                        let p = crate::telemetry::Slot::at(0x3800_06A0);
+                        p.write(if vis { 0x5E77_0001 } else { 0x5E77_0000 });
                     }
                 }));
 
@@ -3442,9 +3443,9 @@ fn main() -> ! {
                     fbp3.borrow_mut().hide();
                     sw2.borrow_mut().close();
                     let vis = iw2.borrow_mut().toggle_visible();
-                    unsafe {
-                        let p = 0x3800_06A4u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        p.write_volatile(if vis { 0x1AF0_0001 } else { 0x1AF0_0000 });
+                    {
+                        let p = crate::telemetry::Slot::at(0x3800_06A4);
+                        p.write(if vis { 0x1AF0_0001 } else { 0x1AF0_0000 });
                     }
                 }));
 
@@ -3504,8 +3505,8 @@ fn main() -> ! {
         }
 
         serial_puts("PRE-FB2\r\n");
-        unsafe {
-            (0x3800_0664u32 as *mut u32).write_volatile(0xA0A0_0003); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0664).write(0xA0A0_0003);
         }
         let fb_bytes = (w_fb * h_fb * 4) as usize;
         const SDRAM_BANK_STRIDE: u32 = 0x0080_0000;
@@ -3567,9 +3568,9 @@ fn main() -> ! {
         }
 
         // Telemetry: write both fb addresses
-        unsafe {
-            (0x3800_0620u32 as *mut u32).write_volatile(display.front_phys().raw()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x3800_0624u32 as *mut u32).write_volatile(display.back_phys().raw()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0620).write(display.front_phys().raw());
+            crate::telemetry::Slot::at(0x3800_0624).write(display.back_phys().raw());
         }
 
         // Save a pristine copy of the desktop framebuffer so we can restore
@@ -3600,11 +3601,11 @@ fn main() -> ! {
         };
 
         // D3 breadcrumb: entering main loop
-        unsafe {
-            (0x3800_0600u32 as *mut u32).write_volatile(0x1C1C_0001); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0600).write(0x1C1C_0001);
         }
-        unsafe {
-            (0x3800_0664u32 as *mut u32).write_volatile(0xA0A0_0004); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0664).write(0xA0A0_0004);
         }
         serial_puts("rlvgl: input proof loop started\r\n");
 
@@ -3628,21 +3629,21 @@ fn main() -> ! {
         const TELEM_IDX_ADDR: u32 = 0x3800_06F0;
         const TELEM_DUMP_TICK: u32 = 0x3800_06F4;
 
-        unsafe {
-            (TELEM_IDX_ADDR as *mut u32).write_volatile(0); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (TELEM_DUMP_TICK as *mut u32).write_volatile(0); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(TELEM_IDX_ADDR).write(0);
+            crate::telemetry::Slot::at(TELEM_DUMP_TICK).write(0);
         }
 
         fn telem_log(tick: u32, code: u32, x: i32, y: i32) {
-            unsafe {
-                let idx = (TELEM_IDX_ADDR as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+            {
+                let idx = crate::telemetry::Slot::at(TELEM_IDX_ADDR).read();
                 let slot = idx % TELEM_ENTRIES;
                 let base = TELEM_BASE + slot * TELEM_ENTRY_WORDS * 4;
-                (base as *mut u32).write_volatile(tick); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                ((base + 4) as *mut u32).write_volatile(code); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                ((base + 8) as *mut u32).write_volatile(x as u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                ((base + 12) as *mut u32).write_volatile(y as u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                (TELEM_IDX_ADDR as *mut u32).write_volatile(idx + 1); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                crate::telemetry::Slot::at(base).write(tick);
+                crate::telemetry::Slot::at(base + 4).write(code);
+                crate::telemetry::Slot::at(base + 8).write(x as u32);
+                crate::telemetry::Slot::at(base + 12).write(y as u32);
+                crate::telemetry::Slot::at(TELEM_IDX_ADDR).write(idx + 1);
             }
         }
 
@@ -3796,9 +3797,9 @@ fn main() -> ! {
             // PJ0 is now driven by ISR (ERIF→LOW) and present() (→HIGH).
             // No polling — shows exact scan window without main-loop jitter.
             // Loop heartbeat
-            unsafe {
-                let prev = (0x3800_0660u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                (0x3800_0660u32 as *mut u32).write_volatile(prev.wrapping_add(1)); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+            {
+                let prev = crate::telemetry::Slot::at(0x3800_0660).read();
+                crate::telemetry::Slot::at(0x3800_0660).write(prev.wrapping_add(1));
             }
             // Handle CM4 commands
             if let Some(cmd) = ipc::cmd_pop() {
@@ -4081,13 +4082,13 @@ fn main() -> ! {
 
             // ── Poll button (PC13 — the one with the pole) ──
             if let Some(evt) = button_input.poll() {
-                unsafe {
+                {
                     let code: u32 = match &evt {
                         Event::KeyDown { .. } => 0x4200_0001,
                         Event::KeyUp { .. } => 0x4200_8000,
                         _ => 0x4200_FFFF,
                     };
-                    (0x3800_0630u32 as *mut u32).write_volatile(code); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_0630).write(code);
                 }
                 if matches!(evt, Event::KeyDown { .. }) {
                     serial_puts("BTN: PRESS\r\n");
@@ -4104,7 +4105,7 @@ fn main() -> ! {
 
             // ── Poll joystick (PK2-PK6 — the flat pad) ──
             if let Some(evt) = joystick.poll() {
-                unsafe {
+                {
                     let code: u32 = match &evt {
                         Event::KeyDown { key } => {
                             0x4A00_0000
@@ -4120,7 +4121,7 @@ fn main() -> ! {
                         Event::KeyUp { .. } => 0x4A00_8000,
                         _ => 0x4A00_FFFF,
                     };
-                    (0x3800_0634u32 as *mut u32).write_volatile(code); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_0634).write(code);
                 }
                 if let Event::KeyDown { ref key } = evt {
                     let label = match key {
@@ -4654,33 +4655,33 @@ fn main() -> ! {
                 tick_count += 1;
                 // Telemetry at 0x3800_0604..0x3800_0640
                 unsafe {
-                    (0x3800_0604u32 as *mut u32).write_volatile(evt_count); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    (0x3800_0608u32 as *mut u32).write_volatile(tick_count); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    (0x3800_060Cu32 as *mut u32).write_volatile(render_count); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_0604).write(evt_count);
+                    crate::telemetry::Slot::at(0x3800_0608).write(tick_count);
+                    crate::telemetry::Slot::at(0x3800_060C).write(render_count);
                     let telem = ((dirty_frames as u32) << 16)
                         | ((was_visible as u32) << 8)
                         | (event_win.borrow().is_visible() as u32);
-                    (0x3800_0610u32 as *mut u32).write_volatile(telem); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    (0x3800_0614u32 as *mut u32).write_volatile(display.back_phys().raw()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    (0x3800_0618u32 as *mut u32) // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        .write_volatile((0x5000_10ACu32 as *const u32).read_volatile()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_0610).write(telem);
+                    crate::telemetry::Slot::at(0x3800_0614).write(display.back_phys().raw());
+                    crate::telemetry::Slot::at(0x3800_0618)
+                        .write((0x5000_10ACu32 as *const u32).read_volatile()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
                     // Cortex-M fault registers
                     let cfsr = (0xE000_ED28u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    (0x3800_0638u32 as *mut u32).write_volatile(cfsr); // CFSR // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_0638).write(cfsr); // CFSR
                     let mmfar = (0xE000_ED38u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    (0x3800_063Cu32 as *mut u32).write_volatile(mmfar); // MMFAR/BFAR // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_063C).write(mmfar); // MMFAR/BFAR
                     // LTDC ISR — FUIF (bit 1) / LIF (bit 0)
-                    (0x3800_0640u32 as *mut u32) // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        .write_volatile((0x5000_1038u32 as *const u32).read_volatile()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_0640)
+                        .write((0x5000_1038u32 as *const u32).read_volatile()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
                     // EventWindow entry count for debugging
-                    (0x3800_0644u32 as *mut u32) // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        .write_volatile(event_win.borrow().entry_count() as u32);
+                    crate::telemetry::Slot::at(0x3800_0644)
+                        .write(event_win.borrow().entry_count() as u32);
 
                     // Dump event telemetry ring over serial every ~1s (6 ticks)
-                    let last_dump = (TELEM_DUMP_TICK as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    let last_dump = crate::telemetry::Slot::at(TELEM_DUMP_TICK).read();
                     if tick_count - last_dump >= 180 {
                         // ~30s at 6Hz
-                        let idx = (TELEM_IDX_ADDR as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                        let idx = crate::telemetry::Slot::at(TELEM_IDX_ADDR).read();
                         if idx > 0 {
                             let dump_count = idx.min(TELEM_ENTRIES);
                             let start = if idx > TELEM_ENTRIES {
@@ -4692,10 +4693,10 @@ fn main() -> ! {
                             for i in start..start + dump_count {
                                 let slot = i % TELEM_ENTRIES;
                                 let base = TELEM_BASE + slot * TELEM_ENTRY_WORDS * 4;
-                                let t = (base as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                                let code = ((base + 4) as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                                let x = ((base + 8) as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                                let y = ((base + 12) as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                                let t = crate::telemetry::Slot::at(base).read();
+                                let code = crate::telemetry::Slot::at(base + 4).read();
+                                let x = crate::telemetry::Slot::at(base + 8).read();
+                                let y = crate::telemetry::Slot::at(base + 12).read();
                                 // Format: " T:code:x:y"
                                 use core::fmt::Write;
                                 let mut buf = alloc::string::String::new();
@@ -4705,9 +4706,9 @@ fn main() -> ! {
                             }
                             serial_puts("\r\n");
                             // Reset ring
-                            (TELEM_IDX_ADDR as *mut u32).write_volatile(0); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                            crate::telemetry::Slot::at(TELEM_IDX_ADDR).write(0);
                         }
-                        (TELEM_DUMP_TICK as *mut u32).write_volatile(tick_count); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                        crate::telemetry::Slot::at(TELEM_DUMP_TICK).write(tick_count);
                     }
                 }
 
@@ -5701,7 +5702,7 @@ pub extern "C" fn rlvgl_app_main() -> ! {
 
         // Framebuffer content: read from pre-stored CFBAR (0x24070128)
         // (Live LTDC reads are aliased to GCR after LTDCEN)
-        let cfbar = unsafe { (0x2407_0128u32 as *const u32).read_volatile() }; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        let cfbar = unsafe { crate::telemetry::Slot::at(0x2407_0128).read() };
         if cfbar >= 0x2400_0000 && cfbar < 0x2408_0000 {
             sh_hexdump("Framebuffer (AXI SRAM)", cfbar, 64);
         } else if cfbar >= 0xC000_0000 {
@@ -5877,7 +5878,7 @@ pub extern "C" fn rlvgl_app_main() -> ! {
             if frame_counter % (FRAME_HZ * 30) == FRAME_HZ {
                 sh_println("\n── Periodic SDRAM check ──");
                 // CFBAR is at LTDC+0xAC (aliased after LTDCEN — use pre-stored value)
-                let cfbar = unsafe { (0x2407_0128u32 as *const u32).read_volatile() }; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                let cfbar = unsafe { crate::telemetry::Slot::at(0x2407_0128).read() };
                 sh_hexdump("FB snapshot", cfbar, 16);
                 sh_reg("WISR  ", 0x5000_040C);
                 sh_reg("WCR   ", 0x5000_0404);

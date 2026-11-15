@@ -596,8 +596,8 @@ ERRATA-002 (board-target Clippy coverage), CREATOR ERRATA-001 (same generator).
 
 ## ERRATA-006 — CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4
 
-**Status:** 🟡 diagnosed — stage A landed (named regions, `ClaimOnce` buffers); stage B
-(typed telemetry block, platform diagnostics feature) and a bench round pending
+**Status:** 🟡 diagnosed — stages A and B landed and bench-checked; Zephyr's five
+literals remain (Zephyr links with its own script); hosted CI pending
 **First seen:** 2026-11-14
 **Owning phase:** `examples/stm32h747i-disco/memory.x`, `memory_cm4.x` and
 `MEMORY.md`; Register-Mashing Discipline rules 1 and 4 (`CLAUDE.md`)
@@ -655,6 +655,28 @@ Stage A: the CM7 and CM4 images link with the new regions and the placement
 assertions; the buffers land at `0x3800_0800` and `0x3800_1000`; board Clippy
 and the CM7 build pass on both lanes; a host test shows a second claim fails,
 with a negative control. A bench round shows the audio scope still works.
+
+Stage B, example part (2026-11-15): a new `src/telemetry.rs` defines `Slot`,
+one 32-bit word whose address is checked against the reserved regions
+(`D3_TELEM`, `D3_STATS`, `D1_DIAG`) at compile time for constants, with safe
+volatile `write`/`read`; the single `SAFETY` argument lives there. About 120
+literals in `main.rs`, `config_menu.rs`, `cpu_stats.rs`, `freertos_entry.rs`
+and `sys_info.rs` now use it, at unchanged addresses; 81 `unsafe` blocks that
+held only telemetry accesses (and their now-false `SAFETY` comments) are
+gone, and 53 stale `rlvgl-discipline` opt-out markers with them. The FreeRTOS C
+shim keeps its two assembly stores, documented against the module. Out of
+scope: `zephyr_entry.rs` (5 literals) is built into Zephyr's image, whose
+linker script does not reserve these regions. Two existing overlaps are
+recorded in the module rather than moved, since tooling reads them:
+`0x3800_0640`/`0x0644` (LTDC status and event count vs. `config_menu` touch
+X/Y) and `0x3800_0664` (boot progress marker vs. `config_menu` last X).
+Verified: the bare-metal `audio` and `audio,cpu_stats,qspi_flash,sd_storage`
+builds and the FreeRTOS build compile; the remaining `unused_unsafe` warnings
+(12 in `main.rs`, 3 in `touch_i2c.rs`) predate the change. Bench, 2026-11-15
+(owner-driven session; image with `sd_storage`): boot marker `A11C_0022` at
+`0x3800_0300`, `1C1C_0001` at `0x0600`, tick count rising at `0x0608`,
+framebuffer addresses at `0x0620`/`0x0624`, dump tick at `0x06F4`; the scope,
+opened through playit taps, captures (BDMA counter moving, PCM samples changing).
 
 Stage B, library part (2026-11-14, CRATES-CI-00 §15 0.1.41): all 35
 fixed-address diagnostic writes in `rlvgl-platform`'s `stm32h747i_disco.rs` go

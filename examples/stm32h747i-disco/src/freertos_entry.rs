@@ -146,9 +146,9 @@ fn SysTick() {
         unsafe { xPortSysTickHandler() }
     } else {
         // Count pre-scheduler SysTick hits at D3 SRAM 0x3800_0608
-        unsafe {
-            let p = 0x3800_0608u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            p.write_volatile(p.read_volatile().wrapping_add(1));
+        {
+            let p = crate::telemetry::Slot::at(0x3800_0608);
+            p.write(p.read().wrapping_add(1));
         }
     }
 }
@@ -617,20 +617,20 @@ unsafe fn disable_ltdc_layer2() {
 //   0x3800_0720 — last render frame cycle count (CpuBlitter cost)
 //   0x3800_0724 — cumulative pixels-touched  (for fps * pixels calc)
 
-const HB_PRESENT_TICKS: *mut u32 = 0x3800_0700 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const HB_RENDER_TICKS: *mut u32 = 0x3800_0704 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const HB_TOUCH_TICKS: *mut u32 = 0x3800_0708 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const HB_ERIF_WAKES: *mut u32 = 0x3800_070C as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const HB_TOUCH_HITS: *mut u32 = 0x3800_0710 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const HB_TOUCH_LAST: *mut u32 = 0x3800_0714 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const HB_RENDER_PIXELS: *mut u32 = 0x3800_0718 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const HB_RENDER_RECTS: *mut u32 = 0x3800_071C as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const HB_RENDER_CYC: *mut u32 = 0x3800_0720 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const HB_RENDER_PX_TOT: *mut u32 = 0x3800_0724 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const HB_CRAWL_FRAMEID: *mut u32 = 0x3800_0728 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const HB_CRAWL_TICKS: *mut u32 = 0x3800_072C as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const HB_CRAWL_READY: *mut u32 = 0x3800_0730 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-const HB_PLAYIT_POLLS: *mut u32 = 0x3800_0734 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+const HB_PRESENT_TICKS: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0700);
+const HB_RENDER_TICKS: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0704);
+const HB_TOUCH_TICKS: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0708);
+const HB_ERIF_WAKES: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_070C);
+const HB_TOUCH_HITS: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0710);
+const HB_TOUCH_LAST: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0714);
+const HB_RENDER_PIXELS: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0718);
+const HB_RENDER_RECTS: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_071C);
+const HB_RENDER_CYC: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0720);
+const HB_RENDER_PX_TOT: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0724);
+const HB_CRAWL_FRAMEID: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0728);
+const HB_CRAWL_TICKS: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_072C);
+const HB_CRAWL_READY: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0730);
+const HB_PLAYIT_POLLS: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0734);
 
 // ── Cross-task touch ring (touch_task → render_task) ──────────────────────────
 //
@@ -705,12 +705,9 @@ fn cyccnt() -> u32 {
     unsafe { DWT_CYCCNT.read_volatile() }
 }
 
-#[inline(always)]
-unsafe fn hb_inc(addr: *mut u32) {
-    unsafe {
-        let v = addr.read_volatile().wrapping_add(1);
-        addr.write_volatile(v);
-    }
+/// Increment a heartbeat counter (a reserved telemetry word, DISCO ERRATA-006).
+fn hb_inc(slot: crate::telemetry::Slot) {
+    slot.write(slot.read().wrapping_add(1));
 }
 
 unsafe extern "C" fn present_task(_arg: *mut core::ffi::c_void) {
@@ -732,7 +729,7 @@ unsafe extern "C" fn present_task(_arg: *mut core::ffi::c_void) {
     }
 
     loop {
-        unsafe { hb_inc(HB_PRESENT_TICKS) };
+        hb_inc(HB_PRESENT_TICKS);
 
         let Some(sync) = get_sync() else {
             unsafe { vTaskDelay(100) };
@@ -741,7 +738,7 @@ unsafe extern "C" fn present_task(_arg: *mut core::ffi::c_void) {
 
         // Block until DSI ERIF fires. portMAX_DELAY = wait forever.
         if sync.wait_erif(freertos_sync::portMAX_DELAY) {
-            unsafe { hb_inc(HB_ERIF_WAKES) };
+            hb_inc(HB_ERIF_WAKES);
         }
 
         // Holdoff: present the next frame precisely PRESENT_HOLDOFF
@@ -852,7 +849,7 @@ unsafe extern "C" fn render_task(_arg: *mut core::ffi::c_void) {
     let mut crawl: Option<StarCrawl> = None;
 
     loop {
-        unsafe { hb_inc(HB_RENDER_TICKS) };
+        hb_inc(HB_RENDER_TICKS);
 
         // ── ERIF/swap gate ────────────────────────────────────────
         // Block until present_task has completed its swap + retrigger
@@ -1004,8 +1001,8 @@ unsafe extern "C" fn render_task(_arg: *mut core::ffi::c_void) {
             let cfbar = CRAWL_BASE as u32 + safe_row * STAR_STRIDE;
             CRAWL_FB_ADDR.store(cfbar, Ordering::Release);
 
-            unsafe {
-                HB_CRAWL_FRAMEID.write_volatile(cr.frame_id());
+            {
+                HB_CRAWL_FRAMEID.write(cr.frame_id());
                 hb_inc(HB_CRAWL_READY);
             }
 
@@ -1014,7 +1011,7 @@ unsafe extern "C" fn render_task(_arg: *mut core::ffi::c_void) {
             // LTDC Layer 2 to read.
             let mut prep_done = false;
             for _ in 0..480u32 {
-                unsafe { hb_inc(HB_CRAWL_TICKS) };
+                hb_inc(HB_CRAWL_TICKS);
                 match cr.prep_next_frame(dma, sync) {
                     StepResult::FrameReady => {
                         prep_done = true;
@@ -1518,7 +1515,7 @@ unsafe extern "C" fn touch_task(_arg: *mut core::ffi::c_void) {
     let mut ctrl_check_counter: u32 = 0;
 
     loop {
-        unsafe { hb_inc(HB_TOUCH_TICKS) };
+        hb_inc(HB_TOUCH_TICKS);
 
         // CTRL re-check removed — blocking I2C4 kills interrupt path.
         // CTRL=0x00 written at boot; second PG3 pulse provides reset.
@@ -1550,13 +1547,13 @@ unsafe extern "C" fn touch_task(_arg: *mut core::ffi::c_void) {
                 }
             }
             if s.count > 0 {
-                unsafe { hb_inc(HB_TOUCH_HITS) };
+                hb_inc(HB_TOUCH_HITS);
                 let (_id, ef, x, y) = s.points[0];
                 let packed = ((s.count as u32) << 28)
                     | ((ef as u32) << 24)
                     | ((x as u32) << 12)
                     | (y as u32 & 0xFFF);
-                unsafe { HB_TOUCH_LAST.write_volatile(packed) };
+                HB_TOUCH_LAST.write(packed);
                 touch_evt_push(s);
             } else if prev {
                 // Push a count=0 sample so render_task sees the release
@@ -1591,7 +1588,7 @@ unsafe extern "C" fn playit_task(_arg: *mut core::ffi::c_void) {
     let mut line_len: usize = 0;
 
     loop {
-        unsafe { hb_inc(HB_PLAYIT_POLLS) };
+        hb_inc(HB_PLAYIT_POLLS);
 
         // Drain all bytes currently in the RX ring.
         while let Some(b) = crate::runtime_serial::pop_rx() {
@@ -1688,12 +1685,12 @@ fn handle_command(line: &[u8]) {
         b'?' => {
             // Snapshot the breadcrumbs and emit a one-line status.
             // Format: ?:tick=<present_ticks>,erif=<erif_wakes>,crawl_fr=<framed>,crawl_rdy=<ready>,touches=<hits>
-            let present_ticks = unsafe { HB_PRESENT_TICKS.read_volatile() };
-            let erif_wakes = unsafe { HB_ERIF_WAKES.read_volatile() };
-            let crawl_fr = unsafe { HB_CRAWL_FRAMEID.read_volatile() };
-            let crawl_rdy = unsafe { HB_CRAWL_READY.read_volatile() };
-            let touches = unsafe { HB_TOUCH_HITS.read_volatile() };
-            let touch_last = unsafe { HB_TOUCH_LAST.read_volatile() };
+            let present_ticks = HB_PRESENT_TICKS.read();
+            let erif_wakes = HB_ERIF_WAKES.read();
+            let crawl_fr = HB_CRAWL_FRAMEID.read();
+            let crawl_rdy = HB_CRAWL_READY.read();
+            let touches = HB_TOUCH_HITS.read();
+            let touch_last = HB_TOUCH_LAST.read();
             // Unpack: [31:28]=count, [27:24]=event_flag, [23:12]=x, [11:0]=y
             let tc = (touch_last >> 28) & 0xF;
             let ef = (touch_last >> 24) & 0xF;
