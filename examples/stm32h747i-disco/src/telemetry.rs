@@ -9,8 +9,7 @@
 //! probe tooling's contract and must not move.
 //!
 //! The FreeRTOS SVCall/PendSV counters in `freertos/src/ffi_shims.c` write
-//! `0x3800_0600` and `0x3800_0604` from assembly; they mirror [`FAULT_TICK`]'s
-//! neighbours and stay in C.
+//! `0x3800_0600` and `0x3800_0604` from assembly and stay in C.
 //!
 //! Known overlaps, kept because tooling reads them where they are (DISCO
 //! ERRATA-006): `0x3800_0640`/`0x0644` are both the main loop's LTDC status and
@@ -43,22 +42,15 @@ impl Slot {
     /// The word at `addr`. Panics (at compile time for constants) unless `addr`
     /// is word-aligned and inside a reserved telemetry region.
     pub const fn at(addr: u32) -> Self {
-        assert!(addr % 4 == 0, "telemetry slot must be word-aligned");
+        assert!(
+            addr.is_multiple_of(4),
+            "telemetry slot must be word-aligned"
+        );
         assert!(
             in_regions(addr),
             "telemetry slot outside the reserved regions (memory.x)"
         );
         Self(addr)
-    }
-
-    /// The word `index` words after this one; panics if it leaves the regions.
-    pub const fn word(self, index: u32) -> Self {
-        Self::at(self.0 + index * 4)
-    }
-
-    /// The slot's address.
-    pub const fn addr(self) -> u32 {
-        self.0
     }
 
     /// Volatile write of `val`.
@@ -78,7 +70,3 @@ impl Slot {
         unsafe { (self.0 as *const u32).read_volatile() } // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
     }
 }
-
-/// Main-loop fault-tick word (`0x3800_0600`); the FreeRTOS shims count SVCall
-/// and PendSV here and in the next word.
-pub const FAULT_TICK: Slot = Slot::at(0x3800_0600);
