@@ -38,7 +38,7 @@ records no inferred historical issues beyond the entries below.
 
 | EOQ id | Errata | Ask |
 |---|---|---|
-| `EOQ-006-ERRATA-005` | `ERRATA-005` | The checked-in DISCO BSP (`src/bsp/cm*/pac.rs`) has bring-up hand edits, so it cannot simply be regenerated. Fix its lint findings in place (and the template for future output), scope it out of rule 7 like `beetle-esp32c3`'s generated BSP, or regenerate and re-apply the hand edits? |
+| *(none)* | — | — |
 
 ---
 
@@ -598,8 +598,11 @@ undocumented unsafe blocks in `pac.rs`, and in hand-written files about 70
 other Clippy findings and 164 undocumented unsafe blocks (`main.rs` 93,
 `star_crawl.rs` 41, `sys_info.rs` 6, `crawl_buffers.rs` 5, `audio_scope.rs` 5,
 `ipc.rs` 4, `event_overlay.rs` 4, `config_menu.rs` 1). `telemetry.rs`'s three
-findings are fixed (`2eb7879`). How to treat the checked-in BSP is asked as
-`EOQ-006-ERRATA-005`.
+findings are fixed (`2eb7879`). How to treat the checked-in BSP was asked as
+`EOQ-006-ERRATA-005`; resolved 2026-11-15 (owner): fix it in place, keeping the
+bring-up hand edits, and fix the template for future output (CREATOR
+ERRATA-003). Done: both `pac.rs` files now pass board Clippy and have a
+`SAFETY` comment on every `unsafe` block; the CM7 and CM4 images build.
 
 ### Verification
 

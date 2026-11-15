@@ -1,5 +1,5 @@
 {
-  "edge_count": 7,
+  "edge_count": 8,
   "edges": [
     {
       "edge_type": "cites",
@@ -39,30 +39,37 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 65,
+      "line": 66,
       "source": "docs/bsp/ERRATA.md",
       "target": "EOQ-001-ERRATA-002"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 112,
+      "line": 113,
       "source": "docs/bsp/ERRATA.md",
       "target": "EOQ-002-ERRATA-002"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 201,
+      "source": "docs/bsp/ERRATA.md",
+      "target": "EOQ-006-ERRATA-005"
     }
   ],
   "family": "bsp",
   "kind_counts": {
-    "errata": 2
+    "errata": 3
   },
-  "object_count": 2,
+  "object_count": 3,
   "objects": [
     {
       "attrs": {},
       "doc": "docs/bsp/ERRATA.md",
       "family": "bsp",
       "kind": "errata",
-      "line": 33,
+      "line": 34,
       "obj_id": "bsp:ERRATA-001",
       "text": "Primary-only parser loses explicit virtual PLL source intent"
     },
@@ -71,9 +78,18 @@
       "doc": "docs/bsp/ERRATA.md",
       "family": "bsp",
       "kind": "errata",
-      "line": 59,
+      "line": 60,
       "obj_id": "bsp:ERRATA-002",
       "text": "Clock-admission test fails when ignored chipdb assets were regenerated"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/bsp/ERRATA.md",
+      "family": "bsp",
+      "kind": "errata",
+      "line": 153,
+      "obj_id": "bsp:ERRATA-003",
+      "text": "STM PAC template output fails Clippy and the unsafe-comment rule"
     }
   ],
   "schema_version": 2

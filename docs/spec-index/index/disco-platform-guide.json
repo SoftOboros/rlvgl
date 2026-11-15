@@ -1,5 +1,5 @@
 {
-  "edge_count": 18,
+  "edge_count": 17,
   "edges": [
     {
       "edge_type": "cites",
@@ -14,13 +14,6 @@
       "line": 13,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "SBC-INV-7"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 41,
-      "source": "docs/disco-platform-guide/ERRATA.md",
-      "target": "EOQ-006-ERRATA-005"
     },
     {
       "edge_type": "cites",
@@ -123,7 +116,7 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 849,
+      "line": 852,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "SBC-INV-7"
     }
@@ -220,7 +213,7 @@
       "doc": "docs/disco-platform-guide/ERRATA.md",
       "family": "disco-platform-guide",
       "kind": "errata",
-      "line": 616,
+      "line": 619,
       "obj_id": "disco-platform-guide:ERRATA-006",
       "text": "CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4"
     },
@@ -229,7 +222,7 @@
       "doc": "docs/disco-platform-guide/ERRATA.md",
       "family": "disco-platform-guide",
       "kind": "errata",
-      "line": 736,
+      "line": 739,
       "obj_id": "disco-platform-guide:ERRATA-007",
       "text": "Audio scope trace is flat: SAI4's kernel clock (PLL2 P) never runs"
     },
@@ -238,7 +231,7 @@
       "doc": "docs/disco-platform-guide/ERRATA.md",
       "family": "disco-platform-guide",
       "kind": "errata",
-      "line": 803,
+      "line": 806,
       "obj_id": "disco-platform-guide:ERRATA-008",
       "text": "Audio scope draws only the newest samples; most of the trace stays flat"
     }
