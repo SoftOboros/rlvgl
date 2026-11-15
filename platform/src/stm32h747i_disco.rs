@@ -52,6 +52,28 @@ use core::fmt::Write as _;
 #[cfg(feature = "semihosting")]
 use cortex_m_semihosting::hio;
 
+/// Fixed-address diagnostic words that probe-rs reads during DISCO bring-up
+/// (DISCO ERRATA-006). They land in D3 SRAM4 (`D3_TELEM`) and the
+/// `D1_DIAG` window of the DISCO example's `memory.x`. Writes happen only with
+/// the `disco_diag` feature: a downstream firmware's own linker may use those
+/// addresses, so a default build writes nothing.
+mod diag {
+    /// Write one diagnostic word at `addr`; a no-op without `disco_diag`.
+    #[inline(always)]
+    pub(super) fn put(addr: u32, val: u32) {
+        #[cfg(feature = "disco_diag")]
+        // SAFETY: with `disco_diag` the firmware's linker reserves `D3_TELEM`
+        // (`0x3800_0000`..`0x07FF`) and `D1_DIAG` (`0x2407_0000`..`0x01FF`) for
+        // these words (DISCO `memory.x`); nothing else is placed there, and a
+        // word write is atomic on the CM7, so a concurrent probe read is benign.
+        unsafe {
+            (addr as *mut u32).write_volatile(val); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        }
+        #[cfg(not(feature = "disco_diag"))]
+        let _ = (addr, val);
+    }
+}
+
 // Simple SDRAM bump allocator for framebuffer and large blocks.
 // Not thread-safe; intended for early boot allocations only.
 #[cfg(all(
@@ -225,14 +247,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         // can read them to diagnose how far boot progresses.
         #[inline(always)]
         fn d3(slot: u32, val: u32) {
-            // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-            // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-            // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-            // words are reserved by convention, not by the linker, and both regions are
-            // CM4-owned in memory.x (see the managed-memory proposal).
-            unsafe {
-                ((0x3800_0100u32 + slot * 4) as *mut u32).write_volatile(val); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            }
+            diag::put(0x3800_0100 + slot * 4, val);
         }
         d3(0, 0xB007_0001); // entered new()
 
@@ -785,11 +800,9 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         dbg(" px)\r\n");
 
         // Readback a few FB pixels for telemetry
-        // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-        // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-        // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-        // words are reserved by convention, not by the linker, and both regions are
-        // CM4-owned in memory.x (see the managed-memory proposal).
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
             d3(6, (fb_addr as *const u32).read_volatile()); // pixel[0] // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             d3(7, (fb_addr as *const u32).add(256).read_volatile()); // pixel[256] // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -800,11 +813,9 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         disp.setup_ltdc_layer(fb_addr, width, height);
 
         // Readback layer regs BEFORE GCR enable (no aliasing yet)
-        // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-        // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-        // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-        // words are reserved by convention, not by the linker, and both regions are
-        // CM4-owned in memory.x (see the managed-memory proposal).
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
             let l1cr = (0x5000_1084u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             let cfbar = (0x5000_10ACu32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -823,12 +834,12 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             dbg_hex(pfcr);
             dbg("\r\n");
             // Store at 0x24070120
-            (0x2407_0120u32 as *mut u32).write_volatile(0xBEEF_0002); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x2407_0124u32 as *mut u32).write_volatile(l1cr); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x2407_0128u32 as *mut u32).write_volatile(cfbar); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x2407_012Cu32 as *mut u32).write_volatile(cfblr); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x2407_0130u32 as *mut u32).write_volatile(cfblnr); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x2407_0134u32 as *mut u32).write_volatile(pfcr); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+            diag::put(0x2407_0120, 0xBEEF_0002);
+            diag::put(0x2407_0124, l1cr);
+            diag::put(0x2407_0128, cfbar);
+            diag::put(0x2407_012C, cfblr);
+            diag::put(0x2407_0130, cfblnr);
+            diag::put(0x2407_0134, pfcr);
         }
 
         #[cfg(feature = "sdram_ramtest")]
@@ -838,11 +849,9 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         }
 
         // Verify all layer registers before LTDCEN (no aliasing yet)
-        // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-        // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-        // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-        // words are reserved by convention, not by the linker, and both regions are
-        // CM4-owned in memory.x (see the managed-memory proposal).
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
             let l1_cr = (0x5000_1084u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             let l1_whpcr = (0x5000_1088u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -879,7 +888,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                 0xBEEF_EEEE, // end
             ];
             for (i, &v) in dump_vals.iter().enumerate() {
-                ((base_dump + i as u32 * 4) as *mut u32).write_volatile(v); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                diag::put(base_dump + i as u32 * 4, v);
             }
             dbg("  pre-LTDCEN: L1CR=");
             dbg_hex(l1_cr);
@@ -927,11 +936,9 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         dbg("\r\n");
 
         // Extended layer register readback
-        // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-        // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-        // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-        // words are reserved by convention, not by the linker, and both regions are
-        // CM4-owned in memory.x (see the managed-memory proposal).
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
             let whpcr = (0x5000_1088u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             let wvpcr = (0x5000_108Cu32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -1032,7 +1039,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                 0xD1A6_FFFF, // end sentinel
             ];
             for (i, &v) in vals.iter().enumerate() {
-                ((base + i as u32 * 4) as *mut u32).write_volatile(v); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                diag::put(base + i as u32 * 4, v);
             }
         }
         cortex_m::asm::delay(8_000_000); // ~20ms at 400 MHz
@@ -1129,15 +1136,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         dbg("  post-LTDCEN: WISR=");
         dbg_hex(wisr);
         dbg("\r\n");
-        // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-        // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-        // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-        // words are reserved by convention, not by the linker, and both regions are
-        // CM4-owned in memory.x (see the managed-memory proposal).
-        unsafe {
-            (0x2407_0060u32 as *mut u32).write_volatile(wisr); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x2407_0064u32 as *mut u32).write_volatile(0xAA55_AA55); // done marker // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-        }
+        diag::put(0x2407_0060, wisr);
+        diag::put(0x2407_0064, 0xAA55_AA55); // done marker
 
         // Backlight on
         #[allow(clippy::arithmetic_side_effects)]
@@ -1995,22 +1995,20 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         }
 
         // GPIO telemetry: verify clocks and pin config
-        const D3_GPIO: *mut u32 = 0x3800_0500u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-        // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-        // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-        // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-        // words are reserved by convention, not by the linker, and both regions are
-        // CM4-owned in memory.x (see the managed-memory proposal).
+        const D3_GPIO: u32 = 0x3800_0500;
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
             let ahb4enr = (0x5802_44E0u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             let gpiod_moder = (GPIOD as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             let gpiod_afrh = ((GPIOD + 0x24) as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             let gpiof_moder = (GPIOF as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            D3_GPIO.write_volatile(0x6F10_0001); // sentinel
-            D3_GPIO.add(1).write_volatile(ahb4enr);
-            D3_GPIO.add(2).write_volatile(gpiod_moder);
-            D3_GPIO.add(3).write_volatile(gpiod_afrh);
-            D3_GPIO.add(4).write_volatile(gpiof_moder);
+            diag::put(D3_GPIO, 0x6F10_0001); // sentinel
+            diag::put(D3_GPIO + 4, ahb4enr);
+            diag::put(D3_GPIO + 8, gpiod_moder);
+            diag::put(D3_GPIO + 12, gpiod_afrh);
+            diag::put(D3_GPIO + 16, gpiof_moder);
         }
 
         // ── FMC SDRAM controller init ───────────────────────────────────
@@ -2047,14 +2045,12 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         }
 
         // D3 SRAM telemetry base for SDRAM reinit
-        const D3: *mut u32 = 0x3800_0400u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-        // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-        // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-        // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-        // words are reserved by convention, not by the linker, and both regions are
-        // CM4-owned in memory.x (see the managed-memory proposal).
+        const D3: u32 = 0x3800_0400;
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.write_volatile(0x5D_000001); // entered reinit
+            diag::put(D3, 0x5D_000001); // entered reinit
 
             // FMC peripheral reset + full JEDEC reinit at post-HAL clock.
             // The early PAC init (SDCLK=0b10) runs at 32 MHz. After HAL
@@ -2063,8 +2059,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
 
             let old_sdcr1 = FMC_SDCR1.read_volatile();
             let old_sdsr = FMC_SDSR.read_volatile();
-            D3.add(1).write_volatile(old_sdcr1); // old SDCR1
-            D3.add(4).write_volatile(old_sdsr); // old SDSR
+            diag::put(D3 + 4, old_sdcr1); // old SDCR1
+            diag::put(D3 + 16, old_sdsr); // old SDSR
 
             // Step 1: FMC peripheral reset via RCC_AHB3RSTR bit 12
             const RCC_AHB3RSTR: *mut u32 = (0x5802_4400 + 0x7C) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -2086,7 +2082,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
 
             // Verify reset cleared SDCR1
             let post_reset_sdcr1 = FMC_SDCR1.read_volatile();
-            D3.add(10).write_volatile(post_reset_sdcr1); // should be 0x02D0
+            diag::put(D3 + 40, post_reset_sdcr1); // should be 0x02D0
 
             // Step 2: Configure SDRAM Bank 2 registers.
             // SDCR1: shared bits only (SDCLK, RBURST, RPIPE). Bank-specific
@@ -2130,50 +2126,40 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         // Step 4: Full JEDEC cold init at the new clock rate (RM0399 §23.9.3).
         // Capture SDSR after each command to verify execution.
         sdram_cmd(0b001, 0, 0); // clock config enable
-        // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-        // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-        // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-        // words are reserved by convention, not by the linker, and both regions are
-        // CM4-owned in memory.x (see the managed-memory proposal).
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.add(11).write_volatile(FMC_SDSR.read_volatile());
+            diag::put(D3 + 44, FMC_SDSR.read_volatile());
         } // SDSR after clk_en
         cortex_m::asm::delay(1_000_000); // generous 2.5 ms (≥ 100 µs required)
         sdram_cmd(0b010, 0, 0); // precharge all
-        // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-        // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-        // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-        // words are reserved by convention, not by the linker, and both regions are
-        // CM4-owned in memory.x (see the managed-memory proposal).
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.add(12).write_volatile(FMC_SDSR.read_volatile());
+            diag::put(D3 + 48, FMC_SDSR.read_volatile());
         } // SDSR after precharge
         sdram_cmd(0b011, 7, 0); // 8× auto-refresh
-        // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-        // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-        // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-        // words are reserved by convention, not by the linker, and both regions are
-        // CM4-owned in memory.x (see the managed-memory proposal).
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.add(13).write_volatile(FMC_SDSR.read_volatile());
+            diag::put(D3 + 52, FMC_SDSR.read_volatile());
         } // SDSR after refresh
         sdram_cmd(0b100, 0, 0x0230); // load mode register (BL=1, CAS=3, sequential)
-        // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-        // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-        // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-        // words are reserved by convention, not by the linker, and both regions are
-        // CM4-owned in memory.x (see the managed-memory proposal).
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.add(14).write_volatile(FMC_SDSR.read_volatile());
+            diag::put(D3 + 56, FMC_SDSR.read_volatile());
         } // SDSR after LMR
         sdram_cmd(0b000, 0, 0); // normal mode
-        // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-        // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-        // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-        // words are reserved by convention, not by the linker, and both regions are
-        // CM4-owned in memory.x (see the managed-memory proposal).
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.add(15).write_volatile(FMC_SDSR.read_volatile());
+            diag::put(D3 + 60, FMC_SDSR.read_volatile());
         } // SDSR after normal
 
         // Refresh: 64 ms / 4096 rows at 100 MHz → 1562; use 683 (conservative)
@@ -2185,15 +2171,13 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         sdram_busy_wait();
 
         // Also capture SDCMR readback, BCR1, SDTR1 for full picture
-        // SAFETY: telemetry breadcrumbs. Register reads are volatile reads of fixed
-        // addresses; breadcrumb words live in D3 SRAM4 or the D1_CM4 AXI SRAM share,
-        // outside every CM7 allocation (CM7 data, heap and stack are in DTCM). The
-        // words are reserved by convention, not by the linker, and both regions are
-        // CM4-owned in memory.x (see the managed-memory proposal).
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.add(16).write_volatile(FMC_SDCMR.read_volatile()); // SDCMR (should be 0)
-            D3.add(17).write_volatile(FMC_BCR1.read_volatile()); // BCR1
-            D3.add(18).write_volatile(FMC_SDTR1.read_volatile()); // SDTR1
+            diag::put(D3 + 64, FMC_SDCMR.read_volatile()); // SDCMR (should be 0)
+            diag::put(D3 + 68, FMC_BCR1.read_volatile()); // BCR1
+            diag::put(D3 + 72, FMC_SDTR1.read_volatile()); // SDTR1
         }
 
         // Diagnostics: readback registers + multi-address RAM test
@@ -2203,8 +2187,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         unsafe {
             let new_sdcr1 = FMC_SDCR1.read_volatile();
             let new_sdsr = FMC_SDSR.read_volatile();
-            D3.add(2).write_volatile(new_sdcr1); // new SDCR1
-            D3.add(5).write_volatile(new_sdsr); // new SDSR
+            diag::put(D3 + 8, new_sdcr1); // new SDCR1
+            diag::put(D3 + 20, new_sdsr); // new SDSR
 
             // Write 4 distinct values to 4 widely-spaced addresses
             let p0 = 0xD000_0000u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -2221,11 +2205,11 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             let r1 = p1.read_volatile();
             let r2 = p2.read_volatile();
             let r3 = p3.read_volatile();
-            D3.add(6).write_volatile(r0); // expect 0xCAFE_0000
-            D3.add(7).write_volatile(r1); // expect 0xCAFE_1111
-            D3.add(8).write_volatile(r2); // expect 0xCAFE_2222
-            D3.add(9).write_volatile(r3); // expect 0xCAFE_3333
-            D3.write_volatile(0x5D_000002); // reinit complete
+            diag::put(D3 + 24, r0); // expect 0xCAFE_0000
+            diag::put(D3 + 28, r1); // expect 0xCAFE_1111
+            diag::put(D3 + 32, r2); // expect 0xCAFE_2222
+            diag::put(D3 + 36, r3); // expect 0xCAFE_3333
+            diag::put(D3, 0x5D_000002); // reinit complete
         }
 
         0xD000_0000

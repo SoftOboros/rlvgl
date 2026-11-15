@@ -61,6 +61,10 @@ default = []
 regression = []
 ## Enable optional SDRAM RAM test blocks in platform
 sdram_ramtest = []
+## Fixed-address bring-up diagnostics on STM32H747I-DISCO (DISCO ERRATA-006):
+## writes words that probe-rs reads into D3 SRAM4 and D1 AXI SRAM. Enable only
+## when the firmware's linker reserves those windows (the DISCO example does).
+disco_diag = []
 ## Zephyr builds of the DISCO display path: send a single panel reset pulse
 ## (a second pulse corrupts the FT5336 touch sensor; DISCO ERRATA-003).
 zephyr = []

@@ -652,6 +652,14 @@ assertions; the buffers land at `0x3800_0800` and `0x3800_1000`; board Clippy
 and the CM7 build pass on both lanes; a host test shows a second claim fails,
 with a negative control. A bench round shows the audio scope still works.
 
+Stage B, library part (2026-11-14, CRATES-CI-00 §15 0.1.41): all 35
+fixed-address diagnostic writes in `rlvgl-platform`'s `stm32h747i_disco.rs` go
+through one private `diag::put`, which writes only with the new `disco_diag`
+feature; the DISCO example enables it. Two `unsafe` blocks that held only those
+writes are gone; the remaining ones keep a corrected `SAFETY` comment (register
+reads only). Board Clippy with and without `disco_diag`, the strict discipline
+scanner and the CM7 release build pass on both lanes (docker-vm, local).
+
 Stage A evidence (docker-vm, local, 2026-11-14): `ClaimOnce` host tests pass
 on stable 1.100.0 and nightly 1.102.0; with the claim guard removed the test
 fails (negative control). Strict discipline scanner, platform board Clippy and

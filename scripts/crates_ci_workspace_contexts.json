@@ -582,7 +582,7 @@
         {
           "name": "rlvgl-example-disco",
           "manifest": "examples/stm32h747i-disco/Cargo.toml",
-          "manifest_sha256": "38ea0e86811bd260fb76f518fa70634e753595589a22b577f3897c1f637e9459",
+          "manifest_sha256": "34aa3202b2958d1b68282dfe71bdadba97003fe4003dd920dea2123279f783ea",
           "targets": [
             "examples/stm32h747i-disco/build.rs",
             "examples/stm32h747i-disco/src/cm4_main.rs",
@@ -680,7 +680,7 @@
         {
           "name": "rlvgl-platform",
           "manifest": "platform/Cargo.toml",
-          "manifest_sha256": "187bd26b5658c164c057407fa7bbb10ab4e258e1441e61e9291acfaad1a4f6b0",
+          "manifest_sha256": "e80eaef702449798cab4d0c6c89b6e9bbe99dd450ebf46543b63034811c91647",
           "targets": [
             "platform/examples/leak.rs",
             "platform/src/lib.rs",
