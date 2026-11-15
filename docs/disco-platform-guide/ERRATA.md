@@ -38,7 +38,7 @@ records no inferred historical issues beyond the entries below.
 
 | EOQ id | Errata | Ask |
 |---|---|---|
-| *(none)* | — | — |
+| `EOQ-007-ERRATA-009` | `ERRATA-009` | How should the example's unsound safe functions be fixed: `unsafe fn` with `# Safety` (minimal, like ERRATA-004), or claim-once ownership (like ERRATA-006's `ClaimOnce`)? And where should the D2 A8 overlay buffer live, given it overlaps CM4's RAM (ERRATA-006 correction)? |
 
 ---
 
@@ -51,6 +51,7 @@ records no inferred historical issues beyond the entries below.
 | `ERRATA-003` | Zephyr builds always send the second panel reset pulse | 🟡 diagnosed | DISCO Zephyr port; `platform/src/display_init.rs` | 2026-11-14 |
 | `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🟡 items A-I implemented in the 0.3.0 line; hosted verification pending | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
 | `ERRATA-005` | `stm32h747i-disco` example cannot pass board-target Clippy or rule 7 | 🟡 diagnosed | Register-Mashing Discipline rule 7; CREATOR BSP templates | 2026-11-14 |
+| `ERRATA-009` | Safe example functions hand out aliasing `&'static mut` or write through unchecked pointers | 🔴 open | `examples/stm32h747i-disco/src/{crawl_buffers,ipc}.rs`; Register-Mashing rules 3 and 7 | 2026-11-15 |
 | `ERRATA-008` | Audio scope draws only the newest samples; most of the trace stays flat | 🟢 resolved (bench-verified) | `examples/stm32h747i-disco/src/main.rs` (audio scope) | 2026-11-15 |
 | `ERRATA-007` | Audio scope trace is flat: SAI4's kernel clock (PLL2 P) never runs | 🟢 resolved (bench-verified) | `platform/src/sai4_pdm.rs`, `mic_capture.rs`; example clock setup | 2026-11-15 |
 | `ERRATA-006` | CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4 | 🟡 diagnosed | `examples/stm32h747i-disco/memory*.x`, `MEMORY.md`; Register-Mashing Discipline rules 1 and 4 | 2026-11-14 |
@@ -640,8 +641,18 @@ in both, from about 160 literals in six example files, the FreeRTOS C shims and
 | `0x3800_1C00`–`0x1C8F` | example `cpu_stats.rs` | CPU and engine statistics |
 | `0x2407_0000`–`0x0134` | `rlvgl-platform` (`stm32h747i_disco.rs`), read by example `main.rs` | LTDC/DSI diagnostic breadcrumbs |
 
-No current collision: the CM4 image keeps its data in D2 SRAM (`0x3000_0000`,
-256 KB) and places nothing in SRAM4 or `D1_CM4`. `WIFI-TELEMETRY.md` documents
+No current collision in SRAM4 or `D1_CM4`: the CM4 image keeps its data in
+D2 SRAM (`0x3000_0000`, 256 KB) and places nothing there.
+
+**Correction, 2026-11-15: there is a collision in D2 SRAM.** The CM7 overlay
+code uses an A8 staging buffer at `0x3000_0000` (`A8_BUF` in
+`event_overlay.rs`, 100,320 bytes, and `star_crawl.rs`, 288,000 bytes, up to
+`0x3004_6500`). `memory_cm4.x` places CM4's `RAM` (its `.data`, `.bss` and
+stack) at `0x3000_0000`, 256 KB. When the paired CM4 image runs (the CM7
+publishes `evt_frame_rendered` so the CM4 can leave its startup wait), CM7
+overlay drawing overwrites live CM4 memory. The CM7 `memory.x` declares no D2
+region besides `MAILBOX`. Not yet fixed; it needs a region decision (move the
+A8 buffer, or carve it out of CM4's RAM in both linker files). `WIFI-TELEMETRY.md` documents
 CPU statistics at `0x3800_0800`+, which is stale: the code uses `0x3800_1C00`+,
 and `0x0800` holds the PDM banks.
 
@@ -839,6 +850,52 @@ the whole trace is live. Builds and formatting clean.
 ### Tracking
 
 Found while verifying ERRATA-007.
+
+---
+
+## ERRATA-009 — Safe example functions hand out aliasing `&'static mut` or write through unchecked pointers
+
+**Status:** 🔴 open — found while writing rule-7 `SAFETY` comments; fix needs `EOQ-007-ERRATA-009`
+**First seen:** 2026-11-15
+**Owning phase:** `examples/stm32h747i-disco/src/crawl_buffers.rs`, `ipc.rs`;
+Register-Mashing Discipline rules 3 and 7 (`CLAUDE.md`)
+
+### Symptom
+
+Pinned to `65f29c5`. Safe public functions in the DISCO example rely on caller
+discipline that the type system does not enforce:
+
+| Function | Problem |
+|---|---|
+| `crawl_buffers::build_star_crawl_window` | Builds three `&'static mut [u8]` from fixed SDRAM at `0xD100_0000` on every call; a second call while the first window lives aliases them. Its doc asks the caller not to activate another effect sharing the region. |
+| `crawl_buffers::frame_scratch_surface` | Returns a `Surface<'static>` over a fresh `&'static mut [u8]` at a fixed SDRAM address on every call; two live surfaces alias. |
+| `crawl_buffers::rotate_frame_to_portrait` | Writes through the caller's raw `dst: *mut u8` with no length; any caller can write outside the framebuffer. |
+| `ipc::cmd_queue`, `ipc::evt_queue` | Return a fresh `&'static mut` to the cross-core mailbox on every call; calls alias each other, and the CM4 accesses the same memory concurrently, which a Rust `&mut` does not permit. |
+
+### Root cause
+
+These predate rule 7 and the ownership types: they wrap fixed-address memory
+in safe signatures. The same pattern ERRATA-004 removed from `rlvgl-platform`.
+
+### Fix
+
+Owner decision `EOQ-007-ERRATA-009`. Options: (a) `unsafe fn` with `# Safety`
+for each, callers document their use (minimal, like ERRATA-004); (b) ownership
+by construction: `ClaimOnce` for the SDRAM regions and a bounded destination
+type for the rotation, and atomics or volatile access (not `&mut`) for the
+shared mailbox (larger). The D2 A8 buffer's overlap with CM4 RAM (ERRATA-006
+correction) is decided alongside.
+
+### Verification
+
+After the fix, no safe function in the example can produce aliasing mutable
+references or write outside its buffer; an ARM compile-fail fixture shows the
+old safe calls no longer compile (if option (a)).
+
+### Tracking
+
+Found during DISCO ERRATA-005 (rule-7 comments). Related: ERRATA-004,
+ERRATA-006.
 
 ---
 
