@@ -19,7 +19,7 @@
 | EOQ id | Errata | Ask |
 | --- | --- | --- |
 | `EOQ-001-ERRATA-002` | `ERRATA-002` | Superseded 2026-11-14 by the diagnosis; neither original option fits (both the producer and the reader are wrong). See `EOQ-002-ERRATA-002`. |
-| `EOQ-002-ERRATA-002` | `ERRATA-002` | Approve the fix (the pipeline writes the tar database; both creator readers pick the parser by format) and allocate `rlvgl-chips-stm` 0.2.1 so crates.io stops shipping the broken database? |
+| `EOQ-002-ERRATA-002` | `ERRATA-002` | Resolved 2026-11-14: fix approved and `rlvgl-chips-stm` 0.2.1 allocated (CRATES-CI-00 §15 0.1.40). |
 
 The owner accepted source admission before code; no already disposed policy question is fabricated. Any new normative choice stops execution for owner review.
 
@@ -58,7 +58,8 @@ CREATOR-00 §15 revision 0.1.0 records accepted semantics before code. Old gener
 
 ## ERRATA-002 — Clock-admission test fails when ignored chipdb assets were regenerated
 
-**Status:** 🟡 diagnosed 2026-11-14 — fix proposed; awaits `EOQ-002-ERRATA-002`
+**Status:** 🟡 diagnosed — fix landed in the 0.3.0 line; corrected on crates.io when
+`rlvgl-chips-stm` 0.2.1 is published
 **First seen:** 2026-11-14
 **Owning phase:** CREATOR-00, [concepts](CREATOR-00-CONCEPTS.md)
 **EOQ:** `EOQ-001-ERRATA-002`
@@ -101,9 +102,10 @@ Diagnosed 2026-11-14 in a docker-vm container:
    decompressed data as tar first. On the flat blob the first header is
    `>loader.bin.zst` plus binary, so reading the checksum field fails ("numeric
    field did not have utf-8 text"); the `?` returns that error, and the
-   flat-format fallback after the loop is never reached. The fallback runs only
-   when the tar parse finds no entries, as with the empty database a fresh
-   checkout builds, which is why the test passes there.
+   flat-format fallback after the loop is never reached. In a fresh checkout
+   there is no asset, so `build.rs` embeds the committed `db/loader.bin.zst`
+   tar and the test passes. (Corrected 2026-11-14: an earlier version of this
+   entry said a fresh checkout builds an empty database.)
 
 ### Fix
 
@@ -114,6 +116,8 @@ Proposed, awaiting `EOQ-002-ERRATA-002`:
   from its scrape output, and stops packing the `db/` directory. The flat
   packer stays only for the other vendor crates that use it.
 - **Readers:** `load_mcu_af` and `board_import.rs` choose the parser by format
+  (`board_import.rs` turned out not to be compiled: no module declares it, so
+  only `bsp_gen.rs` changed)
   (`ustar` magic at offset 257 means tar, otherwise flat), so an unexpected
   format yields the right error or the fallback, not a misleading tar error.
 - **Guard:** a `rlvgl-chips-stm` test that the embedded database is a tar
@@ -129,6 +133,16 @@ job on both lanes (CRATES-CI-00 §15 0.1.29); the publish path is affected.
 
 Running the vendor database build and the board pipeline and then this test in
 one checkout passes on both lanes.
+
+Implemented 2026-11-14 (CRATES-CI-00 §15 0.1.40). In a docker-vm container
+checkout (local, stable 1.100.0): the new guard `tests/db_format.rs` fails on
+the old flat asset ("not a tar archive"), which is the negative control. The
+new pipeline writes a tar asset (1.3 MB: `ip.json`, 2,017 MCU files, 251
+boards; the committed loader has 253 boards, the difference being boards the
+pipeline skips or fails to convert) and its guard passes. The clock-admission
+test that first exposed this passes with the regenerated asset. The new
+format-detection unit test fails when detection is forced to "tar" (negative
+control).
 
 ### Tracking
 

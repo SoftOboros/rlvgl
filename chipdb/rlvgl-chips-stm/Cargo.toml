@@ -1,9 +1,10 @@
 # Configuration for rlvgl-chips-stm crate.
 [package]
 name = "rlvgl-chips-stm"
-version = "0.2.0"
+version = "0.2.1"
 authors = ["Ira Abbott <ira@softoboros.com>"]
 edition = "2021"
+rust-version = "1.88"
 license = "BSD-3-Clause"
 description = "STM32 Chip Database for use in code generation."
 publish = true

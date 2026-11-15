@@ -6148,7 +6148,7 @@ dependencies = [
 
 [[package]]
 name = "rlvgl-chips-stm"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "zstd 0.12.4",

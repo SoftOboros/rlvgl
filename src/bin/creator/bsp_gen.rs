@@ -380,10 +380,18 @@ impl crate::bsp::af::AfProvider for McuAf {
     }
 }
 
+/// Whether decompressed STM database bytes are a tar archive (`ustar` magic
+/// at offset 257) rather than the legacy flat `>name ... <` format. The format
+/// decides the parser: trying tar on flat data fails on its first header and
+/// hid the flat fallback (CREATOR ERRATA-002).
+fn stm_db_is_tar(data: &[u8]) -> bool {
+    data.get(257..262) == Some(b"ustar".as_slice())
+}
+
 fn load_mcu_af(mcu: &str) -> Result<McuAf> {
     let blob = stm::raw_db();
     let data = zstd::decode_all(blob)?;
-    {
+    if stm_db_is_tar(&data) {
         let mut archive = tar::Archive::new(std::io::Cursor::new(&data));
         let target = format!("mcu/{mcu}.json");
         let mut buf = Vec::new();
@@ -398,8 +406,9 @@ fn load_mcu_af(mcu: &str) -> Result<McuAf> {
                 });
             }
         }
+        return Err(anyhow!("MCU '{}' not found in STM database", mcu));
     }
-    // Legacy flat format fallback
+    // Legacy flat format
     let files = parse_raw_db(&data);
     let mcu_json = files
         .get("mcu.json")
@@ -837,6 +846,21 @@ mod tests {
                 .unwrap()
                 .contains("pub fn init_clocks")
         );
+    }
+
+    #[test]
+    fn stm_db_format_is_detected_not_guessed() {
+        // CREATOR ERRATA-002: the broken published asset decompresses to a flat
+        // blob whose first entry is binary; it must not be read as tar.
+        let mut flat = b">loader.bin.zst
+".to_vec();
+        flat.extend_from_slice(&[0x28, 0xb5, 0x2f, 0xfd, 0x04, 0x68]);
+        flat.resize(600, 0x5d);
+        assert!(!super::stm_db_is_tar(&flat));
+        let mut tar = vec![0u8; 1024];
+        tar[257..263].copy_from_slice(b"ustar ");
+        assert!(super::stm_db_is_tar(&tar));
+        assert!(!super::stm_db_is_tar(b"short"));
     }
 
     #[test]

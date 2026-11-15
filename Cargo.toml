@@ -277,7 +277,7 @@ version = "0.2.0"
 path = "chips/stm/bsps"
 optional = true
 [dependencies.rlvgl-chips-stm]
-version = "0.2.0"
+version = "0.2.1"
 path = "chipdb/rlvgl-chips-stm"
 optional = true
 
@@ -343,7 +343,7 @@ tempfile = "3"
 # eframe::App impls; `wgpu` is the offscreen renderer (works headless,
 # INV-C5); `snapshot` enables threshold-compared image snapshots (INV-C4).
 egui_kittest = { version = "0.33.3", features = ["eframe", "snapshot", "wgpu"] }
-rlvgl-chips-stm = { version = "0.2.0", path = "chipdb/rlvgl-chips-stm" }
+rlvgl-chips-stm = { version = "0.2.1", path = "chipdb/rlvgl-chips-stm" }
 rlvgl-chips-nrf = { version = "0.2.0", path = "chipdb/rlvgl-chips-nrf" }
 rlvgl-chips-esp = { version = "0.2.1", path = "chipdb/rlvgl-chips-esp" }
 rlvgl-chips-nxp = { version = "0.2.0", path = "chipdb/rlvgl-chips-nxp" }

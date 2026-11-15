@@ -3,12 +3,12 @@
   "workspaces": [
     {
       "descriptor": "Cargo.toml",
-      "descriptor_sha256": "47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991",
+      "descriptor_sha256": "cc97cc385b3a769d64458cd3fc5f80fb2775af934be12a018d2cfed5ac39ac67",
       "members": [
         {
           "name": "rlvgl",
           "manifest": "Cargo.toml",
-          "manifest_sha256": "47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991",
+          "manifest_sha256": "cc97cc385b3a769d64458cd3fc5f80fb2775af934be12a018d2cfed5ac39ac67",
           "targets": [
             "src/bin/rlvgl_creator/main.rs",
             "src/lib.rs",
@@ -239,10 +239,11 @@
         {
           "name": "rlvgl-chips-stm",
           "manifest": "chipdb/rlvgl-chips-stm/Cargo.toml",
-          "manifest_sha256": "41ce21de0af2c6e3d1c1db88a2953bdac0f05ced14f73d3f61cc797d3453b9fe",
+          "manifest_sha256": "f8dd03ad668ec7c7c6fd6697c4d1be053e756208d54f6528446ab38fe090f89f",
           "targets": [
             "chipdb/rlvgl-chips-stm/build.rs",
-            "chipdb/rlvgl-chips-stm/src/lib.rs"
+            "chipdb/rlvgl-chips-stm/src/lib.rs",
+            "chipdb/rlvgl-chips-stm/tests/db_format.rs"
           ],
           "shared_files": [
             {
