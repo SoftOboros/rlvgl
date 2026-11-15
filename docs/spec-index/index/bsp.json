@@ -1,5 +1,5 @@
 {
-  "edge_count": 8,
+  "edge_count": 7,
   "edges": [
     {
       "edge_type": "cites",
@@ -39,21 +39,14 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 61,
-      "source": "docs/bsp/ERRATA.md",
-      "target": "EOQ-002-ERRATA-002"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 64,
+      "line": 65,
       "source": "docs/bsp/ERRATA.md",
       "target": "EOQ-001-ERRATA-002"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 110,
+      "line": 112,
       "source": "docs/bsp/ERRATA.md",
       "target": "EOQ-002-ERRATA-002"
     }

@@ -13,7 +13,6 @@
     "rlvgl-chips-renesas": "0.2.0",
     "rlvgl-chips-rp2040": "0.2.0",
     "rlvgl-chips-silabs": "0.2.1",
-    "rlvgl-chips-stm": "0.2.0",
     "rlvgl-chips-ti": "0.2.1",
     "rlvgl-core": "0.2.8",
     "rlvgl-decomp": "0.2.3",

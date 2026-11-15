@@ -33,15 +33,24 @@ find chips/stm/STM32_open_pin_data/boards -name "*.ioc" | while read -r ioc; do
   fi
   python3 tools/afdb/st_ioc_board.py --ioc "$ioc" --mcu-root "$SCRAPE_OUT/mcu" --board "$bname" --output "$SCRAPE_OUT/boards/$bname.json" || true
 done
-python3 tools/gen_pins.py --input "$SCRAPE_OUT/boards" --output chipdb/rlvgl-chips-stm/db
+# gen_pins output goes to the temp dir: writing it into chipdb/rlvgl-chips-stm/db
+# put it beside the committed loader.bin.zst, and the old flat packer then
+# bundled both into the asset (CREATOR ERRATA-002).
+python3 tools/gen_pins.py --input "$SCRAPE_OUT/boards" --output "$TMP_DIR/db"
 
-export RLVGL_CHIP_SRC=$PWD/chipdb/rlvgl-chips-stm/db
-cargo test -p rlvgl-chips-stm
+export RLVGL_CHIP_SRC="$TMP_DIR/db"
+cargo test -p rlvgl-chips-stm --lib
 
+# The asset is the tar layout rlvgl-creator reads, as in db/loader.bin.zst:
+# ip.json, mcu/<MCU>.json and boards/<board>.json (not the combined mcu.json).
 mkdir -p "$(dirname "$ASSET_BIN")"
-python3 tools/pack_chipdb.py --input chipdb/rlvgl-chips-stm/db --output "$ASSET_BIN"
+tar -C "$SCRAPE_OUT" -cf "$TMP_DIR/chipdb.tar" ./ip.json ./mcu ./boards
+zstd -19 -q -f "$TMP_DIR/chipdb.tar" -o "$ASSET_BIN"
 
 du -h "$ASSET_BIN"
+
+# Guard: the crate must embed what the creator can read.
+cargo test -p rlvgl-chips-stm --test db_format
 
 if [[ "$KEEP_TEMP" -eq 0 ]]; then
   rm -rf "$TMP_DIR"

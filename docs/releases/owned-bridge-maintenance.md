@@ -46,6 +46,7 @@ tag.
 | `rlvgl-ui` | 0.3.0 | Re-exports widgets types |
 | `rlvgl-app-disco-demo` | 0.3.0 | Public API uses `rlvgl_platform::Screen` |
 | `rlvgl-app-demo` | 0.2.6 | Dependency requirements only; no affected type in its public API |
+| `rlvgl-chips-stm` | 0.2.1 | STM database the creator can read; 0.2.0 shipped an unreadable one (CREATOR ERRATA-002, CRATES-CI-00 §15 0.1.40) |
 | `rlvgl-playit` | 0.2.5 | Declares the Rust 1.88 floor (its published 1.85 is false, CRATES-CI ERRATA-005); `let`-chain Clippy fix (CRATES-CI-00 §15 0.1.37) |
 | `ratatui-rlvgl` | 0.1.2 | Unchanged from v0.2.8 |
 | `rlvgl-api` | 0.2.2 | Unchanged from v0.2.8 |
