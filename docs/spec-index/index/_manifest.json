@@ -49,7 +49,7 @@
     "crates-ci": 125,
     "creator": 10,
     "dcb": 56,
-    "disco-platform-guide": 7,
+    "disco-platform-guide": 8,
     "dpr": 26,
     "font": 57,
     "input": 13,
@@ -65,5 +65,5 @@
   },
   "schema_version": 2,
   "total_edges": 1696,
-  "total_objects": 2364
+  "total_objects": 2365
 }

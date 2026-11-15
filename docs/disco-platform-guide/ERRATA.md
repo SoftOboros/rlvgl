@@ -51,6 +51,7 @@ records no inferred historical issues beyond the entries below.
 | `ERRATA-003` | Zephyr builds always send the second panel reset pulse | 🟡 diagnosed | DISCO Zephyr port; `platform/src/display_init.rs` | 2026-11-14 |
 | `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🔴 open (A-H implemented; 0.3.0 admitted; item I pending DCB) | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
 | `ERRATA-005` | `stm32h747i-disco` example cannot pass board-target Clippy or rule 7 | 🟡 diagnosed | Register-Mashing Discipline rule 7; CREATOR BSP templates | 2026-11-14 |
+| `ERRATA-006` | CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4 | 🟡 diagnosed | `examples/stm32h747i-disco/memory*.x`, `MEMORY.md`; Register-Mashing Discipline rules 1 and 4 | 2026-11-14 |
 
 ---
 
@@ -572,6 +573,76 @@ passes on both lanes, with a negative control as in ERRATA-001.
 
 Split from ERRATA-001 (rule 7) so the platform fix could land. Related:
 ERRATA-002 (board-target Clippy coverage), CREATOR ERRATA-001 (same generator).
+
+---
+
+## ERRATA-006 — CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4
+
+**Status:** 🟡 diagnosed — owner accepted the direction 2026-11-14 (managed buffers,
+named regions, one typed telemetry block); stage A in progress
+**First seen:** 2026-11-14
+**Owning phase:** `examples/stm32h747i-disco/memory.x`, `memory_cm4.x` and
+`MEMORY.md`; Register-Mashing Discipline rules 1 and 4 (`CLAUDE.md`)
+
+### Symptom
+
+Pinned to `8cf910f`. `memory.x` and `memory_cm4.x` give all of D3 SRAM4
+(`0x3800_0000`, 64 KB) and the `D1_CM4` AXI slice (`0x2406_0000`, 128 KB) to
+CM4, and `MEMORY.md` says the same. CM7 code nevertheless uses fixed addresses
+in both, from about 160 literals in six example files, the FreeRTOS C shims and
+`rlvgl-platform`:
+
+| Range | Used by | Use |
+|---|---|---|
+| `0x3800_0000`–`0x07FF` | example (`main.rs`, `config_menu.rs`, `freertos_entry.rs`, `zephyr_entry.rs`, `sys_info.rs`), `freertos/src/ffi_shims.c`, `rlvgl-platform` (`stm32h747i_disco.rs`, `0x3800_0100`+) | debug breadcrumbs read with probe-rs |
+| `0x3800_0800`–`0x0FFF` | example `main.rs` | BDMA microphone PDM banks (BDMA reaches only SRAM4) |
+| `0x3800_1000`–`0x186F` | example `main.rs` | CPU PCM scratch, 1,080 `i16`, re-created as a slice on every poll |
+| `0x3800_1C00`–`0x1C8F` | example `cpu_stats.rs` | CPU and engine statistics |
+| `0x2407_0000`–`0x0134` | `rlvgl-platform` (`stm32h747i_disco.rs`), read by example `main.rs` | LTDC/DSI diagnostic breadcrumbs |
+
+No current collision: the CM4 image keeps its data in D2 SRAM (`0x3000_0000`,
+256 KB) and places nothing in SRAM4 or `D1_CM4`. `WIFI-TELEMETRY.md` documents
+CPU statistics at `0x3800_0800`+, which is stale: the code uses `0x3800_1C00`+,
+and `0x0800` holds the PDM banks.
+
+### Root cause
+
+The addresses grew as bring-up breadcrumbs without a linker-level owner, so the
+ownership the linker files state and the ownership the code assumes diverged.
+The library case is the serious one: `rlvgl-platform`'s DISCO module writes
+fixed addresses in RAM that a downstream firmware's own linker may have given to
+live data.
+
+### Fix
+
+Owner direction 2026-11-14: memory used for DMA is allocated and managed rather
+than made unsafe at each use; SRAM4 is split into named regions; breadcrumbs
+become one typed telemetry block. Stages:
+
+- **A (this change):** the linker files declare the CM7 regions at the
+  addresses in use (telemetry, DMA, scratch, statistics in SRAM4; a diagnostic
+  window in `D1_CM4`), and CM4 keeps the rest. A `ClaimOnce` primitive in
+  `rlvgl-platform::hwcore` hands out a `'static` buffer exactly once from a
+  linker-placed region; the PDM banks and PCM scratch use it, which removes the
+  example's last ERRATA-004 stopgap and the per-poll PCM slice.
+- **B (next, needs an admission):** one `#[repr(C)]` telemetry block per
+  region at the same addresses, replacing the literals, and a feature that the
+  example enables for `rlvgl-platform`'s fixed-address diagnostics, so
+  downstream firmware no longer gets them by default. The feature is a manifest
+  change (CRATES-CI admission).
+
+### Verification
+
+Stage A: the CM7 and CM4 images link with the new regions and the placement
+assertions; the buffers land at `0x3800_0800` and `0x3800_1000`; board Clippy
+and the CM7 build pass on both lanes; a host test shows a second claim fails,
+with a negative control. A bench round shows the audio scope still works.
+
+### Tracking
+
+Found while reviewing the "unmanaged DMA memory" limitation in the v0.3.0
+release record. Related: ERRATA-004 (the PDM stopgap), ERRATA-005 (about 80 of
+its hand-written unsafe sites are these literals).
 
 ---
 
