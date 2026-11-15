@@ -23,7 +23,6 @@ const PANEL_H: i32 = 360;
 const PANEL_PADDING: i32 = 16;
 // PANEL_RADIUS imported from draw_helpers
 const TITLE_HEIGHT: i32 = 32;
-const CLOSE_SIZE: i32 = 40;
 const ROW_HEIGHT: i32 = 30;
 const CLEAR_FRAMES: u8 = 3;
 const RIGHT_COMMAND_STRIP_X: i32 = 720;
@@ -102,16 +101,6 @@ impl FileBrowserPanel {
         if self.browser.has_pending_navigation() {
             self.browser
                 .apply_navigation(&mut *self.storage.borrow_mut());
-        }
-    }
-
-    /// Close button bounds (top-right corner of the panel).
-    fn close_bounds(&self) -> Rect {
-        Rect {
-            x: self.bounds.x + self.bounds.width - PANEL_PADDING - CLOSE_SIZE,
-            y: self.bounds.y + (TITLE_HEIGHT - CLOSE_SIZE) / 2,
-            width: CLOSE_SIZE,
-            height: CLOSE_SIZE,
         }
     }
 

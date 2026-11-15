@@ -104,11 +104,13 @@ impl AudioScope {
     }
 
     /// Numeric stage identifier for telemetry.
+    #[cfg_attr(not(feature = "cpu_stats"), allow(dead_code))] // read by cpu_stats telemetry
     pub fn stage_code(&self) -> u32 {
         self.stage as u32
     }
 
     /// Current frame identifier for telemetry.
+    #[cfg_attr(not(feature = "cpu_stats"), allow(dead_code))] // read by cpu_stats telemetry
     pub fn frame_id(&self) -> u32 {
         self.frame_id
     }
@@ -207,8 +209,8 @@ impl AudioScope {
             let green_outer = green_center / 4;
             let waveform = &self.waveforms[ring_idx];
 
-            for x in start..end {
-                let sample = waveform[x] as i32;
+            for (x, &raw) in waveform.iter().enumerate().take(end).skip(start) {
+                let sample = raw as i32;
                 let y_offset = (sample * CENTER_Y) / 32768;
                 let y_center = CENTER_Y - y_offset;
 

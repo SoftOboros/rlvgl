@@ -301,15 +301,18 @@ pub trait LegacyCrawlApi {
     fn advance_scroll(&mut self);
     /// Numeric render-stage id for telemetry. Widgets' engine has no
     /// multi-stage state machine: return 1 while active, 0 otherwise.
+    #[cfg_attr(not(feature = "cpu_stats"), allow(dead_code))] // read by cpu_stats telemetry
     fn stage_code(&self) -> u32;
     /// Per-cycle frame counter for telemetry. Not tracked on widgets;
     /// always zero for now.
+    #[cfg_attr(not(feature = "cpu_stats"), allow(dead_code))] // read by cpu_stats telemetry
     fn frame_id(&self) -> u32;
     /// Whether the engine is parked on a DMA2D completion. Widgets'
     /// paint blocks on DMA2D synchronously inside the `Blitter`
     /// wait, so from the outer loop's perspective it's never parked.
     fn waiting_for_dma(&self) -> bool;
     /// Packed diagnostics for D3 SRAM / serial output. Stubbed zero.
+    #[cfg_attr(not(feature = "cpu_stats"), allow(dead_code))] // read by cpu_stats telemetry
     fn diag_words(&self) -> (u32, u32, u32, u32);
 }
 
