@@ -69,7 +69,7 @@ sctd = ["dep:rlvgl-app-sctd-demo"]    # SCTD-00 §7.2 — mount Tutorial Demo Ap
 
 [dependencies]
 rlvgl-core = { path = "../../core", default-features = false }
-rlvgl-platform = { path = "../../platform", default-features = false }
+rlvgl-platform = { path = "../../platform", default-features = false, features = ["disco_diag"] }
 rlvgl-widgets = { path = "../../widgets", default-features = false }
 rlvgl-ui = { path = "../../ui", default-features = false }
 rlvgl-i18n = { path = "../../i18n" }
