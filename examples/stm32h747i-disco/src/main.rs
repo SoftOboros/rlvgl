@@ -1955,6 +1955,10 @@ fn main() -> ! {
             // VCO at 800 MHz (same as sys_ck=400 with P_div=2), avoiding
             // any disturbance to PLL1_P or display timing.
             .pll1_q_ck(200.MHz())
+            // PLL2_P is the SAI kernel clock for both audio paths: SAI1 playback
+            // (MCLK ~150 MHz) and SAI4 PDM capture (2.03 MHz bit clock with
+            // MCKDIV = 37). Without it SAI4 never clocks (DISCO ERRATA-007).
+            .pll2_p_ck(150.MHz())
             .pll2_r_ck(150.MHz())
             // Target ~33 MHz pixel clock for 800x480 panel bring-up
             .pll3_r_ck(32.MHz())

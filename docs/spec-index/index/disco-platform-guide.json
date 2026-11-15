@@ -109,7 +109,7 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 752,
+      "line": 769,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "SBC-INV-7"
     }
