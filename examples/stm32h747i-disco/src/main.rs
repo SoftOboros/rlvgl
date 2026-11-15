@@ -32,6 +32,8 @@ use panic_halt as _;
 // library; not all are consumed in every build configuration.
 #[cfg(feature = "audio")]
 mod audio_scope;
+#[cfg(all(feature = "audio", not(doc), not(feature = "zephyr")))]
+mod sram4;
 #[cfg(all(
     not(feature = "c_hal"),
     not(feature = "zephyr"),
@@ -3723,17 +3725,12 @@ fn main() -> ! {
         let mut mic_capture = rlvgl_platform::mic_capture::MicCapture::new();
         #[cfg(feature = "audio")]
         let mut audio_scope = audio_scope::AudioScope::new();
-        // SRAM4 addresses for PDM DMA buffers and PCM output
+        // PCM scratch in CM7-owned SRAM4, claimed once (DISCO ERRATA-006);
+        // the PDM banks are claimed when the scope first starts.
         #[cfg(feature = "audio")]
-        const PDM_BUF0_ADDR: u32 = 0x3800_0800;
-        #[cfg(feature = "audio")]
-        const PDM_BUF1_ADDR: u32 = 0x3800_0C00;
-        #[cfg(feature = "audio")]
-        const PDM_BUF_LEN: usize = 512; // halfwords per buffer
-        #[cfg(feature = "audio")]
-        const PCM_OUT_ADDR: u32 = 0x3800_1000;
-        #[cfg(feature = "audio")]
-        const PCM_OUT_LEN: usize = 1080;
+        let pcm_out: &'static mut [i16] = sram4::PCM_OUT
+            .claim([0; sram4::PCM_OUT_LEN])
+            .expect("PCM scratch is claimed only here");
         // Per-frame PCM accumulator
         #[cfg(feature = "audio")]
         let mut pcm_frame_buf = [0i16; 720];
@@ -3852,9 +3849,6 @@ fn main() -> ! {
             #[cfg(feature = "audio")]
             if audio_scope.is_active() {
                 if let Some(buf_idx) = mic_capture.poll_ready() {
-                    let pcm_out = unsafe {
-                        core::slice::from_raw_parts_mut(PCM_OUT_ADDR as *mut i16, PCM_OUT_LEN)
-                    };
                     let count = mic_capture.process_ready(buf_idx, pcm_out);
                     let remaining = 720usize.saturating_sub(pcm_frame_count);
                     let to_copy = count.min(remaining);
@@ -4602,23 +4596,11 @@ fn main() -> ! {
                             star_crawl.deactivate();
                         }
                         if !mic_initialized {
-                            // SAFETY: the two SRAM4 PDM banks (`PDM_BUF_LEN` halfwords
-                            // at `PDM_BUF0_ADDR` and `PDM_BUF1_ADDR`, disjoint and
-                            // reserved for this purpose) get exactly one `&'static mut`
-                            // each, here, guarded by `mic_initialized`; `mic_capture`
-                            // owns them from then on.
-                            let (pdm0, pdm1) = unsafe {
-                                (
-                                    core::slice::from_raw_parts_mut(
-                                        PDM_BUF0_ADDR as *mut u16,
-                                        PDM_BUF_LEN,
-                                    ),
-                                    core::slice::from_raw_parts_mut(
-                                        PDM_BUF1_ADDR as *mut u16,
-                                        PDM_BUF_LEN,
-                                    ),
-                                )
-                            };
+                            // The banks live in CM7-owned SRAM4 (BDMA reaches only
+                            // SRAM4) and are handed out once; `mic_capture` owns them.
+                            let [pdm0, pdm1] = sram4::PDM_BANKS
+                                .claim([[0; sram4::PDM_BUF_LEN]; 2])
+                                .expect("PDM banks are claimed only here");
                             mic_capture.init(pdm0, pdm1, 64, 1, 37);
                             mic_initialized = true;
                         }

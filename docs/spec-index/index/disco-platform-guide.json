@@ -109,21 +109,21 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 527,
+      "line": 529,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "INV-D9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 528,
+      "line": 530,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "INV-D10"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 656,
+      "line": 666,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "SBC-INV-7"
     }
@@ -211,7 +211,7 @@
       "doc": "docs/disco-platform-guide/ERRATA.md",
       "family": "disco-platform-guide",
       "kind": "errata",
-      "line": 532,
+      "line": 534,
       "obj_id": "disco-platform-guide:ERRATA-005",
       "text": "`stm32h747i-disco` example cannot pass board-target Clippy or rule 7"
     },
@@ -220,7 +220,7 @@
       "doc": "docs/disco-platform-guide/ERRATA.md",
       "family": "disco-platform-guide",
       "kind": "errata",
-      "line": 579,
+      "line": 581,
       "obj_id": "disco-platform-guide:ERRATA-006",
       "text": "CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4"
     }

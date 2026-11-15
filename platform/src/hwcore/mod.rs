@@ -17,6 +17,7 @@ pub mod addr;
 pub mod dca;
 pub mod isr;
 pub mod regs;
+pub mod static_region;
 pub mod surface;
 
 #[cfg(any(test, feature = "mock_blitter"))]
