@@ -38,7 +38,7 @@ records no inferred historical issues beyond the entries below.
 
 | EOQ id | Errata | Ask |
 |---|---|---|
-| *(none)* | — | — |
+| `EOQ-006-ERRATA-005` | `ERRATA-005` | The checked-in DISCO BSP (`src/bsp/cm*/pac.rs`) has bring-up hand edits, so it cannot simply be regenerated. Fix its lint findings in place (and the template for future output), scope it out of rule 7 like `beetle-esp32c3`'s generated BSP, or regenerate and re-apply the hand edits? |
 
 ---
 
@@ -582,6 +582,24 @@ terms and to emit a `// SAFETY:` comment per generated block, then regenerate
 the 184 hand-written sites; (3) add a board-target Clippy lane unit for the
 example and enable `clippy::undocumented_unsafe_blocks` in it, as done for
 `rlvgl-platform` under ERRATA-001.
+
+**Finding, 2026-11-15: the checked-in BSP is not plain generator output.**
+Regenerating with the example's own `gen-bsp.sh` options (template unchanged)
+and formatting the result differs from the checked-in
+`src/bsp/cm7/pac.rs` by about 7,250 lines (cm4 similar). The checked-in file
+carries hand edits made during bring-up: for example its `init_clocks` body is
+`/* disabled for bring-up */`, where the generator emits the full `.ioc` clock
+setup; it also predates two later template changes (`37e8c1b`, `3b4bb1c`).
+Step (1) as written, "fix the template, then regenerate", would therefore
+re-enable clock code and drop bring-up edits. Re-measured at `3cc0281`:
+350 Clippy errors in `pac.rs` (202 `erasing_op`, 142 `identity_op`, from
+literal arithmetic such as `let shift = 0 * 2;` and `(0u32 & 0xF) <<`), 572
+undocumented unsafe blocks in `pac.rs`, and in hand-written files about 70
+other Clippy findings and 164 undocumented unsafe blocks (`main.rs` 93,
+`star_crawl.rs` 41, `sys_info.rs` 6, `crawl_buffers.rs` 5, `audio_scope.rs` 5,
+`ipc.rs` 4, `event_overlay.rs` 4, `config_menu.rs` 1). `telemetry.rs`'s three
+findings are fixed (`2eb7879`). How to treat the checked-in BSP is asked as
+`EOQ-006-ERRATA-005`.
 
 ### Verification
 
