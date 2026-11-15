@@ -286,7 +286,7 @@ Found while fixing: the undeclared `zephyr` feature, filed as ERRATA-003.
 
 ## ERRATA-003 — Zephyr builds always send the second panel reset pulse
 
-**Status:** 🟡 diagnosed — fix needs a CRATES-CI manifest admission and a Zephyr bench check
+**Status:** 🟡 diagnosed — fix landed (CRATES-CI-00 §15 0.1.38); Zephyr bench check pending
 **First seen:** 2026-11-14
 **Owning phase:** DISCO Zephyr port (`docs/disco-zephyr-guide/`); `platform/src/display_init.rs`
 
@@ -323,6 +323,15 @@ CRATES-CI §15 admission first.
 With the fix, a Zephyr build sends one reset pulse and FT5336 `TD_STATUS`
 reports touches. That needs an authorized bench round. Bare-metal builds must
 keep both pulses.
+
+Implemented 2026-11-14 after the owner accepted the fix: `rlvgl-platform`
+declares `zephyr`, the example forwards it, and the lint allowance is gone.
+With `zephyr` enabled, rustc reported `pulse_panel_reset` and its GPIOG
+constants as never used. That is compiler evidence the second pulse is
+compiled out; without `zephyr` the call remains. Those items are now built
+only without `zephyr`. Board-target Clippy with `-D warnings` passes with and
+without `zephyr` on stable 1.100.0 and nightly 1.102.0 (docker-vm, local).
+The Zephyr bench round is still outstanding.
 
 ### Tracking
 
