@@ -18,7 +18,7 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | EOQ id | Errata | Ask |
 | --- | --- | --- |
-| `EOQ-005-ERRATA-006` | `ERRATA-006` | Open: PCDN-48 (CRATES-CI-00 §15 0.1.36) asks how the declared floor reaches packages already published at their current versions. |
+| `EOQ-005-ERRATA-006` | `ERRATA-006` | Resolved by owner 2026-11-14: PCDN-48 option (a) (CRATES-CI-00 §15 0.1.37), declare at each package's next version; `rlvgl-playit` 0.2.5. |
 | `EOQ-004-ERRATA-005` | `ERRATA-005` | Resolved by owner 2026-11-14: PCDN-47 accepted as recommended (CRATES-CI-00 §15 0.1.35). In-repo fix and floor lane pending; published 0.2.4 keeps 1.85 until a new `rlvgl-playit` version is allocated and published. |
 | `EOQ-003-ERRATA-003` | `ERRATA-003` | Resolved by owner 2026-11-14: PCDN-45 accepted (CRATES-CI-00 §15 0.1.27); the fatfs build becomes a quarantine member under INV-C9. Workflow change and the `core_io` repair pending. |
 | `EOQ-002-ERRATA-002` | `ERRATA-002` | Resolved by owner 2026-10-06: frozen tagged source, same-ref Gate P and manual-only continuation. Provider/full Gate P verification pending. |
@@ -28,7 +28,7 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | Id | Title | Status | Phase | First seen |
 | --- | --- | --- | --- | --- |
-| `ERRATA-006` | Declaring the floor on already-published versions fails the Gate P drift check | ⚪ | CRATES-CI-00 §5 item 7, §15 0.1.35 | 2026-11-14 |
+| `ERRATA-006` | Declaring the floor on already-published versions fails the Gate P drift check | 🟡 | CRATES-CI-00 §5 item 7, §15 0.1.35 | 2026-11-14 |
 | `ERRATA-005` | `rlvgl-playit` declares Rust 1.85 but needs 1.88 | 🟡 | CRATES-CI-00 §5 item 7 (PCDN-45 (b)) | 2026-11-14 |
 | `ERRATA-004` | `polish` CI job can never run | 🟡 | CRATES-CI-00 §5 (`ci.yml`) | 2026-11-14 |
 | `ERRATA-003` | fatfs firmware CI job cannot fail; the build fails on every current compiler | 🟡 | CRATES-CI-00 §5 (`ci.yml`) | 2026-11-14 |
@@ -37,8 +37,8 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 ## ERRATA-006 — Declaring the floor on already-published versions fails the Gate P drift check
 
-**Status:** ⚪ deviation pending ratification — implementation held on local
-branch `pcdn-47-floor` (`ef04958`); PCDN-48 proposed in CRATES-CI-00 §15 0.1.36
+**Status:** 🟡 diagnosed — owner disposition ratified (PCDN-48 (a), CRATES-CI-00
+§15 0.1.37); narrowed implementation and online Gate P verification pending
 **First seen:** 2026-11-14
 **Owning phase:** CRATES-CI-00 §5 item 7 and §15 0.1.35; `scripts/crates_ci_stage.sh`
 `check_published_drift`
@@ -71,8 +71,10 @@ requires either new versions for those packages or a different rollout.
 
 ### Fix
 
-Owner decision PCDN-48 (CRATES-CI-00 §15 0.1.36). The drift check is not
-changed by any option.
+Accepted 2026-11-14 (PCDN-48 (a), §15 0.1.37): declare the floor only in
+packages getting a new version; list the rest in
+`scripts/msrv_floor_pending.json` until their next version. The drift check is
+unchanged. The held branch `pcdn-47-floor` is superseded.
 
 ### Verification
 
@@ -81,13 +83,14 @@ and the floor lane is green on the release ref.
 
 ### Tracking
 
-CRATES-CI-00 §15 0.1.35 (ratified; its Consequences paragraph is wrong) and
-0.1.36 (PCDN-48). ERRATA-005 depends on this entry for its crates.io fix.
+CRATES-CI-00 §15 0.1.35 (ratified; its Consequences paragraph is wrong),
+0.1.36 (PCDN-48) and 0.1.37 (acceptance). EOQ-005-ERRATA-006 resolved
+2026-11-14. ERRATA-005 depends on this entry for its crates.io fix.
 
 ## ERRATA-005 — `rlvgl-playit` declares Rust 1.85 but needs 1.88
 
-**Status:** 🟡 diagnosed — PCDN-47 accepted (CRATES-CI-00 §15 0.1.35); in-repo fix and
-floor lane pending; crates.io copy unchanged until a new `rlvgl-playit` release
+**Status:** 🟡 diagnosed — `rlvgl-playit` 0.2.5 allocated with the 1.88 declaration
+(CRATES-CI-00 §15 0.1.37); in-repo fix pending; crates.io corrected on publication
 **First seen:** 2026-11-14
 **Owning phase:** CRATES-CI-00 §5 item 7; `playit/Cargo.toml`
 **EOQ:** `EOQ-004-ERRATA-005`
