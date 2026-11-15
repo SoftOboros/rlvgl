@@ -51,6 +51,7 @@ records no inferred historical issues beyond the entries below.
 | `ERRATA-003` | Zephyr builds always send the second panel reset pulse | 🟡 diagnosed | DISCO Zephyr port; `platform/src/display_init.rs` | 2026-11-14 |
 | `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🟡 items A-I implemented in the 0.3.0 line; hosted verification pending | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
 | `ERRATA-005` | `stm32h747i-disco` example cannot pass board-target Clippy or rule 7 | 🟡 diagnosed | Register-Mashing Discipline rule 7; CREATOR BSP templates | 2026-11-14 |
+| `ERRATA-008` | Audio scope draws only the newest samples; most of the trace stays flat | 🟢 resolved (bench-verified) | `examples/stm32h747i-disco/src/main.rs` (audio scope) | 2026-11-15 |
 | `ERRATA-007` | Audio scope trace is flat: SAI4's kernel clock (PLL2 P) never runs | 🟢 resolved (bench-verified) | `platform/src/sai4_pdm.rs`, `mic_capture.rs`; example clock setup | 2026-11-15 |
 | `ERRATA-006` | CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4 | 🟡 diagnosed | `examples/stm32h747i-disco/memory*.x`, `MEMORY.md`; Register-Mashing Discipline rules 1 and 4 | 2026-11-14 |
 
@@ -778,6 +779,45 @@ points), so the right part of the trace stays at zero.
 Found during the ERRATA-006 bench round. Related: ERRATA-004 (A, B and the
 `MicCapture` API), ERRATA-006 (buffer placement, verified correct on the same
 round).
+
+---
+
+## ERRATA-008 — Audio scope draws only the newest samples; most of the trace stays flat
+
+**Status:** 🟢 resolved 2026-11-15 — rolling sample window; owner confirmed on the bench
+**First seen:** 2026-11-15
+**Owning phase:** `examples/stm32h747i-disco/src/main.rs` (audio scope loop)
+
+### Symptom
+
+After ERRATA-007, the scope responds to sound (clapping, a whistle shows a near
+sine) only on the left part of the trace; the right part stays flat. Owner
+observation, 2026-11-15.
+
+### Root cause
+
+The loop appended decimated samples to a 720-point buffer and, at each render,
+zero-filled everything after the samples received since the previous frame,
+then reset the count. One or two PDM banks (128 samples each after ÷64
+decimation) arrive per frame, so only about 128 to 256 of 720 points carried
+audio. Hidden until ERRATA-007 because the scope had no input at all.
+
+### Fix
+
+The 720 points are a rolling window of the most recent samples: new samples
+shift in at the right and older ones move left, so every frame draws real
+audio (about the last 23 ms at the 31.7 kHz output rate). The window is
+cleared when the scope opens; the zero-fill and the count are removed.
+
+### Verification
+
+Bench, 2026-11-15: CM7 release image (`audio`, `sd_storage`), scope opened
+through playit taps, render about 2 ms per frame as before; the owner confirmed
+the whole trace is live. Builds and formatting clean.
+
+### Tracking
+
+Found while verifying ERRATA-007.
 
 ---
 
