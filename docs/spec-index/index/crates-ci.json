@@ -1,5 +1,5 @@
 {
-  "edge_count": 69,
+  "edge_count": 70,
   "edges": [
     {
       "edge_type": "cites",
@@ -298,6 +298,13 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
+      "line": 2879,
+      "source": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "target": "EOQ-002-ERRATA-002"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
       "line": 62,
       "source": "docs/crates-ci/CRATES-CI-01B-STAGING-ISOLATION.md",
       "target": "INV-C1"
@@ -487,13 +494,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 63,
+    "amendment": 64,
     "errata": 6,
     "gate": 13,
     "invariant": 11,
     "rationale": 32
   },
-  "object_count": 125,
+  "object_count": 126,
   "objects": [
     {
       "attrs": {
@@ -2564,6 +2571,34 @@
       "line": 2864,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.39",
       "text": "0.1.38 said the fix changes no other source. With `zephyr`"
+    },
+    {
+      "attrs": {
+        "author": "RLVGL Maintainer (Claude), recording I. Abbott's acceptance of the",
+        "change_kind": "semantic",
+        "chronological_rank": 57,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-11-14",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": false,
+        "rationale_required": true,
+        "rev": "0.1.40",
+        "shape": "block",
+        "status": "amended",
+        "summary": "Allocates `rlvgl-chips-stm` **0.2.1** so crates.io stops shipping",
+        "touches": [
+          "package allocations (`rlvgl-chips-stm`); root requirement;"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2876,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.40",
+      "text": "Allocates `rlvgl-chips-stm` **0.2.1** so crates.io stops shipping"
     },
     {
       "attrs": {

@@ -2872,3 +2872,47 @@ enabled, the panel-reset helper and its two GPIOG constants in
 also builds them only without `zephyr`. That source change is DISCO
 ERRATA-003's, outside CRATES-CI's manifest boundary; no manifest or receipt
 changes beyond 0.1.38.
+
+### 0.1.40 — 2026-11-14 — amended
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of the
+CREATOR ERRATA-002 fix (`EOQ-002-ERRATA-002`, 2026-11-14)
+**Change kind:** semantic
+**Touches:** package allocations (`rlvgl-chips-stm`); root requirement;
+`scripts/msrv_floor_pending.json`; manifest, descriptor and target receipts;
+`scripts/stm32_afdb_pipeline.sh`
+**Summary:** Allocates `rlvgl-chips-stm` **0.2.1** so crates.io stops shipping
+the unreadable STM database of 0.2.0, and admits the producer guard.
+
+#### Admitted changes
+
+- `chipdb/rlvgl-chips-stm/Cargo.toml`: version 0.2.1 and `rust-version = "1.88"`
+  (§5 item 7: a package declares the floor at its next version); it leaves
+  `scripts/msrv_floor_pending.json`.
+- Root `Cargo.toml`: both requirements on `rlvgl-chips-stm` become `"0.2.1"`, so
+  the creator in `rlvgl` 0.3.0 cannot resolve the broken 0.2.0. `Cargo.lock`
+  follows.
+- `chipdb/rlvgl-chips-stm/tests/db_format.rs`: a new test target asserting the
+  embedded database is the tar layout with `mcu/STM32H747XIHx.json` and
+  `ip.json`.
+- `scripts/stm32_afdb_pipeline.sh`: writes generated JSON to its temp
+  directory, builds the asset as a zstd tar of `ip.json`, `mcu/` and `boards/`,
+  and runs that test after writing it. The pipeline runs in the `boards-afdb`
+  lane unit, Gate P asset preparation and `scripts/publish_changed.sh`, so the
+  guard runs wherever the asset is produced.
+- Exactly these receipt changes; every other receipt byte stays exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/descriptor_sha256` | `47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991` | `cc97cc385b3a769d64458cd3fc5f80fb2775af934be12a018d2cfed5ac39ac67` |
+| `/workspaces/0/members/0/manifest_sha256 (rlvgl)` | `47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991` | `cc97cc385b3a769d64458cd3fc5f80fb2775af934be12a018d2cfed5ac39ac67` |
+| `/workspaces/0/members/10/manifest_sha256 (rlvgl-chips-stm)` | `41ce21de0af2c6e3d1c1db88a2953bdac0f05ced14f73d3f61cc797d3453b9fe` | `f8dd03ad668ec7c7c6fd6697c4d1be053e756208d54f6528446ab38fe090f89f` |
+| `/workspaces/0/members/10/targets` (`rlvgl-chips-stm`) | `build.rs`, `src/lib.rs` | adds `chipdb/rlvgl-chips-stm/tests/db_format.rs` (sorted) |
+
+#### Consequences
+
+`rlvgl-chips-stm` is drift-exempt in Gate P (its asset is pipeline-generated),
+so the version is the only way the fixed database reaches users. Out of scope
+and recorded only: Gate P's `stage` job is listed in `scripts/ci_lanes.json` as
+never invoking rustc, but its asset preparation runs this pipeline, which runs
+`cargo test`.

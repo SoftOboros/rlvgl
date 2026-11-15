@@ -404,6 +404,12 @@ manifest at an already-published version (Gate P drift, CRATES-CI ERRATA-006).
 `rlvgl-platform`'s `zephyr` feature, forwarded by the DISCO example (DISCO
 ERRATA-003), with two receipt replacements.
 
+[CRATES-CI §15 amendment 0.1.40](docs/crates-ci/CRATES-CI-00-CONCEPTS.md) allocates
+`rlvgl-chips-stm` 0.2.1 (CREATOR ERRATA-002): the STM asset is a zstd tar
+(`ip.json`, `mcu/`, `boards/`), checked by `tests/db_format.rs` inside
+`scripts/stm32_afdb_pipeline.sh`. Never pack `chipdb/rlvgl-chips-stm/db/` with
+`tools/pack_chipdb.py`.
+
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
 clippy, doc tests, `no_std` cross-compilation, and `cargo package` dry runs all
