@@ -2,7 +2,8 @@
 """ci_lanes.py - Run and check CI compiler-lane membership (CRATES-CI-00 section 5 item 7).
 
 `scripts/ci_lanes.json` is the single record of which set each CI build unit
-belongs to: intersection (stable and nightly), nightly-only, or quarantine.
+belongs to: intersection (stable and nightly), nightly-only, quarantine, or
+floor (the declared minimum Rust version, CRATES-CI-00 section 15 0.1.35).
 Each unit names the workflow file and job that run it. Workflows execute units
 through `run`; they never restate the commands. Commands run in the current
 directory, so a copy of this runner can drive a frozen source checkout.
@@ -10,6 +11,7 @@ directory, so a copy of this runner can drive a frozen source checkout.
     ci_lanes.py run --channel nightly --job build
     ci_lanes.py run --channel stable --set intersection
     ci_lanes.py run --workflow gate-r.yml --channel stable --job gate-r
+    ci_lanes.py run --channel floor --job floor
     ci_lanes.py list [--channel stable] [--workflow ci.yml]
     ci_lanes.py check            # membership and workflow invariants (needs PyYAML)
 """
@@ -23,8 +25,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 LANES = Path(__file__).resolve().with_name("ci_lanes.json")
-SETS = ("intersection", "nightly-only", "quarantine")
-CHANNELS = ("stable", "nightly")
+SETS = ("intersection", "nightly-only", "quarantine", "floor")
+CHANNELS = ("stable", "nightly", "floor")
 DEFAULT_WORKFLOW = "ci.yml"
 # Markers of a nightly-only compiler dependency (INV-C8).
 NIGHTLY_MARKERS = (
@@ -38,6 +40,8 @@ DIRECT_CARGO = re.compile(r"(^|[\s;&|(])cargo\s")
 LANE_CALL = re.compile(r"ci_lanes\.py[\"']?\s+run\s+(?P<args>[^\n]*)")
 PREPARE = re.compile(r"setup-ci-env\.sh[\"']?\s+prepare\b")
 STABLE_FLAG = re.compile(r"--channel\s+stable\b")
+# The floor lane installs the declared rust-version instead of a dated cohort.
+FLOOR_PREPARE = re.compile(r"msrv_floor\.py[\"']?\s+prepare\b")
 ERRATA_REF = re.compile(r"(?P<path>[^#]+)#(?P<id>ERRATA-\d{3})")
 
 
@@ -51,7 +55,10 @@ def workflow_of(item):
 
 
 def runs_on(unit, channel):
-    """Whether a unit executes on a lane. Quarantine runs on nightly only."""
+    """Whether a unit executes on a lane. Quarantine runs on nightly only; floor
+    units run only on the floor lane, and only floor units run there."""
+    if unit["set"] == "floor" or channel == "floor":
+        return unit["set"] == channel
     if unit["set"] == "intersection":
         return True
     return channel == "nightly"
@@ -147,12 +154,12 @@ def validate_doc(doc, root=ROOT, deep=True):
                 errors.append(where + ": nightly-only unit must name its nightly feature (INV-C8)")
         elif feature is not None:
             errors.append(where + ": only nightly-only units name a nightly feature")
-        if unit.get("set") == "intersection":
+        if unit.get("set") in ("intersection", "floor"):
             text = "\n".join(list(setup) + list(run) + ["%s=%s" % kv for kv in env.items()])
             found = nightly_markers(text)
             if found:
-                errors.append(where + ": intersection unit uses nightly-only %s (INV-C8)"
-                              % ", ".join(found))
+                errors.append(where + ": %s unit uses nightly-only %s (INV-C8)"
+                              % (unit["set"], ", ".join(found)))
         if unit.get("set") == "quarantine":
             if not ERRATA_REF.fullmatch(unit.get("errata") or ""):
                 errors.append(where + ": quarantine unit must cite an existing errata entry")
@@ -236,7 +243,7 @@ def validate_workflows(doc, load_yaml, root=ROOT):
     staged = {(workflow_of(s), s.get("job"))
               for s in doc.get("staged", []) + doc.get("not_build_units", [])}
     units = doc["units"]
-    nightly_covered, stable_covered = set(), set()
+    nightly_covered, stable_covered, floor_covered = set(), set(), set()
     for name, document in workflows.items():
         jobs = document.get("jobs") or {}
         for job_id, job in jobs.items():
@@ -250,6 +257,7 @@ def validate_workflows(doc, load_yaml, root=ROOT):
                 if re.search(r"\|\|\s*true\b", text):
                     errors.append("%s/%s: `|| true` masks a step (INV-C9)" % (name, job_id))
             prepares = [t for t in texts if PREPARE.search(t)]
+            floor_prepares = [t for t in texts if FLOOR_PREPARE.search(t)]
             calls = [parse_lane_args(m["args"]) for t in texts for m in LANE_CALL.finditer(t)]
             exempt = (name, job_id) in staged or (name, "*") in staged
             if prepares and not calls and not exempt:
@@ -269,7 +277,17 @@ def validate_workflows(doc, load_yaml, root=ROOT):
                                   "own units" % (name, job_id, call["workflow"]))
                     continue
                 if channel not in CHANNELS:
-                    errors.append("%s/%s: lane call needs --channel stable|nightly" % (name, job_id))
+                    errors.append("%s/%s: lane call needs --channel %s"
+                                  % (name, job_id, "|".join(CHANNELS)))
+                    continue
+                if channel == "floor":
+                    if not floor_prepares or prepares:
+                        errors.append("%s/%s: floor lane call needs `msrv_floor.py prepare` and no "
+                                      "dated cohort" % (name, job_id))
+                    if call.get("job") != job_id:
+                        errors.append("%s/%s: floor lane call must select --job %s"
+                                      % (name, job_id, job_id))
+                    floor_covered.add((name, job_id))
                     continue
                 if not any(bool(STABLE_FLAG.search(t)) == (channel == "stable") for t in prepares):
                     errors.append("%s/%s: %s lane call without a %s cohort prepare"
@@ -302,6 +320,10 @@ def validate_workflows(doc, load_yaml, root=ROOT):
             continue
         if unit["job"] not in (workflows[key[0]].get("jobs") or {}):
             errors.append("units name job %r, which %s does not define" % (unit["job"], key[0]))
+            continue
+        if unit["set"] == "floor":
+            if key not in floor_covered:
+                errors.append("%s/%s: floor units of this job never run on the floor lane" % key)
             continue
         if key not in nightly_covered:
             errors.append("%s/%s: units of this job never run on the nightly lane" % key)

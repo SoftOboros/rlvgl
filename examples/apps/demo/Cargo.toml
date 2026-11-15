@@ -2,6 +2,7 @@
 name = "rlvgl-app-demo"
 version = "0.2.6"
 edition = "2024"
+rust-version = "1.88"
 license = "MIT"
 description = "Demo application for rlvgl showcasing core widgets and plugin features."
 readme = "README.md"

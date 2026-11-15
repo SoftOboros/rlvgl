@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "authority": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md section 5 item 7; INV-C8, INV-C9",
+  "authority": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md section 5 item 7; INV-C8, INV-C9; floor set per section 15 0.1.35",
   "units": [
     {
       "id": "host-build",
@@ -743,6 +743,28 @@
         "RUSTDOCFLAGS=\"--cfg docsrs --cfg nightly\" cargo doc --all-features --no-deps --target x86_64-unknown-linux-gnu"
       ],
       "nightly_feature": "the docs.rs nightly configuration (--cfg docsrs --cfg nightly), which enables feature(doc_cfg) under cfg(all(docsrs, nightly)) in core/src/lib.rs (CRATES-CI-00 section 15 0.1.29)"
+    },
+    {
+      "id": "floor-packages",
+      "set": "floor",
+      "job": "floor",
+      "env": {
+        "RUSTFLAGS": ""
+      },
+      "run": [
+        "python3 scripts/msrv_floor.py check"
+      ]
+    },
+    {
+      "id": "floor-platform-board",
+      "set": "floor",
+      "job": "floor",
+      "env": {
+        "RUSTFLAGS": ""
+      },
+      "run": [
+        "cargo check --locked -p rlvgl-platform --lib --target thumbv7em-none-eabihf --features stm32h747i_disco,dma2d,audio,sd_storage,splash"
+      ]
     }
   ],
   "staged": [],
