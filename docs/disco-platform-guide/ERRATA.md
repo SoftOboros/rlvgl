@@ -38,7 +38,7 @@ records no inferred historical issues beyond the entries below.
 
 | EOQ id | Errata | Ask |
 |---|---|---|
-| `EOQ-005-ERRATA-004` | `ERRATA-004` | Item I, re-asked 2026-11-14: "skip like item H" would stall callers, which wait for the DMA2D completion interrupt. Panic on an out-of-bounds rectangle (signature unchanged), or return the borrow in an `Err` (breaking)? `start_blit_typed` becomes `unsafe fn` either way. |
+| `EOQ-005-ERRATA-004` | `ERRATA-004` | Resolved 2026-11-14: option (a), panic on an out-of-bounds rectangle; `start_blit_typed` becomes `unsafe fn` (DCB-00i). Implementation pending. |
 
 ---
 
