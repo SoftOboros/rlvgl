@@ -1,5 +1,5 @@
 {
-  "edge_count": 16,
+  "edge_count": 18,
   "edges": [
     {
       "edge_type": "cites",
@@ -14,6 +14,13 @@
       "line": 13,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "SBC-INV-7"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 41,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-005-ERRATA-004"
     },
     {
       "edge_type": "cites",
@@ -46,70 +53,77 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 334,
+      "line": 335,
       "source": "docs/disco-platform-guide/ERRATA.md",
-      "target": "EOQ-003-ERRATA-004"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 339,
-      "source": "docs/disco-platform-guide/ERRATA.md",
-      "target": "EOQ-002-ERRATA-004"
+      "target": "EOQ-005-ERRATA-004"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
       "line": 340,
       "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-002-ERRATA-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 341,
+      "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "EOQ-003-ERRATA-004"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 373,
+      "line": 374,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "INV-D10"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 434,
+      "line": 435,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "EOQ-003-ERRATA-004"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 457,
+      "line": 456,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-005-ERRATA-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 458,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "EOQ-004-ERRATA-004"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 463,
+      "line": 464,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "INV-D13"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 508,
+      "line": 509,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "INV-D9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 509,
+      "line": 510,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "INV-D10"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 567,
+      "line": 568,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "SBC-INV-7"
     }
@@ -197,7 +211,7 @@
       "doc": "docs/disco-platform-guide/ERRATA.md",
       "family": "disco-platform-guide",
       "kind": "errata",
-      "line": 513,
+      "line": 514,
       "obj_id": "disco-platform-guide:ERRATA-005",
       "text": "`stm32h747i-disco` example cannot pass board-target Clippy or rule 7"
     }
