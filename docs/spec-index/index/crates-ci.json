@@ -410,63 +410,63 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 87,
+      "line": 90,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-005-ERRATA-006"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 96,
+      "line": 99,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-004-ERRATA-005"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 130,
+      "line": 133,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-004-ERRATA-005"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 205,
+      "line": 208,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "INV-C1"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 205,
+      "line": 208,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "INV-C6"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 227,
+      "line": 230,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-002-ERRATA-002"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 274,
+      "line": 277,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-003-ERRATA-003"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 298,
+      "line": 301,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "INV-C9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 312,
+      "line": 315,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "EOQ-003-ERRATA-003"
     },
@@ -2979,7 +2979,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 90,
+      "line": 93,
       "obj_id": "crates-ci:ERRATA-005",
       "text": "`rlvgl-playit` declares Rust 1.85 but needs 1.88"
     },
@@ -2988,7 +2988,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 132,
+      "line": 135,
       "obj_id": "crates-ci:ERRATA-001",
       "text": "Core and bridge deferral breaks unpublished core resolution"
     },
@@ -2997,7 +2997,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 201,
+      "line": 204,
       "obj_id": "crates-ci:ERRATA-002",
       "text": "Continuation source is not frozen to its selected release"
     },
@@ -3006,7 +3006,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 234,
+      "line": 237,
       "obj_id": "crates-ci:ERRATA-004",
       "text": "`polish` CI job can never run"
     },
@@ -3015,7 +3015,7 @@
       "doc": "docs/crates-ci/ERRATA.md",
       "family": "crates-ci",
       "kind": "errata",
-      "line": 267,
+      "line": 270,
       "obj_id": "crates-ci:ERRATA-003",
       "text": "fatfs firmware CI job cannot fail"
     }

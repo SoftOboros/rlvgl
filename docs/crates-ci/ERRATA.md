@@ -37,8 +37,8 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 ## ERRATA-006 — Declaring the floor on already-published versions fails the Gate P drift check
 
-**Status:** 🟡 diagnosed — owner disposition ratified (PCDN-48 (a), CRATES-CI-00
-§15 0.1.37); narrowed implementation and online Gate P verification pending
+**Status:** 🟡 diagnosed — fix landed in `fada180` (PCDN-48 (a), CRATES-CI-00
+§15 0.1.37); local online Gate P passes; hosted verification pending
 **First seen:** 2026-11-14
 **Owning phase:** CRATES-CI-00 §5 item 7 and §15 0.1.35; `scripts/crates_ci_stage.sh`
 `check_published_drift`
@@ -79,7 +79,10 @@ unchanged. The held branch `pcdn-47-floor` is superseded.
 ### Verification
 
 On resolution, online Gate P staging passes with the declared floor in place,
-and the floor lane is green on the release ref.
+and the floor lane is green on the release ref. Local evidence for `fada180`
+(container-local snapshot, never pushed, 2026-11-14): online Gate P staging
+stages all 31 packages with no drift refusal; the floor lane passes on 1.88.
+Hosted CI has not run it.
 
 ### Tracking
 
@@ -89,8 +92,8 @@ CRATES-CI-00 §15 0.1.35 (ratified; its Consequences paragraph is wrong),
 
 ## ERRATA-005 — `rlvgl-playit` declares Rust 1.85 but needs 1.88
 
-**Status:** 🟡 diagnosed — `rlvgl-playit` 0.2.5 allocated with the 1.88 declaration
-(CRATES-CI-00 §15 0.1.37); in-repo fix pending; crates.io corrected on publication
+**Status:** 🟡 diagnosed — in-repo fix landed in `fada180` (`rlvgl-playit` 0.2.5
+declares 1.88; floor lane checks it); crates.io corrected on publication
 **First seen:** 2026-11-14
 **Owning phase:** CRATES-CI-00 §5 item 7; `playit/Cargo.toml`
 **EOQ:** `EOQ-004-ERRATA-005`
