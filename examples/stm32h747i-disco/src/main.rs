@@ -3736,11 +3736,12 @@ fn main() -> ! {
         let pcm_out: &'static mut [i16] = sram4::PCM_OUT
             .claim([0; sram4::PCM_OUT_LEN])
             .expect("PCM scratch is claimed only here");
-        // Per-frame PCM accumulator
+        // The scope's 720 points: a rolling window of the most recent PCM
+        // samples, newest at the right. One or two PDM banks (128 to 256
+        // samples) arrive per frame, so drawing only the new ones left most
+        // of the trace flat (DISCO ERRATA-008).
         #[cfg(feature = "audio")]
         let mut pcm_frame_buf = [0i16; 720];
-        #[cfg(feature = "audio")]
-        let mut pcm_frame_count: usize = 0;
         // `MicCapture::init` takes the SRAM4 PDM banks as `&'static mut`; create
         // them once, on first activation (DISCO ERRATA-004).
         #[cfg(feature = "audio")]
@@ -3855,12 +3856,13 @@ fn main() -> ! {
             if audio_scope.is_active() {
                 if let Some(buf_idx) = mic_capture.poll_ready() {
                     let count = mic_capture.process_ready(buf_idx, pcm_out);
-                    let remaining = 720usize.saturating_sub(pcm_frame_count);
-                    let to_copy = count.min(remaining);
-                    if to_copy > 0 {
-                        pcm_frame_buf[pcm_frame_count..pcm_frame_count + to_copy]
-                            .copy_from_slice(&pcm_out[..to_copy]);
-                        pcm_frame_count += to_copy;
+                    let window = pcm_frame_buf.len();
+                    let new = &pcm_out[..count];
+                    if new.len() >= window {
+                        pcm_frame_buf.copy_from_slice(&new[new.len() - window..]);
+                    } else if !new.is_empty() {
+                        pcm_frame_buf.copy_within(new.len().., 0);
+                        pcm_frame_buf[window - new.len()..].copy_from_slice(new);
                     }
                 }
             }
@@ -4610,7 +4612,7 @@ fn main() -> ! {
                             mic_initialized = true;
                         }
                         mic_capture.start();
-                        pcm_frame_count = 0;
+                        pcm_frame_buf.fill(0);
                         audio_scope.activate();
                         render_active = true;
                     }
@@ -4913,11 +4915,6 @@ fn main() -> ! {
                     // ── Audio scope render ──
                     #[cfg(feature = "audio")]
                     {
-                        if pcm_frame_count < 720 {
-                            for i in pcm_frame_count..720 {
-                                pcm_frame_buf[i] = 0;
-                            }
-                        }
                         match audio_scope.tick(&pcm_frame_buf, back as *mut u8, w, h) {
                             audio_scope::StepResult::Idle => {
                                 render_active = false;
@@ -4927,7 +4924,6 @@ fn main() -> ! {
                             }
                             audio_scope::StepResult::FrameReady => {
                                 frame_ready = true;
-                                pcm_frame_count = 0;
                             }
                         }
                     }
