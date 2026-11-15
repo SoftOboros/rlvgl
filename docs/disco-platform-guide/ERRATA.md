@@ -38,7 +38,7 @@ records no inferred historical issues beyond the entries below.
 
 | EOQ id | Errata | Ask |
 |---|---|---|
-| *(none)* | — | — |
+| `EOQ-005-ERRATA-004` | `ERRATA-004` | Item I: should the typed DCB path skip out-of-bounds `area` / `dst_pos` like item H, and should `start_blit_typed` (raw `src`, no in-tree callers) become `unsafe fn` in the 0.3.0 line? |
 
 ---
 
@@ -331,7 +331,8 @@ Found while fixing ERRATA-002 (`aac8c86`). Related: the FT5336 note in
 
 ## ERRATA-004 — Safe public APIs hand unchecked raw pointers to DMA engines
 
-**Status:** 🔴 open — API change approved 2026-11-14; version cascade awaits `EOQ-003-ERRATA-004`
+**Status:** 🔴 open — items A to H implemented in the 0.3.0 line; item I awaits
+`EOQ-005-ERRATA-004` (a DCB-00 §8 decision)
 **First seen:** 2026-11-14
 **Owning phase:** Register-Mashing Discipline rule 3 (DMA as ownership transfer)
 and rule 7 (`CLAUDE.md`); DCB-00 §8 (engine submission contract) for the typed
@@ -452,7 +453,7 @@ Proposed only:
   unsafety"; they now state the gap. Clippy's deny-by-default
   `not_unsafe_ptr_arg_deref` is allowed on `start_blit_typed` with a comment
   citing this item. The fix (bounds handling and the `InFlight` result for
-  rejected input) is a DCB-00 §8 decision.
+  rejected input) is a DCB-00 §8 decision, asked as `EOQ-005-ERRATA-004`.
 
 A and B, after `EOQ-004-ERRATA-004` (resolved 2026-11-14: the owner chose
 `'static` buffers): both `configure` functions are `pub unsafe fn` with
