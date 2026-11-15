@@ -61,6 +61,9 @@ default = []
 regression = []
 ## Enable optional SDRAM RAM test blocks in platform
 sdram_ramtest = []
+## Zephyr builds of the DISCO display path: send a single panel reset pulse
+## (a second pulse corrupts the FT5336 touch sensor; DISCO ERRATA-003).
+zephyr = []
 # DSIM-ERRATA-001 resolution: simulator implies fontdue — every known
 # simulator consumer needs text, and the stub draw_text shipped two
 # invisible-text binaries (disco-sim, user-sim) before anyone noticed.

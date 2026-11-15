@@ -122,7 +122,10 @@ const RCC_APB3ENR: *mut u32 = (RCC + 0x0E4) as *mut u32; // rlvgl-discipline: al
 
 // ── GPIO ─────────────────────────────────────────────────────────────────────
 
+// Panel reset (PG3) is pulsed here only outside Zephyr builds (DISCO ERRATA-003).
+#[cfg(not(feature = "zephyr"))]
 const GPIOG: u32 = 0x5802_1800;
+#[cfg(not(feature = "zephyr"))]
 const GPIOG_BSRR: *mut u32 = (GPIOG + 0x18) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
 
 const GPIOJ: u32 = 0x5802_2400;
@@ -190,7 +193,9 @@ fn u1_hex(v: u32) {
     }
 }
 
-/// Drive PG3 (panel reset) low, wait, then high.
+/// Drive PG3 (panel reset) low, wait, then high. Not built for Zephyr, whose
+/// single reset pulse comes from its own board bring-up (DISCO ERRATA-003).
+#[cfg(not(feature = "zephyr"))]
 unsafe fn pulse_panel_reset() {
     // SAFETY: raw MMIO under this fn's contract (module safety contract):
     // the caller owns GPIOG; PG3 is the panel reset line.
@@ -695,7 +700,6 @@ pub unsafe fn init_nt35510_panel() -> bool {
 ///   PANEL_W * PANEL_H * 4 bytes in coherent SDRAM.
 ///
 /// Returns `true` on success.
-#[allow(unexpected_cfgs)] // DISCO ERRATA-003: undeclared `zephyr` feature below
 pub unsafe fn init_full_adapted_cmd(fb_addr: u32) -> bool {
     // SAFETY: every step below is one of this module's `unsafe fn`s, called in
     // RM0399 §34.14 order under this fn's own contract, which covers theirs.
@@ -746,8 +750,8 @@ pub unsafe fn init_full_adapted_cmd(fb_addr: u32) -> bool {
         // but we keep the second pulse for historical compatibility.
         u1_str(b"DSI[13 panel ");
         dsi_cmd_mode::enable_lp_cmd_overrides();
-        // DISCO ERRATA-003: `zephyr` is not a feature of this crate, so this
-        // condition is always true and the second pulse always runs.
+        // Zephyr builds skip the second pulse: `rlvgl-platform/zephyr`, forwarded
+        // by the example's `zephyr` feature (DISCO ERRATA-003).
         #[cfg(not(feature = "zephyr"))]
         pulse_panel_reset();
         let panel_ok = init_nt35510_panel();

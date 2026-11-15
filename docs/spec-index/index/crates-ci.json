@@ -487,13 +487,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 62,
+    "amendment": 63,
     "errata": 6,
     "gate": 13,
     "invariant": 11,
     "rationale": 32
   },
-  "object_count": 124,
+  "object_count": 125,
   "objects": [
     {
       "attrs": {
@@ -2538,6 +2538,32 @@
       "line": 2831,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.38",
       "text": "Admits a `zephyr` feature in `rlvgl-platform`, forwarded by the"
+    },
+    {
+      "attrs": {
+        "author": "RLVGL Maintainer (Claude)",
+        "change_kind": "editorial (scope note; no normative change)",
+        "chronological_rank": 56,
+        "commits": null,
+        "conformant_change_kind": false,
+        "conformant_status": false,
+        "date": "2026-11-14",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": false,
+        "rationale_required": false,
+        "rev": "0.1.39",
+        "shape": "block",
+        "status": "editorial",
+        "summary": "0.1.38 said the fix changes no other source. With `zephyr`",
+        "touches": []
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2864,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.39",
+      "text": "0.1.38 said the fix changes no other source. With `zephyr`"
     },
     {
       "attrs": {

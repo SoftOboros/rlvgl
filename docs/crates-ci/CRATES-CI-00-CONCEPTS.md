@@ -2860,3 +2860,15 @@ Zephyr builds of the example stop sending the second panel reset pulse.
 Bare-metal and FreeRTOS builds are unchanged: neither enables `zephyr`. The
 touch-sensor effect is verified only by a Zephyr bench round (DISCO
 ERRATA-003 Verification).
+
+### 0.1.39 — 2026-11-14 — editorial
+
+**Author:** RLVGL Maintainer (Claude)
+**Change kind:** editorial (scope note; no normative change)
+**Touches:** none
+**Summary:** 0.1.38 said the fix changes no other source. With `zephyr`
+enabled, the panel-reset helper and its two GPIOG constants in
+`platform/src/display_init.rs` become unused (the guard now works), so the fix
+also builds them only without `zephyr`. That source change is DISCO
+ERRATA-003's, outside CRATES-CI's manifest boundary; no manifest or receipt
+changes beyond 0.1.38.
