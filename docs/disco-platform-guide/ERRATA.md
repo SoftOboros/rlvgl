@@ -485,7 +485,9 @@ Stopgap, against the owner's direction of 2026-11-14 that memory used for DMA
 should be allocated and managed rather than made unsafe at each use: the
 example still creates the two `'static` banks once from fixed SRAM4 addresses
 inside an `unsafe` block. A managed SRAM4 allocator is proposed separately; it
-replaces that block without changing `MicCapture`'s API.
+replaces that block without changing `MicCapture`'s API. **Removed 2026-11-14
+(ERRATA-006 stage A):** the banks come from `ClaimOnce` in a linker-placed
+`.sram4_dma` section; `MicCapture`'s API is unchanged.
 
 The discipline scanner's `static_mut` rule matched the lifetime in
 `&'static mut T`; the matcher now skips it, with a test that keeps real
@@ -578,8 +580,8 @@ ERRATA-002 (board-target Clippy coverage), CREATOR ERRATA-001 (same generator).
 
 ## ERRATA-006 — CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4
 
-**Status:** 🟡 diagnosed — owner accepted the direction 2026-11-14 (managed buffers,
-named regions, one typed telemetry block); stage A in progress
+**Status:** 🟡 diagnosed — stage A landed (named regions, `ClaimOnce` buffers); stage B
+(typed telemetry block, platform diagnostics feature) and a bench round pending
 **First seen:** 2026-11-14
 **Owning phase:** `examples/stm32h747i-disco/memory.x`, `memory_cm4.x` and
 `MEMORY.md`; Register-Mashing Discipline rules 1 and 4 (`CLAUDE.md`)
@@ -637,6 +639,14 @@ Stage A: the CM7 and CM4 images link with the new regions and the placement
 assertions; the buffers land at `0x3800_0800` and `0x3800_1000`; board Clippy
 and the CM7 build pass on both lanes; a host test shows a second claim fails,
 with a negative control. A bench round shows the audio scope still works.
+
+Stage A evidence (docker-vm, local, 2026-11-14): `ClaimOnce` host tests pass
+on stable 1.100.0 and nightly 1.102.0; with the claim guard removed the test
+fails (negative control). Strict discipline scanner, platform board Clippy and
+host Clippy pass on both lanes. The CM7 release image with `audio` links on
+both lanes with `.sram4_dma` (2,048 bytes) at `0x3800_0800` and
+`.sram4_scratch` (2,160 bytes) at `0x3800_1000`; the CM7 image without `audio`
+and the CM4 image link. The bench round is not done.
 
 ### Tracking
 
