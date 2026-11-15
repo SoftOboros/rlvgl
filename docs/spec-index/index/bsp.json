@@ -1,5 +1,5 @@
 {
-  "edge_count": 5,
+  "edge_count": 8,
   "edges": [
     {
       "edge_type": "cites",
@@ -25,16 +25,37 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 63,
+      "line": 21,
+      "source": "docs/bsp/ERRATA.md",
+      "target": "EOQ-002-ERRATA-002"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 22,
+      "source": "docs/bsp/ERRATA.md",
+      "target": "EOQ-002-ERRATA-002"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 61,
+      "source": "docs/bsp/ERRATA.md",
+      "target": "EOQ-002-ERRATA-002"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 64,
       "source": "docs/bsp/ERRATA.md",
       "target": "EOQ-001-ERRATA-002"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 85,
+      "line": 110,
       "source": "docs/bsp/ERRATA.md",
-      "target": "EOQ-001-ERRATA-002"
+      "target": "EOQ-002-ERRATA-002"
     }
   ],
   "family": "bsp",
@@ -48,7 +69,7 @@
       "doc": "docs/bsp/ERRATA.md",
       "family": "bsp",
       "kind": "errata",
-      "line": 32,
+      "line": 33,
       "obj_id": "bsp:ERRATA-001",
       "text": "Primary-only parser loses explicit virtual PLL source intent"
     },
@@ -57,7 +78,7 @@
       "doc": "docs/bsp/ERRATA.md",
       "family": "bsp",
       "kind": "errata",
-      "line": 58,
+      "line": 59,
       "obj_id": "bsp:ERRATA-002",
       "text": "Clock-admission test fails when ignored chipdb assets were regenerated"
     }
