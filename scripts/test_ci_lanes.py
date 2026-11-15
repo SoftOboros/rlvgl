@@ -105,10 +105,17 @@ class MembershipRecordTests(unittest.TestCase):
         stable = {u["id"] for u in lanes.select(self.doc, "stable")}
         nightly = {u["id"] for u in lanes.select(self.doc, "nightly")}
         by_set = {s: {u["id"] for u in self.doc["units"] if u["set"] == s} for s in lanes.SETS}
+        floor = {u["id"] for u in lanes.select(self.doc, "floor")}
         self.assertEqual(stable, by_set["intersection"])
-        self.assertEqual(nightly, {u["id"] for u in self.doc["units"]})
+        self.assertEqual(nightly, {u["id"] for u in self.doc["units"]} - by_set["floor"])
+        self.assertEqual(floor, by_set["floor"])
         self.assertFalse(stable & (by_set["nightly-only"] | by_set["quarantine"]))
-        self.assertTrue(by_set["intersection"] and by_set["nightly-only"] and by_set["quarantine"])
+        self.assertTrue(all(by_set[s] for s in lanes.SETS))
+
+    def test_floor_units_use_no_nightly_feature(self):
+        doc = copy.deepcopy(self.doc)
+        unit(doc, "floor-platform-board")["run"] = ["cargo +nightly check -p rlvgl-platform"]
+        self.assertRefused(doc, "floor unit uses nightly-only")
 
     def test_repeated_jobs_keep_record_order(self):
         picked = lanes.select(self.doc, "nightly", job=["nightly-only", "precommit"],
@@ -249,6 +256,21 @@ class WorkflowTests(unittest.TestCase):
                 item["set"] = "nightly-only"
                 item["nightly_feature"] = "fixture"
         self.assertRefused("stable lane call selects non-intersection units", doc)
+
+    FLOOR_CALL = "python3 scripts/ci_lanes.py run --channel floor --job floor"
+    FLOOR_PREPARE = "        run: python3 scripts/msrv_floor.py prepare\n"
+
+    def test_floor_lane_needs_floor_prepare(self):
+        self.mutate(self.FLOOR_PREPARE, "        run: echo no floor toolchain\n")
+        self.assertRefused("ci.yml/floor: floor lane call needs `msrv_floor.py prepare`")
+
+    def test_floor_call_selects_its_own_job(self):
+        self.mutate(self.FLOOR_CALL, "python3 scripts/ci_lanes.py run --channel floor --job build")
+        self.assertRefused("floor lane call must select --job floor")
+
+    def test_floor_units_must_run(self):
+        self.mutate(self.FLOOR_CALL, "echo floor lane removed")
+        self.assertRefused("ci.yml/floor: floor units of this job never run on the floor lane")
 
     def test_exemptions_need_reasons(self):
         doc = copy.deepcopy(self.doc)

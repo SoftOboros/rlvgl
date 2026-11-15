@@ -3,6 +3,7 @@ name = "rlvgl-platform"
 version = "0.3.0"
 authors = ["Ira Abbott <ira@softobotos.com>"]
 edition = "2024"
+rust-version = "1.88"
 license = "MIT"
 description = "Platform backends, blitters, and hardware integration for rlvgl."
 readme = "README.md"

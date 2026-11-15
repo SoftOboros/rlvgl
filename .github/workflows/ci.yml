@@ -112,6 +112,22 @@ jobs:
             --workflow-sha "${{ needs.stable-cohort.outputs.workflow_sha }}"
       - name: Stable lane units (scripts/ci_lanes.json)
         run: python3 scripts/ci_lanes.py run --channel stable --job "${{ matrix.job }}"
+  # Floor lane (CRATES-CI-00 section 15 0.1.35, PCDN-47 (b)): every publishable
+  # package builds on its declared rust-version with the committed lockfile.
+  # Required on pull requests so the declaration cannot go false.
+  floor:
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/iraa/rlvgl:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          submodules: recursive
+      - name: Install the declared minimum Rust version
+        run: python3 scripts/msrv_floor.py prepare
+      - name: Floor lane units (scripts/ci_lanes.json)
+        run: python3 scripts/ci_lanes.py run --channel floor --job floor
   publish-contracts:
     runs-on: ubuntu-latest
     permissions:
@@ -128,6 +144,7 @@ jobs:
           python3 scripts/test_publish_workflows.py
           python3 scripts/test_ci_nightly_cohort.py
           python3 scripts/test_ci_lanes.py
+          python3 scripts/test_msrv_floor.py
           python3 scripts/ci_lanes.py check
   build:
     needs: nightly-cohort

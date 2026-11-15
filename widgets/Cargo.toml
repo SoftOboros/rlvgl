@@ -3,6 +3,7 @@ name = "rlvgl-widgets"
 version = "0.3.0"
 authors = ["Ira Abbott <ira@softobotos.com>"]
 edition = "2024"
+rust-version = "1.88"
 license = "MIT"
 description = "Built-in widgets for rlvgl."
 readme = "README.md"

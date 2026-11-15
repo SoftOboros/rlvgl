@@ -23,6 +23,7 @@ original scope; this guide does not ratify a phase or close a gate.
 | `rlvgl-ui` | 0.3.0 | Re-exports widgets types |
 | `rlvgl-app-disco-demo` | 0.3.0 | Public API uses `rlvgl_platform::Screen` |
 | `rlvgl-app-demo` | 0.2.6 | Dependency requirements only; no affected type in its public API |
+| `rlvgl-playit` | 0.2.5 | Declares the Rust 1.88 floor (its published 1.85 is false, CRATES-CI ERRATA-005); `let`-chain Clippy fix (CRATES-CI-00 §15 0.1.37) |
 | `ratatui-rlvgl` | 0.1.2 | Owned carrier at `crates/ratatui-rlvgl` |
 | `rlvgl-api` | 0.2.2 | Accepted PCDN-18 iterator compatibility allocation |
 | `rlvgl-core` | 0.2.8 | Accepted PCDN-19 const-safe slice correction; published core 0.2.7/A2 remains unchanged |

@@ -3,12 +3,12 @@
   "workspaces": [
     {
       "descriptor": "Cargo.toml",
-      "descriptor_sha256": "862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c",
+      "descriptor_sha256": "47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991",
       "members": [
         {
           "name": "rlvgl",
           "manifest": "Cargo.toml",
-          "manifest_sha256": "862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c",
+          "manifest_sha256": "47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991",
           "targets": [
             "src/bin/rlvgl_creator/main.rs",
             "src/lib.rs",
@@ -417,7 +417,7 @@
         {
           "name": "rlvgl-app-demo",
           "manifest": "examples/apps/demo/Cargo.toml",
-          "manifest_sha256": "084b7fb44a34694c4c7ac38ebd4bbd1f93870cce63e2f52c74787dd07c957293",
+          "manifest_sha256": "9929b9e71435fc3c938b1ca48210bb531eb9748674355a4532d159d233ac4503",
           "targets": [
             "examples/apps/demo/src/lib.rs"
           ],
@@ -431,7 +431,7 @@
         {
           "name": "rlvgl-app-disco-demo",
           "manifest": "examples/apps/disco-demo/Cargo.toml",
-          "manifest_sha256": "eaa5367ca1ce7f9b652961685f0fa9bc89eafcd980c8f31495fc120d3d19c2f6",
+          "manifest_sha256": "723888b416c2840cb41f28ef6ca86168667f9ba35e5cfab81f7070b6f67d9e59",
           "targets": [
             "examples/apps/disco-demo/src/lib.rs"
           ],
@@ -679,7 +679,7 @@
         {
           "name": "rlvgl-platform",
           "manifest": "platform/Cargo.toml",
-          "manifest_sha256": "41a1b3958689853a45296e10b5bb859bf185347b362e39ba2440f9ddf0de484c",
+          "manifest_sha256": "3418cd4ae57ff4c8dfe308cce12f3ead1b35e56b2e797bf3bb8beb97a7c67aac",
           "targets": [
             "platform/examples/leak.rs",
             "platform/src/lib.rs",
@@ -707,7 +707,7 @@
         {
           "name": "rlvgl-playit",
           "manifest": "playit/Cargo.toml",
-          "manifest_sha256": "d68658d661443f545fbf4421611b2f6d9b904071ef816c6090d9c324b67b41f6",
+          "manifest_sha256": "8e11ac0489ddf1f95f2185e6b420fc323b82e5fc701d207cedad8d8d9f4ff143",
           "targets": [
             "playit/src/lib.rs"
           ],
@@ -761,7 +761,7 @@
         {
           "name": "rlvgl-ui",
           "manifest": "ui/Cargo.toml",
-          "manifest_sha256": "6530cf125f75b37dffdef7d876b2ac2512d9267a9d2512aa16ef0f3ced76a123",
+          "manifest_sha256": "e5583515a0124ae943513c010ab5e07ef2683f35d10d5b7581b4b06c76d05e56",
           "targets": [
             "ui/examples/demo.rs",
             "ui/src/lib.rs"
@@ -776,7 +776,7 @@
         {
           "name": "rlvgl-widgets",
           "manifest": "widgets/Cargo.toml",
-          "manifest_sha256": "cb7a7579242aaf08ffdb6f8b085d3e41c5adac1d88694e3f8ee3663c0e56dcfa",
+          "manifest_sha256": "fd0b0862f122bf8a007a467136b8923b309534a074afcedd0d5952d999c7fd28",
           "targets": [
             "widgets/examples/audio_meters_console.rs",
             "widgets/src/lib.rs",

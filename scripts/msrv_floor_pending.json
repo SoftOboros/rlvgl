@@ -1,0 +1,29 @@
+{
+  "authority": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md section 5 item 7; section 15 0.1.37 (PCDN-48 (a))",
+  "note": "Publishable packages that build on the declared floor but keep their already-published version; each declares the floor in the commit that next gives it a new version, and leaves this record then.",
+  "pending": {
+    "disco-assets": "0.2.2",
+    "rlvgl-api": "0.2.2",
+    "rlvgl-audio-meters-core": "0.2.0",
+    "rlvgl-bsps-stm": "0.2.0",
+    "rlvgl-chips-esp": "0.2.1",
+    "rlvgl-chips-microchip": "0.2.2",
+    "rlvgl-chips-nrf": "0.2.0",
+    "rlvgl-chips-nxp": "0.2.0",
+    "rlvgl-chips-renesas": "0.2.0",
+    "rlvgl-chips-rp2040": "0.2.0",
+    "rlvgl-chips-silabs": "0.2.1",
+    "rlvgl-chips-stm": "0.2.0",
+    "rlvgl-chips-ti": "0.2.1",
+    "rlvgl-core": "0.2.8",
+    "rlvgl-decomp": "0.2.3",
+    "rlvgl-device-pcm3168a": "0.2.5",
+    "rlvgl-device-ptn3460": "0.2.5",
+    "rlvgl-device-stts22h": "0.2.5",
+    "rlvgl-device-veml3235sl": "0.2.5",
+    "rlvgl-fs-sim": "0.2.4",
+    "rlvgl-i18n": "0.2.2",
+    "rlvgl-kria-i2c": "0.2.5",
+    "rlvgl-micropython": "0.2.3"
+  }
+}
