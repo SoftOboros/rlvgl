@@ -400,6 +400,10 @@ a package declares the floor in the commit that gives it a new version, and
 leaves `scripts/msrv_floor_pending.json` then; never add `rust-version` to a
 manifest at an already-published version (Gate P drift, CRATES-CI ERRATA-006).
 
+[CRATES-CI §15 amendment 0.1.38](docs/crates-ci/CRATES-CI-00-CONCEPTS.md) admits
+`rlvgl-platform`'s `zephyr` feature, forwarded by the DISCO example (DISCO
+ERRATA-003), with two receipt replacements.
+
 Owner-accepted PCDN-49 admits only [CRATES-CI §15 amendment 0.1.42](docs/crates-ci/CRATES-CI-00-CONCEPTS.md).
 Numbered 0.1.42/PCDN-49 by owner choice because the 0.3.0 candidate already uses
 0.1.26-0.1.41 and PCDN-45-48; the v0.2.9 pair is now PCDN-51 / 0.1.44 (cited
