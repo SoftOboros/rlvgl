@@ -496,7 +496,7 @@ impl LiveStatsPanel {
 
         // Ticks
         // D3 SRAM event-count telemetry slot.
-        let ticks = unsafe { (0x3800_0660u32 as *const u32).read_volatile() }; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        let ticks = crate::telemetry::Slot::at(0x3800_0660).read();
         let mut buf = [0u8; VAL_BUF_LEN];
         let n = fmt_dec(ticks, &mut buf);
         push_line(&mut self.lines, &mut self.line_count, b"Ticks", &buf[..n]);

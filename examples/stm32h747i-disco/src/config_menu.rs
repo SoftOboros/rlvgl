@@ -24,19 +24,19 @@ use rlvgl_ui::draw_helpers::{draw_border, draw_rounded_border, fill_rounded_rect
 #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
 mod d3 {
     // Touch coordinates captured while panel is open
-    pub const TOUCH_X: *mut u32 = 0x3800_0640 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-    pub const TOUCH_Y: *mut u32 = 0x3800_0644 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+    pub const TOUCH_X: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0640);
+    pub const TOUCH_Y: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0644);
     // Action code identifying which UI element was hit
-    pub const HIT_CODE: *mut u32 = 0x3800_0648 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+    pub const HIT_CODE: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0648);
     // Clear-countdown state on menu close
-    pub const CLEAR_STATE: *mut u32 = 0x3800_0658 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+    pub const CLEAR_STATE: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0658);
     // Menu visibility toggle event
-    pub const VISIBILITY: *mut u32 = 0x3800_065C as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+    pub const VISIBILITY: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_065C);
     // PressRelease event counter + last coords + visible state
-    pub const EVENT_COUNT: *mut u32 = 0x3800_0660 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-    pub const LAST_X: *mut u32 = 0x3800_0664 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-    pub const LAST_Y: *mut u32 = 0x3800_0668 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-    pub const MENU_VIS: *mut u32 = 0x3800_066C as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+    pub const EVENT_COUNT: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0660);
+    pub const LAST_X: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0664);
+    pub const LAST_Y: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_0668);
+    pub const MENU_VIS: crate::telemetry::Slot = crate::telemetry::Slot::at(0x3800_066C);
 
     // Action-code sentinels written to HIT_CODE
     pub const ACT_CLOSE: u32 = 0xC105_E000;
@@ -278,8 +278,8 @@ impl ConfigMenu {
             self.clear_bounds = Some(self.panel_bounds());
             self.clear_countdown = 3;
             #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
-            unsafe {
-                d3::CLEAR_STATE.write_volatile(0xD0_000000 | self.clear_countdown as u32);
+            {
+                d3::CLEAR_STATE.write(0xD0_000000 | self.clear_countdown as u32);
             }
         }
         self.visible = false;
@@ -694,12 +694,12 @@ impl Widget for ConfigMenu {
 
             // Log every PressRelease received by config menu
             #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
-            unsafe {
-                let prev = d3::EVENT_COUNT.read_volatile();
-                d3::EVENT_COUNT.write_volatile(prev.wrapping_add(1));
-                d3::LAST_X.write_volatile(*x as u32);
-                d3::LAST_Y.write_volatile(*y as u32);
-                d3::MENU_VIS.write_volatile(self.visible as u32);
+            {
+                let prev = d3::EVENT_COUNT.read();
+                d3::EVENT_COUNT.write(prev.wrapping_add(1));
+                d3::LAST_X.write(*x as u32);
+                d3::LAST_Y.write(*y as u32);
+                d3::MENU_VIS.write(self.visible as u32);
             }
 
             // Gear toggle is handled by the IconStrip callback.
@@ -707,16 +707,16 @@ impl Widget for ConfigMenu {
             if self.visible {
                 // Write touch coords + hit result to D3 SRAM for probe-rs
                 #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
-                unsafe {
-                    d3::TOUCH_X.write_volatile(*x as u32);
-                    d3::TOUCH_Y.write_volatile(*y as u32);
+                {
+                    d3::TOUCH_X.write(*x as u32);
+                    d3::TOUCH_Y.write(*y as u32);
                 }
 
                 // Close X
                 if Self::inside(self.close_bounds(), *x, *y) {
                     #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
-                    unsafe {
-                        d3::HIT_CODE.write_volatile(d3::ACT_CLOSE);
+                    {
+                        d3::HIT_CODE.write(d3::ACT_CLOSE);
                     }
                     self.pending = self.applied;
                     self.fire_on_preview();
@@ -729,8 +729,8 @@ impl Widget for ConfigMenu {
                 // OK button — apply and close
                 if Self::inside(self.ok_bounds(), *x, *y) {
                     #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
-                    unsafe {
-                        d3::HIT_CODE.write_volatile(d3::ACT_OK);
+                    {
+                        d3::HIT_CODE.write(d3::ACT_OK);
                     }
                     if self.pending != self.applied {
                         self.applied = self.pending;
@@ -748,8 +748,8 @@ impl Widget for ConfigMenu {
                 // Cancel button — revert and close
                 if Self::inside(self.cancel_bounds(), *x, *y) {
                     #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
-                    unsafe {
-                        d3::HIT_CODE.write_volatile(d3::ACT_CANCEL);
+                    {
+                        d3::HIT_CODE.write(d3::ACT_CANCEL);
                     }
                     self.pending = self.applied;
                     self.fire_on_preview();
@@ -762,8 +762,8 @@ impl Widget for ConfigMenu {
                 // English checkbox
                 if Self::inside(self.content_grid().cell(0, 0), *x, *y) {
                     #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
-                    unsafe {
-                        d3::HIT_CODE.write_volatile(d3::ACT_ENGLISH);
+                    {
+                        d3::HIT_CODE.write(d3::ACT_ENGLISH);
                     }
                     self.pending = 0;
                     self.fire_on_preview();
@@ -774,8 +774,8 @@ impl Widget for ConfigMenu {
                 // French checkbox
                 if Self::inside(self.content_grid().cell(1, 0), *x, *y) {
                     #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
-                    unsafe {
-                        d3::HIT_CODE.write_volatile(d3::ACT_FRENCH);
+                    {
+                        d3::HIT_CODE.write(d3::ACT_FRENCH);
                     }
                     self.pending = 1;
                     self.fire_on_preview();
@@ -793,8 +793,8 @@ impl Widget for ConfigMenu {
                 // Tap outside panel: cancel
                 if !Self::inside(self.panel_bounds(), *x, *y) {
                     #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
-                    unsafe {
-                        d3::HIT_CODE.write_volatile(d3::ACT_OUTSIDE);
+                    {
+                        d3::HIT_CODE.write(d3::ACT_OUTSIDE);
                     }
                     self.pending = self.applied;
                     self.fire_on_preview();
@@ -806,8 +806,8 @@ impl Widget for ConfigMenu {
 
                 // Inside panel but no specific hit
                 #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
-                unsafe {
-                    d3::HIT_CODE.write_volatile(d3::ACT_MISS);
+                {
+                    d3::HIT_CODE.write(d3::ACT_MISS);
                 }
 
                 return true;

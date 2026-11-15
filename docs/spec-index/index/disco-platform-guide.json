@@ -109,7 +109,7 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 769,
+      "line": 791,
       "source": "docs/disco-platform-guide/ERRATA.md",
       "target": "SBC-INV-7"
     }
@@ -215,7 +215,7 @@
       "doc": "docs/disco-platform-guide/ERRATA.md",
       "family": "disco-platform-guide",
       "kind": "errata",
-      "line": 695,
+      "line": 717,
       "obj_id": "disco-platform-guide:ERRATA-007",
       "text": "Audio scope trace is flat: SAI4's kernel clock (PLL2 P) never runs"
     }

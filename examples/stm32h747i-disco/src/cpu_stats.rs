@@ -115,25 +115,17 @@ pub struct CpuStats {
 /// live diagnostics. Single opt-out marker covers all telemetry writes
 /// in this module; per-call-site markers would bloat the file.
 ///
-/// # Safety
-///
-/// `addr` must be a writable D3 SRAM telemetry slot — typically one of
-/// the `D3_*` constants declared at module top.
+/// The `D3_*` words live in `D3_STATS`, which `memory.x` reserves for them;
+/// [`crate::telemetry::Slot`] checks each address (DISCO ERRATA-006).
 #[inline(always)]
-unsafe fn d3_write(addr: u32, val: u32) {
-    unsafe {
-        (addr as *mut u32).write_volatile(val); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-    }
+fn d3_write(addr: u32, val: u32) {
+    crate::telemetry::Slot::at(addr).write(val);
 }
 
 /// Centralised D3 SRAM telemetry reader. See [`d3_write`].
-///
-/// # Safety
-///
-/// Same as [`d3_write`].
 #[inline(always)]
-unsafe fn d3_read(addr: u32) -> u32 {
-    unsafe { (addr as *const u32).read_volatile() } // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+fn d3_read(addr: u32) -> u32 {
+    crate::telemetry::Slot::at(addr).read()
 }
 
 impl CpuStats {
@@ -161,7 +153,7 @@ impl CpuStats {
         // requires plumbing `&mut DCB` / `&mut DWT` instances through
         // every caller. Opt-out markers document the deferral pending
         // a typed Cortex-M debug-control wrapper.
-        unsafe {
+        {
             // DEMCR.TRCENA (bit 24) must be set before DWT registers work.
             const DEMCR: u32 = 0xE000_EDFC;
             let demcr = d3_read(DEMCR); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -189,7 +181,7 @@ impl CpuStats {
         if !self.enabled {
             return;
         }
-        let now = unsafe {
+        let now = {
             d3_read(DWT_CYCCNT) /* rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast) */
         };
 
@@ -205,11 +197,11 @@ impl CpuStats {
 
         // Publish to D3 SRAM for probe / debugger / CM7 visibility.
         if self.is_cm4 {
-            unsafe {
+            {
                 d3_write(D3_CM4_CPU_PCT, self.cpu_pct);
             }
         } else {
-            unsafe {
+            {
                 d3_write(D3_CM7_CPU_PCT, self.cpu_pct);
                 d3_write(D3_CM7_BUSY, busy);
                 d3_write(D3_CM7_TOTAL, total);
@@ -228,7 +220,7 @@ impl CpuStats {
         if !self.enabled {
             return;
         }
-        self.idle_start = unsafe {
+        self.idle_start = {
             d3_read(DWT_CYCCNT) /* rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast) */
         };
     }
@@ -239,7 +231,7 @@ impl CpuStats {
         if !self.enabled {
             return;
         }
-        let now = unsafe {
+        let now = {
             d3_read(DWT_CYCCNT) /* rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast) */
         };
         self.idle_accum = self
@@ -255,14 +247,14 @@ impl CpuStats {
     /// Read the CM4's CPU% from D3 SRAM (written by the CM4 core).
     /// Returns 0 if the CM4 hasn't written a valid value (garbage guard).
     pub fn cm4_cpu_pct(&self) -> u32 {
-        let raw = unsafe { d3_read(D3_CM4_CPU_PCT) };
+        let raw = d3_read(D3_CM4_CPU_PCT);
         if raw > 100 { 0 } else { raw }
     }
 
     /// Read the raw CYCCNT value (for driver-level bracket timing).
     #[inline]
     pub fn cyccnt(&self) -> u32 {
-        unsafe {
+        {
             d3_read(DWT_CYCCNT) /* rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast) */
         }
     }
@@ -276,7 +268,7 @@ impl CpuStats {
     #[inline]
     #[allow(dead_code)]
     pub fn record_dma2d_cycles(&self, cycles: u32) {
-        unsafe {
+        {
             d3_write(D3_DMA2D_CYCLES, cycles);
         }
     }
@@ -285,7 +277,7 @@ impl CpuStats {
     #[inline]
     #[allow(dead_code)]
     pub fn record_touch_cycles(&self, cycles: u32) {
-        unsafe {
+        {
             d3_write(D3_TOUCH_CYCLES, cycles);
         }
     }
@@ -294,7 +286,7 @@ impl CpuStats {
     #[inline]
     #[allow(dead_code)]
     pub fn record_serial_cycles(&self, cycles: u32) {
-        unsafe {
+        {
             d3_write(D3_SERIAL_CYCLES, cycles);
         }
     }
@@ -303,7 +295,7 @@ impl CpuStats {
     #[inline]
     #[allow(dead_code)]
     pub fn record_loop_count(&self, loops: u32) {
-        unsafe {
+        {
             d3_write(D3_LOOP_COUNT, loops);
         }
     }
@@ -312,7 +304,7 @@ impl CpuStats {
     #[inline]
     #[allow(dead_code)]
     pub fn record_dma2d_max_cycles(&self, cycles: u32) {
-        unsafe {
+        {
             d3_write(D3_DMA2D_MAX_CYCLES, cycles);
         }
     }
@@ -321,7 +313,7 @@ impl CpuStats {
     #[inline]
     #[allow(dead_code)]
     pub fn record_dma2d_counts(&self, complete: u16, error: u16) {
-        unsafe {
+        {
             d3_write(D3_DMA2D_COUNTS, ((complete as u32) << 16) | error as u32);
         }
     }
@@ -330,7 +322,7 @@ impl CpuStats {
     #[inline]
     #[allow(dead_code)]
     pub fn record_serial_depths(&self, rx_depth: u16, tx_depth: u16) {
-        unsafe {
+        {
             d3_write(
                 D3_SERIAL_DEPTHS,
                 ((rx_depth as u32) << 16) | tx_depth as u32,
@@ -342,7 +334,7 @@ impl CpuStats {
     #[inline]
     #[allow(dead_code)]
     pub fn record_serial_drops(&self, rx_drop: u16, tx_drop: u16) {
-        unsafe {
+        {
             d3_write(D3_SERIAL_DROPS, ((rx_drop as u32) << 16) | tx_drop as u32);
         }
     }
@@ -351,7 +343,7 @@ impl CpuStats {
     #[inline]
     #[allow(dead_code)]
     pub fn record_pipeline_stage(&self, stage: u8, current_frame: u16, queued_frame: u8) {
-        unsafe {
+        {
             d3_write(
                 D3_PIPELINE_STAGE,
                 ((stage as u32) << 24) | ((queued_frame as u32) << 16) | current_frame as u32,
@@ -363,7 +355,7 @@ impl CpuStats {
     #[inline]
     #[allow(dead_code)]
     pub fn record_spin_counts(&self, serial_spins: u16, dma_spins: u16) {
-        unsafe {
+        {
             d3_write(
                 D3_SPIN_COUNTS,
                 ((serial_spins as u32) << 16) | dma_spins as u32,
@@ -384,7 +376,7 @@ impl CpuStats {
         status: u16,
         cpsr: u32,
     ) {
-        unsafe {
+        {
             d3_write(D3_DISPLAY_FLAGS, flags);
             d3_write(D3_DISPLAY_FRONT, front);
             d3_write(D3_DISPLAY_BACK, back);
@@ -398,7 +390,7 @@ impl CpuStats {
     #[inline]
     #[allow(dead_code)]
     pub fn record_overlay_diag(&self, counts: u32, bytes: u32) {
-        unsafe {
+        {
             d3_write(D3_OVERLAY_COUNTS, counts);
             d3_write(D3_OVERLAY_BYTES, bytes);
         }
@@ -408,7 +400,7 @@ impl CpuStats {
     #[inline]
     #[allow(dead_code)]
     pub fn record_event_diag(&self, state: u32, draw_seq: u32) {
-        unsafe {
+        {
             d3_write(D3_EVENT_STATE, state);
             d3_write(D3_EVENT_DRAW_SEQ, draw_seq);
         }
@@ -418,7 +410,7 @@ impl CpuStats {
     #[inline]
     #[allow(dead_code)]
     pub fn record_crawl_diag(&self, word0: u32, word1: u32, word2: u32, word3: u32) {
-        unsafe {
+        {
             d3_write(D3_CRAWL_DIAG0, word0);
             d3_write(D3_CRAWL_DIAG1, word1);
             d3_write(D3_CRAWL_DIAG2, word2);
@@ -433,7 +425,7 @@ impl CpuStats {
 #[inline]
 #[allow(dead_code)]
 pub fn read_cyccnt() -> u32 {
-    unsafe {
+    {
         d3_read(DWT_CYCCNT) // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
     }
 }
@@ -466,7 +458,7 @@ pub fn publish_clock_telem(
     };
     let outcome_word =
         (outcome_code as u32) | ((layers_painted as u32) << 8) | ((cmd_count as u32) << 16);
-    unsafe {
+    {
         d3_write(D3_CLOCK_DIRTY_PX, dirty_px); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         d3_write(D3_CLOCK_PLAN_CYCLES, plan_cycles); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         d3_write(D3_CLOCK_DRAW_CYCLES, draw_cycles); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
