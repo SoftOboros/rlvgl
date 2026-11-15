@@ -76,8 +76,7 @@ fn draw_panel_common(
     font.draw_str(renderer, close_x, y, "X", Color(255, 80, 80, 255));
     y += line_h + PANEL_PADDING;
 
-    for i in 0..line_count {
-        let line = &lines[i];
+    for line in lines.iter().take(line_count) {
         let label_str = unsafe { core::str::from_utf8_unchecked(line.label) };
         font.draw_str(renderer, x, y, label_str, DIM_COLOR);
         let val = line.value();
@@ -110,8 +109,7 @@ fn draw_panel_hw(
     ctx.draw_str_rotated(font, close_x, y, "X", Color(255, 80, 80, 255), scratch);
     y += line_h + PANEL_PADDING;
 
-    for i in 0..line_count {
-        let line = &lines[i];
+    for line in lines.iter().take(line_count) {
         let label_str = unsafe { core::str::from_utf8_unchecked(line.label) };
         ctx.draw_str_rotated(font, x, y, label_str, DIM_COLOR, scratch);
         let val = line.value();
@@ -196,11 +194,7 @@ impl ChipInfoPanel {
         self.frame_count += 1;
         let elapsed = tick.wrapping_sub(self.fps_last_tick);
         if elapsed >= 30 {
-            self.fps = if elapsed > 0 {
-                self.frame_count * 30 / elapsed
-            } else {
-                0
-            };
+            self.fps = self.frame_count * 30 / elapsed; // elapsed >= 30 here
             self.frame_count = 0;
             self.fps_last_tick = tick;
         }
@@ -405,7 +399,7 @@ impl LiveStatsPanel {
         let _ = tick; // tick used only for throttle cadence
 
         self.refresh_divider = self.refresh_divider.wrapping_add(1);
-        if self.refresh_divider % 15 != 0 {
+        if !self.refresh_divider.is_multiple_of(15) {
             return false;
         }
 
@@ -455,7 +449,7 @@ impl LiveStatsPanel {
         // Junction temperature
         if temp_x10 != 0 {
             let whole = (temp_x10 / 10) as u32;
-            let frac = ((temp_x10 % 10).unsigned_abs()) as u32;
+            let frac = (temp_x10 % 10).unsigned_abs();
             let mut buf = [0u8; VAL_BUF_LEN];
             let mut pos = 0;
             pos += fmt_dec_into(whole, &mut buf[pos..]);
@@ -470,8 +464,8 @@ impl LiveStatsPanel {
         }
 
         // Heap
-        if heap_total > 0 {
-            let pct = (heap_used * 100 / heap_total) as u32;
+        if let Some(pct) = (heap_used * 100).checked_div(heap_total) {
+            let pct = pct as u32;
             let mut buf = [0u8; VAL_BUF_LEN];
             let mut pos = 0;
             pos += fmt_dec_into(heap_used as u32 / 1024, &mut buf[pos..]);

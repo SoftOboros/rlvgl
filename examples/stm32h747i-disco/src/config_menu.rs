@@ -168,7 +168,9 @@ impl ConfigMenu {
     /// are treated as transparent and skipped during drawing.
     pub fn gear_icon(mut self, rgba: &[u8], width: u32, height: u32) -> Self {
         self.gear_pixels = rgba
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| Color(c[0], c[1], c[2], c[3]))
             .collect();
         self.gear_icon_size = (width, height);
@@ -178,7 +180,9 @@ impl ConfigMenu {
     /// Set the close (X) icon from pre-decoded RGBA pixel data.
     pub fn close_icon(mut self, rgba: &[u8], width: u32, height: u32) -> Self {
         self.close_pixels = rgba
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| Color(c[0], c[1], c[2], c[3]))
             .collect();
         self.close_icon_size = (width, height);
