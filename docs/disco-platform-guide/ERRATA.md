@@ -51,7 +51,7 @@ records no inferred historical issues beyond the entries below.
 | `ERRATA-003` | Zephyr builds always send the second panel reset pulse | 🟡 diagnosed | DISCO Zephyr port; `platform/src/display_init.rs` | 2026-11-14 |
 | `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🟡 items A-I implemented in the 0.3.0 line; hosted verification pending | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
 | `ERRATA-005` | `stm32h747i-disco` example cannot pass board-target Clippy or rule 7 | 🟡 diagnosed | Register-Mashing Discipline rule 7; CREATOR BSP templates | 2026-11-14 |
-| `ERRATA-007` | Audio scope trace is flat: SAI4's kernel clock (PLL2 P) never runs | 🟡 diagnosed | `platform/src/sai4_pdm.rs`, `mic_capture.rs`; example clock setup | 2026-11-15 |
+| `ERRATA-007` | Audio scope trace is flat: SAI4's kernel clock (PLL2 P) never runs | 🟢 resolved (bench-verified) | `platform/src/sai4_pdm.rs`, `mic_capture.rs`; example clock setup | 2026-11-15 |
 | `ERRATA-006` | CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4 | 🟡 diagnosed | `examples/stm32h747i-disco/memory*.x`, `MEMORY.md`; Register-Mashing Discipline rules 1 and 4 | 2026-11-14 |
 
 ---
@@ -694,7 +694,7 @@ its hand-written unsafe sites are these literals).
 
 ## ERRATA-007 — Audio scope trace is flat: SAI4's kernel clock (PLL2 P) never runs
 
-**Status:** 🟡 diagnosed — fix not yet chosen; needs an owner decision and a bench round
+**Status:** 🟢 resolved 2026-11-15 — PLL2 P requested at 150 MHz; bench-verified
 **First seen:** 2026-11-15
 **Owning phase:** `platform/src/sai4_pdm.rs`, `platform/src/mic_capture.rs`;
 the DISCO example's clock setup (`examples/stm32h747i-disco/src/main.rs`)
@@ -723,16 +723,33 @@ nothing in the tree writes PLL2ON.
 
 ### Fix
 
-Proposed, for owner decision: request PLL2 P in the example's HAL clock
-configuration at the frequency the SAI4 PDM setup assumes (`MCKDIV = 37` in
-`mic_capture.init`), or select a kernel clock that is already running (for
-example PLL3 P, with its own divider check); find what leaves PLL2 off. Either
-needs a bench round to confirm the scope shows microphone noise.
+Owner approved 2026-11-15. The example's HAL clock setup now requests
+`pll2_p_ck(150.MHz())` beside the existing `pll2_r_ck(150.MHz())`. 150 MHz is
+what both audio paths assume: SAI4 PDM bit clock = 150 MHz / (2 × 37) =
+2.03 MHz (MP34DT05 range 1.2 to 3.25 MHz), and SAI1 playback's MCLK comment.
+Why PLL2 was off: with only the R output requested, PLL2's R divider was set
+(`DIVR2EN`) but PLL2 was never switched on; with P requested it is. This
+matches the HAL turning a PLL on only for a requested P output; the HAL source
+was not checked.
 
 ### Verification
 
 With the scope open, `CNDTR` cycles, BDMA half/full-transfer flags set, the
 PDM banks fill with a dense bit pattern, and the trace shows noise.
+
+Bench, 2026-11-15 (owner-authorized round; CM7 release image with the fix):
+after boot `RCC_CR = 0x3F03_F1A5` (PLL2ON and PLL2RDY set), `PLLCFGR =
+0x012F_022C` (DIVP2EN set), PLL2 = 25 MHz / 13 × 156 / 2 = 150 MHz. With the
+scope open: BDMA `CNDTR` changes on every read, `ISR = 0x70` (half and full
+transfer), the current-target bit alternates, the PDM banks change between reads,
+the PCM scratch holds small signed samples, and the owner's photo shows
+microphone noise on the trace. Negative control: the previous image (without
+the P output) on the same board left PLL2 off and the counter fixed at 512.
+Not tested: SAI1 playback, which assumes the same clock.
+
+Observation, not a defect of this entry: each frame draws only the samples that
+arrived since the previous frame (one or two banks, about 128 to 256 of 720
+points), so the right part of the trace stays at zero.
 
 ### Tracking
 
