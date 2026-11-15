@@ -48,7 +48,7 @@
     "cpy": 334,
     "crates-ci": 125,
     "creator": 10,
-    "dcb": 56,
+    "dcb": 57,
     "disco-platform-guide": 8,
     "dpr": 26,
     "font": 57,
@@ -64,6 +64,6 @@
     "wld": 80
   },
   "schema_version": 2,
-  "total_edges": 1696,
-  "total_objects": 2365
+  "total_edges": 1697,
+  "total_objects": 2366
 }

@@ -1309,3 +1309,28 @@ behaviour MAY land touching these surfaces until DCB-00 ratifies):
   user. The infrastructure (typestate set + scanner rule +
   DcaCacheCtx trait-dispatch) is in place for whatever
   comes next.
+
+- **2026-11-14 — DCB-00i: bounds and source contract for the typed
+  DMA2D submissions (DISCO ERRATA-004 item I).** Owner decision
+  `EOQ-005-ERRATA-004`, accepted 2026-11-14 as recommended. §8 gains
+  two normative rules for `Dma2dBlitter::start_fill_typed` and
+  `start_blit_typed`:
+  - A typed submission MUST NOT arm the engine for a rectangle that
+    does not fit the borrowed `BackBuffer` (origin negative, or
+    `stride_bytes × height` exceeded, or a row past the stride). It
+    MUST panic instead, documented under `# Panics`, as slice
+    indexing does. A skipped transfer is not an option: callers wait
+    for the DMA2D transfer-complete interrupt, which a skipped
+    request never raises. Signatures are unchanged.
+  - `start_blit_typed`, whose `src` is still a raw pointer, MUST be an
+    `unsafe fn` whose `# Safety` covers `src` (valid for
+    `src_stride × height` bytes, DMA2D-reachable, not written by the
+    CPU until completion). The `clippy::not_unsafe_ptr_arg_deref`
+    allowance is removed. A typed source handle remains the long-term
+    fix and stays out of scope here (DCB-03-A reopen trigger).
+
+  Breaking for `start_blit_typed` callers (none in this repository);
+  ships in the `rlvgl-platform` 0.3.0 line with ERRATA-004 items A to
+  H. Verification: an ARM compile-fail fixture shows a call without
+  `unsafe` fails (E0133); the board build and Clippy pass on both
+  compiler lanes.
