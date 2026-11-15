@@ -38,7 +38,7 @@ records no inferred historical issues beyond the entries below.
 
 | EOQ id | Errata | Ask |
 |---|---|---|
-| `EOQ-005-ERRATA-004` | `ERRATA-004` | Item I: should the typed DCB path skip out-of-bounds `area` / `dst_pos` like item H, and should `start_blit_typed` (raw `src`, no in-tree callers) become `unsafe fn` in the 0.3.0 line? |
+| `EOQ-005-ERRATA-004` | `ERRATA-004` | Item I, re-asked 2026-11-14: "skip like item H" would stall callers, which wait for the DMA2D completion interrupt. Panic on an out-of-bounds rectangle (signature unchanged), or return the borrow in an `Err` (breaking)? `start_blit_typed` becomes `unsafe fn` either way. |
 
 ---
 
@@ -463,6 +463,14 @@ Proposed only:
   `not_unsafe_ptr_arg_deref` is allowed on `start_blit_typed` with a comment
   citing this item. The fix (bounds handling and the `InFlight` result for
   rejected input) is a DCB-00 §8 decision, asked as `EOQ-005-ERRATA-004`.
+  The owner accepted "skip, like item H" on 2026-11-14, but it cannot be
+  implemented as stated: `event_overlay.rs` waits for the DMA2D
+  transfer-complete interrupt (`sync.take_complete()`), and a skipped request
+  raises none, so the overlay would stall. Re-asked with two workable options:
+  (a) assert that the rectangle fits and panic otherwise, as slice indexing
+  does, documented under `# Panics` (no signature change); (b) return
+  `Result<InFlight, BorrowedForDma>`, giving the borrow back on rejection
+  (breaking; two in-tree callers). Recommended: (a).
 
 A and B, after `EOQ-004-ERRATA-004` (resolved 2026-11-14: the owner chose
 `'static` buffers): both `configure` functions are `pub unsafe fn` with
