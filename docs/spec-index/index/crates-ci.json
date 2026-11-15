@@ -487,13 +487,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 61,
+    "amendment": 62,
     "errata": 6,
     "gate": 13,
     "invariant": 11,
     "rationale": 32
   },
-  "object_count": 123,
+  "object_count": 124,
   "objects": [
     {
       "attrs": {
@@ -2510,6 +2510,34 @@
       "line": 2772,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.37-rationale",
       "text": "Recorded in 0.1.36: the drift guard is right, and declaring at each package's\nnext version avoids republishing unchanged code while the floor lane still\nchecks every package on every pull request."
+    },
+    {
+      "attrs": {
+        "author": "RLVGL Maintainer (Claude), recording I. Abbott's acceptance of the",
+        "change_kind": "semantic",
+        "chronological_rank": 55,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-11-14",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": false,
+        "rationale_required": true,
+        "rev": "0.1.38",
+        "shape": "block",
+        "status": "amended",
+        "summary": "Admits a `zephyr` feature in `rlvgl-platform`, forwarded by the",
+        "touches": [
+          "`platform/Cargo.toml` and `examples/stm32h747i-disco/Cargo.toml`"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2831,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.38",
+      "text": "Admits a `zephyr` feature in `rlvgl-platform`, forwarded by the"
     },
     {
       "attrs": {

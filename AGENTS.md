@@ -400,6 +400,10 @@ a package declares the floor in the commit that gives it a new version, and
 leaves `scripts/msrv_floor_pending.json` then; never add `rust-version` to a
 manifest at an already-published version (Gate P drift, CRATES-CI ERRATA-006).
 
+[CRATES-CI §15 amendment 0.1.38](docs/crates-ci/CRATES-CI-00-CONCEPTS.md) admits
+`rlvgl-platform`'s `zephyr` feature, forwarded by the DISCO example (DISCO
+ERRATA-003), with two receipt replacements.
+
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
 clippy, doc tests, `no_std` cross-compilation, and `cargo package` dry runs all

@@ -2827,3 +2827,36 @@ with a declaration at their next versions.
 Recorded in 0.1.36: the drift guard is right, and declaring at each package's
 next version avoids republishing unchanged code while the floor lane still
 checks every package on every pull request.
+
+### 0.1.38 — 2026-11-14 — amended
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of the
+DISCO ERRATA-003 fix (2026-11-14)
+**Change kind:** semantic
+**Touches:** `platform/Cargo.toml` and `examples/stm32h747i-disco/Cargo.toml`
+features; manifest receipts
+**Summary:** Admits a `zephyr` feature in `rlvgl-platform`, forwarded by the
+DISCO example, so the Zephyr guard in `display_init.rs` takes effect.
+
+#### Admitted changes
+
+- `platform/Cargo.toml`: `zephyr = []`, documented as the single-reset-pulse
+  Zephyr display path. `rlvgl-platform` is already at an unpublished 0.3.0, so
+  the Gate P drift check is unaffected.
+- `examples/stm32h747i-disco/Cargo.toml`: `zephyr = ["rlvgl-platform/zephyr"]`
+  (was `zephyr = []`). The example is not published.
+- `platform/src/display_init.rs`: remove the `unexpected_cfgs` allowance and
+  update the comment; no other source change.
+- Exactly these receipt replacements; every other receipt byte stays exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/members/34/manifest_sha256 (rlvgl-example-disco)` | `bb3ebc5aac0eb7a26e8a4f74da4e8ac723b9af31da714d817846ea527d665ab6` | `38ea0e86811bd260fb76f518fa70634e753595589a22b577f3897c1f637e9459` |
+| `/workspaces/0/members/41/manifest_sha256 (rlvgl-platform)` | `3418cd4ae57ff4c8dfe308cce12f3ead1b35e56b2e797bf3bb8beb97a7c67aac` | `187bd26b5658c164c057407fa7bbb10ab4e258e1441e61e9291acfaad1a4f6b0` |
+
+#### Consequences
+
+Zephyr builds of the example stop sending the second panel reset pulse.
+Bare-metal and FreeRTOS builds are unchanged: neither enables `zephyr`. The
+touch-sensor effect is verified only by a Zephyr bench round (DISCO
+ERRATA-003 Verification).
