@@ -51,6 +51,7 @@ records no inferred historical issues beyond the entries below.
 | `ERRATA-003` | Zephyr builds always send the second panel reset pulse | 🟡 diagnosed | DISCO Zephyr port; `platform/src/display_init.rs` | 2026-11-14 |
 | `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🟡 items A-I implemented in the 0.3.0 line; hosted verification pending | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
 | `ERRATA-005` | `stm32h747i-disco` example cannot pass board-target Clippy or rule 7 | 🟡 diagnosed | Register-Mashing Discipline rule 7; CREATOR BSP templates | 2026-11-14 |
+| `ERRATA-007` | Audio scope trace is flat: SAI4's kernel clock (PLL2 P) never runs | 🟡 diagnosed | `platform/src/sai4_pdm.rs`, `mic_capture.rs`; example clock setup | 2026-11-15 |
 | `ERRATA-006` | CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4 | 🟡 diagnosed | `examples/stm32h747i-disco/memory*.x`, `MEMORY.md`; Register-Mashing Discipline rules 1 and 4 | 2026-11-14 |
 
 ---
@@ -483,7 +484,10 @@ Proposed only:
   comments. New compile-fail fixture `i_start_blit_typed` (E0133) passes on both
   lanes; with `start_blit_typed` made safe again it compiles and the fixture
   fails (negative control). Board Clippy and the CM7 release build pass on
-  stable 1.100.0 and nightly 1.102.0 (docker-vm, local).
+  stable 1.100.0 and nightly 1.102.0 (docker-vm, local). Bench, 2026-11-15
+  (`6b94096`): the star crawl, which runs every blit through the changed
+  `typed_blit`, toggles on and off over serial and presents 51 frames in 8 s
+  with no fault.
 
 A and B, after `EOQ-004-ERRATA-004` (resolved 2026-11-14: the owner chose
 `'static` buffers): both `configure` functions are `pub unsafe fn` with
@@ -660,6 +664,18 @@ writes are gone; the remaining ones keep a corrected `SAFETY` comment (register
 reads only). Board Clippy with and without `disco_diag`, the strict discipline
 scanner and the CM7 release build pass on both lanes (docker-vm, local).
 
+Bench round, 2026-11-15 (owner-authorized; CM7 release image `cm7,dma2d,splash,desktop,audio`
+from `6b94096`, flashed with probe-rs 0.32.0 through the ST-Link V3, then
+reset). The board boots and the main loop runs (serial `STAT` advancing). With
+`disco_diag` the diagnostic words sit at their documented addresses: boot
+breadcrumbs `B007_0001`..`0004` at `0x3800_0100`, the `D1A6_0000` sentinel at
+`0x2407_0000`, the `AA55_AA55` done marker at `0x2407_0064` and the LTDC block
+from `BEEF_0002` at `0x2407_0120`. With the audio scope open, BDMA channel 1
+points at the claimed banks (`CM0AR = 0x3800_0800`, `CM1AR = 0x3800_0C00`,
+`CNDTR = 512`) and the banks and PCM scratch hold the claim's zero
+initialization, so the stage A placement is correct on hardware. The scope's
+flat trace has a separate, pre-existing cause (ERRATA-007).
+
 Stage A evidence (docker-vm, local, 2026-11-14): `ClaimOnce` host tests pass
 on stable 1.100.0 and nightly 1.102.0; with the claim guard removed the test
 fails (negative control). Strict discipline scanner, platform board Clippy and
@@ -673,6 +689,56 @@ and the CM4 image link. The bench round is not done.
 Found while reviewing the "unmanaged DMA memory" limitation in the v0.3.0
 release record. Related: ERRATA-004 (the PDM stopgap), ERRATA-005 (about 80 of
 its hand-written unsafe sites are these literals).
+
+---
+
+## ERRATA-007 — Audio scope trace is flat: SAI4's kernel clock (PLL2 P) never runs
+
+**Status:** 🟡 diagnosed — fix not yet chosen; needs an owner decision and a bench round
+**First seen:** 2026-11-15
+**Owning phase:** `platform/src/sai4_pdm.rs`, `platform/src/mic_capture.rs`;
+the DISCO example's clock setup (`examples/stm32h747i-disco/src/main.rs`)
+
+### Symptom
+
+Bench, 2026-11-15, CM7 image from `6b94096`, read-only probe reads with the
+audio scope open and drawing (`R:2521us scope`): the scope trace is flat with
+no noise. BDMA channel 1 is enabled (`CCR = 0x0000_A5A7`) but `CNDTR` stays at
+512 and `BDMA_ISR` is 0 across reads; SAI4 block A is enabled with DMA
+requests (`CR1 = 0x025B_0081`) but `SR = 0` (receive FIFO empty), so no frame
+is ever received and the PDM banks keep their zero initialization.
+`RCC_D3CCIPR = 0x0020_0000` selects PLL2 P for SAI4 (as `mic_capture.init(.., 1,
+..)` requests). `RCC_CR = 0x3303_F1A5`: PLL1 and PLL3 on and ready, PLL2ON
+(bit 26) and PLL2RDY (bit 27) clear. `RCC_PLLCFGR = 0x0127_022C`: DIVR2EN set,
+DIVP2EN (bit 19) clear.
+
+### Root cause
+
+SAI4 has no kernel clock. The example's HAL clock setup requests only PLL2's R
+output (`pll2_r_ck(150.MHz())`, `main.rs`); nothing enables PLL2's P output,
+and at the time of the reads PLL2 itself is off. Not caused by the 0.3.0
+changes: none touch RCC, and the BDMA and SAI4 setup reads back as intended.
+Why PLL2 is off although the HAL configured its R output is not yet known;
+nothing in the tree writes PLL2ON.
+
+### Fix
+
+Proposed, for owner decision: request PLL2 P in the example's HAL clock
+configuration at the frequency the SAI4 PDM setup assumes (`MCKDIV = 37` in
+`mic_capture.init`), or select a kernel clock that is already running (for
+example PLL3 P, with its own divider check); find what leaves PLL2 off. Either
+needs a bench round to confirm the scope shows microphone noise.
+
+### Verification
+
+With the scope open, `CNDTR` cycles, BDMA half/full-transfer flags set, the
+PDM banks fill with a dense bit pattern, and the trace shows noise.
+
+### Tracking
+
+Found during the ERRATA-006 bench round. Related: ERRATA-004 (A, B and the
+`MicCapture` API), ERRATA-006 (buffer placement, verified correct on the same
+round).
 
 ---
 
