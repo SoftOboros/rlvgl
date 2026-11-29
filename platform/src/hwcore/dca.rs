@@ -1316,6 +1316,54 @@ const fn inactive_bank(current_target: Bank) -> Bank {
     }
 }
 
+/// The bank a `CT`-style index names (`0` = [`Bank::M0`], `1` = [`Bank::M1`]),
+/// or `None` for any other value.
+#[cfg_attr(
+    not(all(
+        feature = "audio",
+        feature = "stm32h747i_disco",
+        any(target_arch = "arm", target_os = "none")
+    )),
+    allow(dead_code) // used only by the board-only `mic_capture`
+)]
+#[inline]
+pub(crate) const fn bank_from_index(idx: u8) -> Option<Bank> {
+    match idx {
+        0 => Some(Bank::M0),
+        1 => Some(Bank::M1),
+        _ => None,
+    }
+}
+
+/// Whether the CPU may read bank `idx` of a double-buffer engine whose `CT`
+/// bit currently reads `current_target`, for drivers that keep raw-index
+/// banks rather than a [`DcaDoubleBuf`] (DISCO ERRATA-010).
+///
+/// A stopped engine writes neither bank. A running engine owns its current
+/// target, so only the [`inactive_bank`] is readable — the rule a
+/// [`BankGuard`] enforces (INV-D15). An out-of-range `idx` is never readable.
+#[cfg_attr(
+    not(all(
+        feature = "audio",
+        feature = "stm32h747i_disco",
+        any(target_arch = "arm", target_os = "none")
+    )),
+    allow(dead_code) // used only by the board-only `mic_capture`
+)]
+#[inline]
+pub(crate) const fn cpu_may_read_bank(idx: u8, current_target: u8, engine_running: bool) -> bool {
+    let Some(bank) = bank_from_index(idx) else {
+        return false;
+    };
+    if !engine_running {
+        return true;
+    }
+    match bank_from_index(current_target) {
+        Some(target) => bank as u8 == inactive_bank(target) as u8,
+        None => false,
+    }
+}
+
 // ── Internal helpers ──────────────────────────────────────────────────
 
 /// Compute (addr, len) of one half of a `DcaBuf<T, N>` starting at
@@ -1647,6 +1695,27 @@ mod tests {
     fn inactive_bank_swaps_correctly() {
         assert_eq!(inactive_bank(Bank::M0), Bank::M1);
         assert_eq!(inactive_bank(Bank::M1), Bank::M0);
+    }
+
+    #[test]
+    fn running_engine_exposes_only_the_inactive_bank() {
+        // DISCO ERRATA-010: the bank the engine is writing is never readable.
+        assert!(!cpu_may_read_bank(0, 0, true));
+        assert!(!cpu_may_read_bank(1, 1, true));
+        assert!(cpu_may_read_bank(1, 0, true));
+        assert!(cpu_may_read_bank(0, 1, true));
+    }
+
+    #[test]
+    fn stopped_engine_exposes_both_banks_and_rejects_bad_indices() {
+        assert!(cpu_may_read_bank(0, 0, false));
+        assert!(cpu_may_read_bank(1, 1, false));
+        assert!(!cpu_may_read_bank(2, 0, false));
+        assert!(!cpu_may_read_bank(2, 0, true));
+        assert!(
+            !cpu_may_read_bank(0, 2, true),
+            "an unknown CT reading is not trusted"
+        );
     }
 
     #[test]
