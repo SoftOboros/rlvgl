@@ -52,7 +52,7 @@ records no inferred historical issues beyond the entries below.
 | `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🟡 items A-I implemented in the 0.3.0 line; hosted verification pending | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
 | `ERRATA-005` | `stm32h747i-disco` example cannot pass board-target Clippy or rule 7 | 🟡 diagnosed | Register-Mashing Discipline rule 7; CREATOR BSP templates | 2026-11-14 |
 | `ERRATA-009` | Safe example functions hand out aliasing `&'static mut` or write through unchecked pointers | 🔴 open | `examples/stm32h747i-disco/src/{crawl_buffers,ipc}.rs`; Register-Mashing rules 3 and 7 | 2026-11-15 |
-| `ERRATA-010` | `MicCapture::process_ready` lets safe code read the bank BDMA is writing | 🟡 diagnosed — fix applied locally; bench check pending | `platform/src/mic_capture.rs`; DISCO ERRATA-004; DCB-00 INV-D15 | 2026-11-29 |
+| `ERRATA-010` | `MicCapture::process_ready` lets safe code read the bank BDMA is writing | 🟢 resolved — `527f021`; verified on the board 2026-11-29 | `platform/src/mic_capture.rs`; DISCO ERRATA-004; DCB-00 INV-D15 | 2026-11-29 |
 | `ERRATA-008` | Audio scope draws only the newest samples; most of the trace stays flat | 🟢 resolved (bench-verified) | `examples/stm32h747i-disco/src/main.rs` (audio scope) | 2026-11-15 |
 | `ERRATA-007` | Audio scope trace is flat: SAI4's kernel clock (PLL2 P) never runs | 🟢 resolved (bench-verified) | `platform/src/sai4_pdm.rs`, `mic_capture.rs`; example clock setup | 2026-11-15 |
 | `ERRATA-006` | CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4 | 🟡 diagnosed | `examples/stm32h747i-disco/memory*.x`, `MEMORY.md`; Register-Mashing Discipline rules 1 and 4 | 2026-11-14 |
@@ -902,7 +902,7 @@ ERRATA-006.
 
 ## ERRATA-010 — `MicCapture::process_ready` lets safe code read the bank BDMA is writing
 
-**Status:** 🟡 diagnosed — fix applied in the working tree on 2026-11-29; on-board PDM check pending
+**Status:** 🟢 resolved — fix `527f021` (2026-11-29); host tests and bench round 2 recorded under Verification
 **First seen:** 2026-11-29, reviewing the 0.3.0 handoff at `96689ce`
 **Owning phase:** `platform/src/mic_capture.rs`; DISCO ERRATA-004 (bank
 ownership); DCB-00 §6 INV-D15 (live `CT` re-check)
@@ -962,8 +962,7 @@ Bench round 2, 2026-11-29 (same source, DAA bare-metal CM7 build): **confirmed
 on hardware.** The PDM tick counter (`0x3800_02A4`) advanced about 241/s, and
 `PDM_RING.seq` advanced by the same amount. Every sampled published half held
 non-zero filtered samples (for example, `0xBB46018C` ≈ −0.003). A rejected or
-torn read would have published a zero-filled half. The status stays 🟡 until
-the change is committed and the resolving commit is recorded here.
+torn read would have published a zero-filled half. Resolving commit: `527f021`.
 
 ### Tracking
 
