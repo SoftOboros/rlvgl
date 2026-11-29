@@ -52,6 +52,7 @@ records no inferred historical issues beyond the entries below.
 | `ERRATA-004` | Safe public APIs hand unchecked raw pointers to DMA engines | 🟡 items A-I implemented in the 0.3.0 line; hosted verification pending | Register-Mashing Discipline rules 3 and 7; DCB-00 §8 | 2026-11-14 |
 | `ERRATA-005` | `stm32h747i-disco` example cannot pass board-target Clippy or rule 7 | 🟡 diagnosed | Register-Mashing Discipline rule 7; CREATOR BSP templates | 2026-11-14 |
 | `ERRATA-009` | Safe example functions hand out aliasing `&'static mut` or write through unchecked pointers | 🔴 open | `examples/stm32h747i-disco/src/{crawl_buffers,ipc}.rs`; Register-Mashing rules 3 and 7 | 2026-11-15 |
+| `ERRATA-010` | `MicCapture::process_ready` lets safe code read the bank BDMA is writing | 🟡 diagnosed — fix applied locally; bench check pending | `platform/src/mic_capture.rs`; DISCO ERRATA-004; DCB-00 INV-D15 | 2026-11-29 |
 | `ERRATA-008` | Audio scope draws only the newest samples; most of the trace stays flat | 🟢 resolved (bench-verified) | `examples/stm32h747i-disco/src/main.rs` (audio scope) | 2026-11-15 |
 | `ERRATA-007` | Audio scope trace is flat: SAI4's kernel clock (PLL2 P) never runs | 🟢 resolved (bench-verified) | `platform/src/sai4_pdm.rs`, `mic_capture.rs`; example clock setup | 2026-11-15 |
 | `ERRATA-006` | CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4 | 🟡 diagnosed | `examples/stm32h747i-disco/memory*.x`, `MEMORY.md`; Register-Mashing Discipline rules 1 and 4 | 2026-11-14 |
@@ -896,6 +897,78 @@ old safe calls no longer compile (if option (a)).
 
 Found during DISCO ERRATA-005 (rule-7 comments). Related: ERRATA-004,
 ERRATA-006.
+
+---
+
+## ERRATA-010 — `MicCapture::process_ready` lets safe code read the bank BDMA is writing
+
+**Status:** 🟡 diagnosed — fix applied in the working tree on 2026-11-29; on-board PDM check pending
+**First seen:** 2026-11-29, reviewing the 0.3.0 handoff at `96689ce`
+**Owning phase:** `platform/src/mic_capture.rs`; DISCO ERRATA-004 (bank
+ownership); DCB-00 §6 INV-D15 (live `CT` re-check)
+
+### Symptom
+
+Pinned to `96689ce`. ERRATA-004 moved the PDM banks into `MicCapture` so that
+"the CPU may touch only the bank the engine is not using". But
+`process_ready(idx, pcm_out)` is a safe `pub fn` that filters bank `idx`
+without checking it. A caller passing the bank named by BDMA's `CT` bit reads
+memory BDMA is writing at that moment, which the 0.3.0 contract forbids. A
+caller one buffer period late reads a bank BDMA has started refilling. Its
+doc only asks callers to "call it promptly".
+
+disco-analyzer (DAA ERRATA-023) passes the index `poll_ready` just returned,
+so it is not affected today. The API simply does not enforce the rule.
+
+### Root cause
+
+`process_ready` trusts `idx`. The rule it should apply already exists for
+`DcaDoubleBuf`: a `BankGuard` exposes only `inactive_bank(CT)` and re-checks
+`CT` when released (INV-D15). `MicCapture` keeps raw-index banks instead of a
+`DcaDoubleBuf` and did not apply that rule.
+
+### Fix
+
+`hwcore::dca` gains `bank_from_index` and `cpu_may_read_bank(idx,
+current_target, engine_running)`, both crate-private and expressed through
+the existing `inactive_bank`. While recording, `process_ready` returns 0 for
+any bank except the inactive one. It re-checks `CT` after filtering and
+returns 0 if BDMA switched onto the bank mid-read, which means the samples may
+be torn (the `BankGuard` live re-check). A stopped engine still exposes both
+banks. No signature changes.
+
+This bounds what a caller can observe; it cannot stop BDMA from overrunning a
+reader that is more than one period late. That stays a timing contract,
+documented on `process_ready`. A token-based API (`poll_ready` returning a
+non-copyable ready-bank handle), or moving `MicCapture` onto `DcaDoubleBuf`,
+would make the wrong-bank case a compile error. That is a larger 0.3.0 API
+change left for a separate decision.
+
+### Verification
+
+Host unit tests `running_engine_exposes_only_the_inactive_bank` and
+`stopped_engine_exposes_both_banks_and_rejects_bad_indices` in
+`platform/src/hwcore/dca.rs` cover the predicate. Neutralizing the check
+(any valid index readable) turns both red; restoring it turns them green.
+
+Bench round 2026-11-29 (DAA `cbdad7b` FreeRTOS CM7 + this change): BDMA
+channel 1 runs in double-buffer mode into the claimed banks
+(`CM0AR`/`CM1AR` = `0x3800_0800`/`0x3800_0C00`, `CT` toggling) and both banks
+hold changing PDM data. The FreeRTOS CM7 consumer ticked neither source, so
+round 1 did not exercise `process_ready`. That stall is outside `MicCapture`,
+because line-in does not use it, and is filed as DAA ERRATA-024.
+
+Bench round 2, 2026-11-29 (same source, DAA bare-metal CM7 build): **confirmed
+on hardware.** The PDM tick counter (`0x3800_02A4`) advanced about 241/s, and
+`PDM_RING.seq` advanced by the same amount. Every sampled published half held
+non-zero filtered samples (for example, `0xBB46018C` ≈ −0.003). A rejected or
+torn read would have published a zero-filled half. The status stays 🟡 until
+the change is committed and the resolving commit is recorded here.
+
+### Tracking
+
+Found in the parent-repo review of the 0.3.0 handoff. Related: ERRATA-004,
+ERRATA-006; DAA ERRATA-023 (downstream caller).
 
 ---
 

@@ -26,6 +26,7 @@
 //! ```
 
 use crate::bdma::BdmaSai4Rx;
+use crate::hwcore::dca::cpu_may_read_bank;
 use crate::pdm_filter::CicFilter;
 use crate::sai4_pdm::Sai4Pdm;
 
@@ -185,14 +186,26 @@ impl MicCapture {
     /// Run the CIC filter over owned bank `idx` (as returned by
     /// [`Self::poll_ready`]) and write PCM samples to `pcm_out`.
     ///
-    /// Returns the number of samples written, or 0 before [`Self::init`] or
-    /// for an invalid `idx`. Call it promptly after `poll_ready`: BDMA starts
-    /// refilling this bank one buffer period later.
+    /// Returns the number of samples written, or 0 before [`Self::init`], for
+    /// an invalid `idx`, or while recording when `idx` is the bank BDMA is
+    /// writing (DISCO ERRATA-010). Call it promptly after `poll_ready`: BDMA
+    /// starts refilling this bank one buffer period later. If BDMA switches
+    /// onto the bank while it is being filtered, the samples may be torn and
+    /// this also returns 0 (the `BankGuard` live re-check, DCB-00 INV-D15);
+    /// `pcm_out` contents are then unspecified.
     pub fn process_ready(&mut self, idx: u8, pcm_out: &mut [i16]) -> usize {
-        match self.bufs.as_ref().and_then(|b| b.get(idx as usize)) {
-            Some(bank) => self.filter.process(bank, pcm_out),
-            None => 0,
+        let recording = self.state == State::Recording;
+        if !cpu_may_read_bank(idx, self.bdma.current_target(), recording) {
+            return 0;
         }
+        let Some(bank) = self.bufs.as_ref().and_then(|b| b.get(idx as usize)) else {
+            return 0;
+        };
+        let count = self.filter.process(bank, pcm_out);
+        if !cpu_may_read_bank(idx, self.bdma.current_target(), recording) {
+            return 0;
+        }
+        count
     }
 
     /// Simple poll that checks DMA flags and returns which buffer index (0 or 1)
