@@ -3,10 +3,16 @@ owned-bridge-maintenance.md — Current Unreleased candidate, native API and rel
 -->
 # Unreleased owned-bridge maintenance
 
-Status as of **2026-11-14**. This is the current source/API guide for the accepted
-maintenance candidate, which now ships in the Unreleased 0.3.0 line (DISCO
-ERRATA-004, owner decision EOQ-003 of 2026-11-14). Released v0.2.7 / A2 remains unchanged. Package allocations
-below do not assert registry availability or select a future release tag.
+Status as of **2026-11-29**. This is the current source/API guide for owned-bridge
+maintenance.
+- **Released:** tag `v0.2.8` (`3b4bb1c`), published 2026-10-21 as `rlvgl`
+  0.2.8, `rlvgl-core` 0.2.8, `rlvgl-api` 0.2.2, `ratatui-rlvgl` 0.1.2 and
+  `rlvgl-platform` 0.2.7. Released v0.2.7 / A2 remains unchanged.
+- **Unreleased:** the rows marked 0.3.0 (and `rlvgl-app-demo` 0.2.6,
+  `rlvgl-chips-stm` 0.2.1, `rlvgl-playit` 0.2.5) ship in the 0.3.0 line
+  ([release record](v0.3.0.md); DISCO ERRATA-004, owner decision EOQ-003 of
+  2026-11-14). Those allocations do not assert registry availability or select
+  a future release tag.
 The [October 13 family snapshot](v0.2.7-successor-family-state-20261013.md)
 retains the allocations, decisions and evidence recorded on that date. This
 guide reflects the later accepted API/core allocations; owning amendments

@@ -11,30 +11,39 @@ rlvgl preserves the widget-based UI paradigm of LVGL while eliminating unsafe C-
 
 The C version of LVGL is included as a git submodule for reference and test vector extraction, but not linked or compiled into this library.
 
-## Current release status — 2026-11-14
+## Current release status — 2026-11-29
 
-Released **v0.2.7 / A2** remains the immutable source release. The next release is
-the **Unreleased 0.3.0 line**: package allocations are `rlvgl` 0.3.0,
-`rlvgl-platform` 0.3.0, `rlvgl-widgets` 0.3.0, `rlvgl-ui` 0.3.0,
-`rlvgl-app-disco-demo` 0.3.0 and `rlvgl-app-demo` 0.2.6, with the earlier
-owned-bridge allocations `rlvgl-api` 0.2.2, `rlvgl-core` 0.2.8 and `ratatui-rlvgl`
-0.1.2. The major step is a breaking safety change: `rlvgl-platform` APIs that
-hand raw pointers to DMA engines are now `unsafe fn`, and `MicCapture::init`
-takes `&'static mut` buffers (see
-[DISCO ERRATA-004](docs/disco-platform-guide/ERRATA.md)). Published core 0.2.7
-remains part of the unchanged A2 release.
+The latest release is **v0.2.8**, the owned-bridge maintenance release. It was
+tagged `v0.2.8` and published on 2026-10-21 as `rlvgl` 0.2.8, `rlvgl-core`
+0.2.8, `rlvgl-api` 0.2.2, `ratatui-rlvgl` 0.1.2 and `rlvgl-platform` 0.2.7. It
+uses unmodified official Ratatui 0.30.2, its `ratatui-core` 0.1.2 primitives and
+the RLVGL-owned bridge at `crates/ratatui-rlvgl`. See the
+[owned-bridge maintenance guide](docs/releases/owned-bridge-maintenance.md) for
+the package matrix, bounded compatibility APIs, native snapshot flow and release
+checks.
+
+The next release is the **Unreleased 0.3.0 line**, the memory-safety release
+([release record](docs/releases/v0.3.0.md)). Its package allocations are:
+- 0.3.0: `rlvgl`, `rlvgl-platform`, `rlvgl-widgets`, `rlvgl-ui` and
+  `rlvgl-app-disco-demo`
+- `rlvgl-app-demo` 0.2.6, `rlvgl-chips-stm` 0.2.1 and `rlvgl-playit` 0.2.5
+- `rlvgl-api` 0.2.2, `rlvgl-core` 0.2.8 and `ratatui-rlvgl` 0.1.2, unchanged from
+  v0.2.8
+
+Breaking changes in `rlvgl-platform`:
+- APIs that hand raw pointers to DMA engines are now `unsafe fn`.
+- `MicCapture::init` takes and keeps `&'static mut` banks. Completed audio is
+  read through `process_ready`, which refuses the bank BDMA is writing
+  ([DISCO ERRATA-004 and ERRATA-010](docs/disco-platform-guide/ERRATA.md)).
+- Fixed-address bring-up diagnostics are written only with the new `disco_diag`
+  feature.
+
 These are candidate allocations, not a registry installation promise or a new
-release tag. Source release, package publication and family/hardware qualification
-have separate gates.
-
-The candidate uses unmodified official Ratatui 0.30.2, its `ratatui-core` 0.1.2
-primitives and the RLVGL-owned bridge at `crates/ratatui-rlvgl`. Start with the
-[Unreleased maintenance guide](docs/releases/owned-bridge-maintenance.md) for the
-package matrix, bounded compatibility APIs, native snapshot flow and release
-checks. The [October 13 family snapshot](docs/releases/v0.2.7-successor-family-state-20261013.md)
-retains its historical allocations and evidence; use the current guide and
-owning amendments for subsequent changes and remaining gates. Existing versioned examples and the
-“What's New in 0.2.5” section below retain their historical context.
+release tag. Source release, package publication and family/hardware
+qualification have separate gates. The
+[October 13 family snapshot](docs/releases/v0.2.7-successor-family-state-20261013.md)
+keeps its historical allocations and evidence. Existing versioned examples and
+the “What's New in 0.2.5” section below keep their historical context.
 
 ## Goals
 Package: `rlvgl`

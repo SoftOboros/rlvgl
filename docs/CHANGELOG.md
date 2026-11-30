@@ -7,12 +7,55 @@ CHANGELOG.md - Notes on chip & board database releases.
 
 # Changelog
 
-## Unreleased — owned-bridge maintenance
+## Unreleased — v0.3.0 (memory-safety)
 
-Status as of **2026-10-13**: released v0.2.7 / A2 is preserved. The successor
-candidate allocates `rlvgl` 0.2.8, `rlvgl-platform` 0.2.7 and `ratatui-rlvgl`
-0.1.2 selectively; `rlvgl-core` remains 0.2.7. This entry does not announce
-registry availability or select a new tag.
+Candidate on branch `release/v0.1.9`; no tag or crates.io publication yet. Full
+record: [`releases/v0.3.0.md`](releases/v0.3.0.md).
+
+### Changed (breaking) — `rlvgl-platform` 0.3.0
+- DMA-facing APIs are `unsafe fn` with `# Safety` sections:
+  - `bdma::BdmaSai4Rx::configure`
+  - `dma_sai::DmaSai1Tx::configure`
+  - `dma2d::Dma2dBlitter::{fill_raw, blit_raw, start_blend_a8_color,
+    start_blend_a8_column, blend_a8_color, start_blit_typed}`
+  - `Dma2dOverlayCtx::new`, whose `fb`/`dma2d` fields are now private
+
+  (DISCO ERRATA-004)
+- `MicCapture::init` takes and keeps `&'static mut` PDM banks. Read completed
+  audio with `process_ready(idx, pcm_out)`. It returns 0 for the bank BDMA is
+  writing, and re-checks after reading (DISCO ERRATA-010).
+- Typed DMA2D submissions panic on out-of-bounds rectangles; the safe `Blitter`
+  implementation skips them instead (DCB-00i).
+- The `stm32h747i_disco` module writes fixed-address diagnostics only with
+  the new `disco_diag` feature (DISCO ERRATA-006).
+
+### Added
+- `hwcore::static_region::{StaticRegion, ClaimOnce}` for linker-placed buffers
+  handed out once (DISCO ERRATA-006).
+- `zephyr` feature declared and forwarded, so Zephyr builds send one panel
+  reset (DISCO ERRATA-003).
+- Stable and nightly CI lanes, and a required Rust 1.88 floor lane
+  (CRATES-CI-00 §15 0.1.27–0.1.37).
+
+### Fixed
+- `rlvgl-chips-stm` 0.2.1 ships an STM database the creator can read
+  (CREATOR ERRATA-002).
+- `rlvgl-playit` 0.2.5 declares the Rust 1.88 it actually needs
+  (CRATES-CI ERRATA-005).
+- DISCO example: SAI4 PDM capture gets its PLL2 P clock (DISCO ERRATA-007); the
+  audio scope shows a rolling window (DISCO ERRATA-008); board-target Clippy
+  and rule-7 `SAFETY` comments (DISCO ERRATA-002, ERRATA-005).
+
+Version bumps: `rlvgl`, `rlvgl-platform`, `rlvgl-widgets`, `rlvgl-ui` and
+`rlvgl-app-disco-demo` go to 0.3.0; `rlvgl-app-demo` to 0.2.6;
+`rlvgl-chips-stm` to 0.2.1; `rlvgl-playit` to 0.2.5. All other packages keep
+their published versions.
+
+## v0.2.8 — owned-bridge maintenance (released 2026-10-21)
+
+Tagged `v0.2.8` and published as `rlvgl` 0.2.8, `rlvgl-core` 0.2.8,
+`rlvgl-api` 0.2.2, `ratatui-rlvgl` 0.1.2 and `rlvgl-platform` 0.2.7. Released
+v0.2.7 / A2 is preserved.
 
 - Use official unmodified Ratatui 0.30.2 and exact native `ratatui-core` 0.1.2
   with the root-owned bridge at `crates/ratatui-rlvgl`.
@@ -21,15 +64,16 @@ registry availability or select a new tag.
 - Retain A2's native Stage/Endpoint snapshots, independent page budgets,
   stale/retry rules and exact subscription-removal outcomes. This maintenance
   does not implement additional interpreter or wire bindings.
-- Preserve full 31-crate packaging, selective three-package publication and
-  the independent source, consumer, registry, family and parent-adoption gates.
+- Latest-nightly source corrections in `rlvgl-api` (PCDN-18) and `rlvgl-core`
+  (PCDN-19).
+- Gate P runs one immutable nightly cohort across pre-commit, supplements,
+  31-crate staging and three packaged consumers.
 
-See the [Unreleased maintenance guide](releases/owned-bridge-maintenance.md) and
+See the [owned-bridge maintenance guide](releases/owned-bridge-maintenance.md) and
 [dated family state](releases/v0.2.7-successor-family-state-20261013.md). The
-v0.2.7 candidate narrative and older release entries below are retained history;
-their dated plans and validation receipts do not qualify the successor.
+v0.2.7 narrative and older release entries below are retained history.
 
-## v0.2.7 (candidate)
+## v0.2.7 (A2, released 2026-10-12)
 
 Consolidates the existing v0.2.7 source with the read-only CCPS Modbus handoff,
 C3 diagnostic Rust bridge, and pinned Ratatui portable atomics. Includes the

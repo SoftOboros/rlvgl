@@ -34,7 +34,17 @@ use rlvgl_platform::mic_capture::MicCapture;
 use rlvgl_widgets::meters::{LedBargraph, presets::DIGITAL_STUDIO_BARGRAPH};
 use rlvgl_core::widget::Rect;
 
-let mut mic = MicCapture::init(/* SAI4 + BDMA handles */);
+// rlvgl-platform 0.3.0: the two PDM banks live in SRAM4 (BDMA reaches only
+// SRAM4) and are claimed exactly once; `MicCapture` then owns them. See
+// `examples/stm32h747i-disco/src/sram4.rs` for `PDM_BANKS` (a `ClaimOnce`
+// over a linker-placed `StaticRegion`).
+let [pdm0, pdm1] = sram4::PDM_BANKS
+    .claim([[0; sram4::PDM_BUF_LEN]; 2])
+    .expect("PDM banks are claimed only here");
+let mut mic = MicCapture::new();
+mic.init(pdm0, pdm1, 64, 1, 37); // decimation, SAI4 clock source, MCKDIV
+mic.start();
+
 let mut bar = LedBargraph::new(
     Rect { x: 0, y: 0, width: 64, height: 320 },
     &DIGITAL_STUDIO_BARGRAPH,
@@ -43,9 +53,14 @@ let mut bar = LedBargraph::new(
 let mut pcm = [0i16; 256];
 let frame_dt_s = 1.0 / 60.0;
 loop {
-    let n = mic.poll(&mut pcm);
-    let dbfs = pcm_block_to_dbfs(&pcm[..n]);
-    bar.update(dbfs, frame_dt_s);
+    // `poll_ready` names the bank BDMA just finished; `process_ready`
+    // filters it, and returns 0 if asked for the bank BDMA is writing
+    // (DISCO ERRATA-010). Call it within one PDM buffer period.
+    if let Some(bank) = mic.poll_ready() {
+        let n = mic.process_ready(bank, &mut pcm);
+        let dbfs = pcm_block_to_dbfs(&pcm[..n]);
+        bar.update(dbfs, frame_dt_s);
+    }
     bar.draw(&mut renderer);
 }
 
@@ -137,7 +152,7 @@ canonical pattern:
 
 | Adjacent layer | Reconciliation |
 |---|---|
-| `MicCapture` (`platform/src/mic_capture.rs`) | Caller, not widget concern. The recipe above shows the documented integration path: `MicCapture::poll()` → `pcm_block_to_dbfs()` → `bar.update()`. |
+| `MicCapture` (`platform/src/mic_capture.rs`) | Caller, not widget concern. The recipe above shows the documented integration path: `MicCapture::poll_ready()` → `process_ready()` → `pcm_block_to_dbfs()` → `bar.update()` (rlvgl-platform 0.3.0). |
 | AudioWorklet | Caller, not widget concern. The AudioWorklet computes dBFS on the audio thread and posts to the UI thread; the custom element consumes via `feed()`. |
 | Concepts §9 (widget update contract) | This chapter is the operational realisation of §9 — concrete code paths feeding `dbfs` per frame to the widget. |
 | `rlvgl-core::Renderer` | The integration test uses a counting `Renderer` — real apps use the platform-supplied renderer. The widget code is the same. |

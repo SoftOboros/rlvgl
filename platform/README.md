@@ -27,6 +27,12 @@ backends used during desktop development.
   target
 - `dma2d`, `audio`, `sd_storage`, `fatfs_nostd`, `splash`: optional embedded
   subsystems layered onto that board support
+- `disco_diag`: fixed-address bring-up diagnostics on STM32H747I-DISCO (D3
+  SRAM4 `0x3800_0000..0x07FF` and D1 `0x2407_0000..0x01FF`), read with
+  probe-rs. Off by default since 0.3.0; enable it only when your linker
+  reserves those windows (the DISCO example does). A firmware that uses that
+  memory for its own data, such as the disco-analyzer, must leave it off.
+  DISCO ERRATA-006.
 - passthrough asset features such as `png`, `jpeg`, `gif`, `qrcode`, `apng`,
   `fontdue`, `lottie`, and `canvas`
 
@@ -85,6 +91,23 @@ display init, touch I2C, and DMA2D engine code from this crate:
 The `freertos` and `zephyr` features gate platform-specific code paths
 (e.g., skipping the second PG3 reset pulse under Zephyr, CSleep LPENR
 register variants for FreeRTOS/Zephyr low-power modes).
+
+### DMA buffer ownership (0.3.0)
+
+0.3.0 is a memory-safety release; see the
+[release record](../docs/releases/v0.3.0.md) for the full migration list.
+- APIs that hand raw pointers to a DMA engine are `unsafe fn`, each with a
+  `# Safety` section. This covers `BdmaSai4Rx::configure`,
+  `DmaSai1Tx::configure`, the raw `Dma2dBlitter` calls,
+  `start_blit_typed` and `Dma2dOverlayCtx::new`.
+- Buffers a DMA engine needs in a specific RAM block go through
+  `hwcore::static_region`. Place a `StaticRegion<T>` in a linker section and
+  expose it through one `ClaimOnce<T>`, which hands out the `&'static mut T`
+  exactly once. The `unsafe` obligation then sits at that single definition,
+  not at every caller.
+- `MicCapture::init` takes two claimed `&'static mut [u16]` SRAM4 banks and
+  keeps them. Read audio with `poll_ready()` then `process_ready(idx, out)`;
+  the latter returns 0 for the bank BDMA is writing (DISCO ERRATA-010).
 
 See [README-VENDOR.md](./README-VENDOR.md) for the vendor support policy.
 
