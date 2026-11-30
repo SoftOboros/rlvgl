@@ -503,7 +503,7 @@ responsibilities are:
 
    ```toml
    [dependencies]
-   rlvgl-app-disco-demo = { version = "0.2.0", features = [...] }
+   rlvgl-app-disco-demo = { version = "0.3.0", features = [...] }
    ```
 
    For neither (default registry resolution):

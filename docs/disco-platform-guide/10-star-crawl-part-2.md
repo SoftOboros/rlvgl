@@ -94,6 +94,14 @@ Keep these distinct:
 [`star_crawl.rs`](../../examples/stm32h747i-disco/src/star_crawl.rs)
 L316–438. Trimmed to the key decisions:
 
+> **rlvgl-platform 0.3.0.** The DMA2D entry points this chapter uses are
+> `unsafe fn` (DISCO ERRATA-004). The old raw `start_blit_raw` entry point is
+> gone; the example blits starfield rows through its `typed_blit` helper,
+> which wraps the destination in a `BackBuffer` and calls `start_blit_typed`.
+> The snippet below uses the current calls. The A8 layer at `0x3000_0000`
+> overlaps CM4's RAM when the paired CM4 image runs; where it should live is
+> open under DISCO ERRATA-009.
+
 ```rust
 match self.stage {
     RenderStage::Idle => StepResult::Pending,
@@ -124,11 +132,15 @@ match self.stage {
             let src = unsafe { self.starfield.add((star_row * STAR_STRIDE) as usize) };
             let dst = unsafe { self.back_buf.add((self.bg_row * self.fb_w * BPP) as usize) };
             crate::dma2d_irq::note_start();
-            dma2d.start_blit_raw(
-                src as *const u8, STAR_STRIDE,
-                dst, self.fb_w * BPP,
-                FB_W, 1, PixelFmt::Argb8888,
-            );
+            // SAFETY: `src` is one starfield row and `dst` one back-buffer
+            // row; neither is touched until the completion latch fires.
+            unsafe {
+                typed_blit(
+                    dma2d, src as *const u8, STAR_STRIDE,
+                    dst, self.fb_w * BPP,
+                    FB_W, 1, PixelFmt::Argb8888,
+                )
+            };
         }
 
         // --- CPU FIR: one text row → A8 portrait column (Chapter 9) ---
@@ -162,11 +174,16 @@ match self.stage {
         let dst_offset = (A8_Y_BASE * self.fb_w * BPP) as usize;
         let dst = unsafe { self.back_buf.add(dst_offset) };
         crate::dma2d_irq::note_start();
-        dma2d.start_blend_a8_color(
-            A8_BUF as *const u8, A8_WIDTH, A8_HEIGHT,
-            YELLOW,
-            dst, self.fb_w * BPP,
-        );
+        // SAFETY: `A8_BUF` is the fixed D2 SRAM text layer and `dst` the
+        // text rows of the back buffer; `WaitTextBlend` polls
+        // `is_in_flight()` before either is touched again.
+        unsafe {
+            dma2d.start_blend_a8_color(
+                A8_BUF as *const u8, A8_WIDTH, A8_HEIGHT,
+                YELLOW,
+                dst, self.fb_w * BPP,
+            )
+        };
         self.stage = RenderStage::WaitTextBlend;
         StepResult::Pending
     }

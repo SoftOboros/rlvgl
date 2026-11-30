@@ -33,10 +33,10 @@ requirement. These five packages are the ones v0.2.8 published.
 
 ### Unreleased 0.3.0 line
 
-The maintenance source also ships in the Unreleased 0.3.0 line (DISCO
-ERRATA-004, owner decision EOQ-003 of 2026-11-14; status as of **2026-11-14**).
-These allocations do not assert registry availability or select a future release
-tag.
+The maintenance source also ships in the Unreleased 0.3.0 line
+([release record](v0.3.0.md); DISCO ERRATA-004, owner decision EOQ-003 of
+2026-11-14; status as of **2026-11-29**). These allocations do not assert
+registry availability or select a future release tag.
 
 | Component | 0.3.0-line version | Meaning |
 | --- | --- | --- |

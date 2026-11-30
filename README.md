@@ -35,14 +35,22 @@ bus settings come from the same fork; it is compiled for the ESP32-S3 in CI
 and has not been run on hardware. See the
 [v0.2.11 release notes](docs/releases/v0.2.11.md).
 
-The next release is the **Unreleased 0.3.0 line**: package allocations are
-`rlvgl` 0.3.0, `rlvgl-platform` 0.3.0, `rlvgl-widgets` 0.3.0, `rlvgl-ui` 0.3.0,
-`rlvgl-app-disco-demo` 0.3.0 and `rlvgl-app-demo` 0.2.6, with the already
-released `rlvgl-api` 0.2.2, `rlvgl-core` 0.2.9 and `ratatui-rlvgl` 0.1.2. The
-major step is a breaking safety change: `rlvgl-platform` APIs that hand raw
-pointers to DMA engines are now `unsafe fn`, and `MicCapture::init` takes
-`&'static mut` buffers (see
-[DISCO ERRATA-004](docs/disco-platform-guide/ERRATA.md)).
+The next release is the **Unreleased 0.3.0 line**, the memory-safety release
+([release record](docs/releases/v0.3.0.md)). Its package allocations are:
+- 0.3.0: `rlvgl`, `rlvgl-platform`, `rlvgl-widgets`, `rlvgl-ui` and
+  `rlvgl-app-disco-demo`
+- `rlvgl-app-demo` 0.2.6, `rlvgl-chips-stm` 0.2.1 and `rlvgl-playit` 0.2.5
+- `rlvgl-api` 0.2.2 and `ratatui-rlvgl` 0.1.2, unchanged from v0.2.8, and
+  `rlvgl-core` 0.2.9, unchanged from v0.2.9
+
+Breaking changes in `rlvgl-platform`:
+- APIs that hand raw pointers to DMA engines are now `unsafe fn`.
+- `MicCapture::init` takes and keeps `&'static mut` banks. Completed audio is
+  read through `process_ready`, which refuses the bank BDMA is writing
+  ([DISCO ERRATA-004 and ERRATA-010](docs/disco-platform-guide/ERRATA.md)).
+- Fixed-address bring-up diagnostics are written only with the new `disco_diag`
+  feature.
+
 These are candidate allocations, not a registry installation promise or a new
 release tag. Source release, package publication and family/hardware
 qualification have separate gates.
