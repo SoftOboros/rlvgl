@@ -853,7 +853,8 @@ mod tests {
         // CREATOR ERRATA-002: the broken published asset decompresses to a flat
         // blob whose first entry is binary; it must not be read as tar.
         let mut flat = b">loader.bin.zst
-".to_vec();
+"
+        .to_vec();
         flat.extend_from_slice(&[0x28, 0xb5, 0x2f, 0xfd, 0x04, 0x68]);
         flat.resize(600, 0x5d);
         assert!(!super::stm_db_is_tar(&flat));

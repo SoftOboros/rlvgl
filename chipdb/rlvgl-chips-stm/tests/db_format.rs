@@ -19,7 +19,11 @@ fn tar_names(data: &[u8]) -> Vec<String> {
         };
         let prefix = field(345..500);
         let name = field(0..100);
-        names.push(if prefix.is_empty() { name } else { format!("{prefix}/{name}") });
+        names.push(if prefix.is_empty() {
+            name
+        } else {
+            format!("{prefix}/{name}")
+        });
         let size_text = field(124..136);
         let size = usize::from_str_radix(size_text.trim(), 8).expect("octal entry size");
         offset += 512 + size.div_ceil(512) * 512;
@@ -43,5 +47,8 @@ fn embedded_database_is_the_tar_layout_the_creator_reads() {
         "embedded STM database lacks mcu/STM32H747XIHx.json ({} entries)",
         names.len()
     );
-    assert!(names.iter().any(|n| n.ends_with("ip.json")), "embedded STM database lacks ip.json");
+    assert!(
+        names.iter().any(|n| n.ends_with("ip.json")),
+        "embedded STM database lacks ip.json"
+    );
 }

@@ -98,7 +98,10 @@ mod tests {
         buf[0] = 1;
         assert!(BUF.is_claimed());
         assert!(BUF.claim([0; 4]).is_none(), "a second claim must fail");
-        assert_eq!(buf[0], 1, "a failed claim must not reinitialize the storage");
+        assert_eq!(
+            buf[0], 1,
+            "a failed claim must not reinitialize the storage"
+        );
     }
 
     #[test]
