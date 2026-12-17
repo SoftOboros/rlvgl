@@ -9,10 +9,16 @@ use fontdue::{Font, FontResult, FontSettings};
 pub use fontdue::{LineMetrics, Metrics};
 use once_cell::sync::OnceCell;
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
-/// Global font cache: hashed by blake3(font_data)
-static FONT_CACHE: OnceCell<Mutex<HashMap<u64, Font>>> = OnceCell::new();
+/// Global font cache: hashed by blake3(font_data). Shared, not cloned: a
+/// `Font` holds all of its glyph outlines.
+static FONT_CACHE: OnceCell<Mutex<HashMap<u64, Arc<Font>>>> = OnceCell::new();
+
+/// The glyph [`FontdueFont::glyph_coverage_row`] rasterized last: it is
+/// asked for one row at a time.
+type CachedGlyph = (u64, char, u32, Metrics, Arc<Vec<u8>>);
+static LAST_GLYPH: OnceCell<Mutex<Option<CachedGlyph>>> = OnceCell::new();
 
 /// Hash the font data into a u64 using blake3
 fn hash_font_data(font_data: &[u8]) -> u64 {
@@ -20,17 +26,17 @@ fn hash_font_data(font_data: &[u8]) -> u64 {
     u64::from_le_bytes(key.as_bytes()[..8].try_into().unwrap())
 }
 
-/// Retrieve or insert a font into the cache
-fn get_cached_font(font_data: &[u8]) -> Font {
+/// Retrieve or insert a font into the cache; parse errors are not cached.
+fn get_cached_font(font_data: &[u8]) -> FontResult<(u64, Arc<Font>)> {
     let key = hash_font_data(font_data);
     let cache = FONT_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let mut map = cache.lock().unwrap();
-
-    map.entry(key)
-        .or_insert_with(|| {
-            Font::from_bytes(font_data, FontSettings::default()).expect("valid font")
-        })
-        .clone()
+    if let Some(font) = map.get(&key) {
+        return Ok((key, font.clone()));
+    }
+    let font = Arc::new(Font::from_bytes(font_data, FontSettings::default())?);
+    map.insert(key, font.clone());
+    Ok((key, font))
 }
 
 /// Round an `f32` to the nearest pixel without relying on `std`.
@@ -72,8 +78,31 @@ impl<'a> FontdueFont<'a> {
 /// The bitmap contains alpha values in row-major order which callers may use
 /// to blend the glyph with an arbitrary text color.
 pub fn rasterize_glyph(font_data: &[u8], ch: char, px: f32) -> FontResult<(Metrics, Vec<u8>)> {
-    let font = get_cached_font(font_data);
+    let (_, font) = get_cached_font(font_data)?;
     Ok(font.rasterize(ch, px))
+}
+
+/// [`rasterize_glyph`], remembering the last glyph: callers that read a
+/// glyph row by row rasterize it once.
+fn rasterize_glyph_cached(
+    font_data: &[u8],
+    ch: char,
+    px: f32,
+) -> FontResult<(Metrics, Arc<Vec<u8>>)> {
+    let (key, font) = get_cached_font(font_data)?;
+    let last = LAST_GLYPH.get_or_init(|| Mutex::new(None));
+    let mut last = last.lock().unwrap();
+    if let Some((k, c, p, metrics, bitmap)) = last.as_ref()
+        && *k == key
+        && *c == ch
+        && *p == px.to_bits()
+    {
+        return Ok((*metrics, bitmap.clone()));
+    }
+    let (metrics, bitmap) = font.rasterize(ch, px);
+    let bitmap = Arc::new(bitmap);
+    *last = Some((key, ch, px.to_bits(), metrics, bitmap.clone()));
+    Ok((metrics, bitmap))
 }
 
 /// Retrieve horizontal line metrics for `font_data` at `px` height.
@@ -81,7 +110,7 @@ pub fn rasterize_glyph(font_data: &[u8], ch: char, px: f32) -> FontResult<(Metri
 /// The returned [`LineMetrics`] structure provides ascent and descent values
 /// used to align glyph baselines.
 pub fn line_metrics(font_data: &[u8], px: f32) -> FontResult<LineMetrics> {
-    let font = Font::from_bytes(font_data, FontSettings::default())?;
+    let (_, font) = get_cached_font(font_data)?;
     font.horizontal_line_metrics(px)
         .ok_or("missing horizontal metrics")
 }
@@ -138,7 +167,7 @@ pub fn render_text<R: FontdueRenderTarget>(
 
 impl FontMetrics for FontdueFont<'_> {
     fn glyph_metrics(&self, ch: char) -> Option<GlyphInfo> {
-        let font = get_cached_font(self.font_data);
+        let (_, font) = get_cached_font(self.font_data).ok()?;
         let metrics = font.metrics(ch, self.px);
         let advance_fp16 = round_to_i32(metrics.advance_width * 16.0).clamp(0, u16::MAX as i32);
         let bearing_y = metrics.ymin + metrics.height as i32;
@@ -173,7 +202,7 @@ impl FontMetrics for FontdueFont<'_> {
     }
 
     fn glyph_coverage_row(&self, ch: char, row: u16, x_offset: u16, coverage: &mut [u8]) -> bool {
-        let Ok((metrics, bitmap)) = rasterize_glyph(self.font_data, ch, self.px) else {
+        let Ok((metrics, bitmap)) = rasterize_glyph_cached(self.font_data, ch, self.px) else {
             return false;
         };
         if row as usize >= metrics.height {
