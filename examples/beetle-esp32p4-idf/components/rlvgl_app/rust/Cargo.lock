@@ -447,7 +447,7 @@ dependencies = [
 
 [[package]]
 name = "rlvgl-core"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "rlvgl-api",
 ]
@@ -504,7 +504,7 @@ dependencies = [
 
 [[package]]
 name = "rlvgl-widgets"
-version = "0.2.6"
+version = "0.2.7"
 dependencies = [
  "libm",
  "rlvgl-audio-meters-core",
