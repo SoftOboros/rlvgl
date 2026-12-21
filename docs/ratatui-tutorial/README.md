@@ -92,8 +92,8 @@ unmodified Ratatui 0.30.2 at
 `e665c36cb14752a61cd777fbd06dbef8474f2add`. This supersedes the historical
 coordinated fork/facade recipe; no upstream bridge contribution is required.
 
-For a consumer of the owned 0.1.2 package **after publication**, the normalized
-registry dependencies are:
+For a consumer of the published owned 0.1.2 package, the normalized registry
+dependencies are:
 
 ```toml
 [dependencies]
@@ -105,8 +105,7 @@ rlvgl-core = { version = "0.2.7", default-features = false }
 The native core package version 0.1.2 and upstream Ratatui release 0.30.2 refer
 to different packages. Inside this checkout, the demo manifests use the owned
 bridge and pinned native core paths. Use one native core type identity;
-packaged consumers must not fall back to source/vendor paths. These examples
-do not assert that the maintenance package has already been published.
+packaged consumers must not fall back to source/vendor paths.
 
 The chapters use `ratatui_core` primitives and the scoped owned
 `ratatui_rlvgl::compat` panel/text helpers. They do not require the upstream

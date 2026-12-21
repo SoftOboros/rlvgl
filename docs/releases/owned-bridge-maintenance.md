@@ -1,11 +1,13 @@
 <!--
-owned-bridge-maintenance.md — Current Unreleased candidate, native API and release boundaries.
+owned-bridge-maintenance.md — v0.2.8 owned-bridge maintenance release, native API and release boundaries.
 -->
-# Unreleased owned-bridge maintenance
+# v0.2.8 owned-bridge maintenance
 
-Status as of **2026-10-17**. This is the current source/API guide for the accepted
-maintenance candidate. Released v0.2.7 / A2 remains unchanged. Package allocations
-below do not assert registry availability or select a future release tag.
+Released as tag `v0.2.8` on **2026-10-21** (see the [v0.2.8 release notes](v0.2.8.md)).
+This is the source/API guide for that maintenance release. Released v0.2.7 / A2
+remains unchanged. For the current source and its allocations, see the
+[v0.2.9 release notes](v0.2.9.md); the bridge, API, platform and Ratatui
+material below is unchanged in v0.2.9.
 The [October 13 family snapshot](v0.2.7-successor-family-state-20261013.md)
 retains the allocations, decisions and evidence recorded on that date. This
 guide reflects the later accepted API/core allocations; owning amendments
@@ -14,7 +16,7 @@ original scope; this guide does not ratify a phase or close a gate.
 
 ## Source and package identity
 
-| Component | Candidate version or source | Meaning |
+| Component | v0.2.8 version or source | Meaning |
 | --- | --- | --- |
 | `rlvgl` | 0.2.8 | Selective umbrella-package allocation |
 | `rlvgl-platform` | 0.2.7 | Selective allocation including the accepted one-line compile-diagnostic correction; typed front-buffer write prohibition remains |
@@ -27,7 +29,7 @@ original scope; this guide does not ratify a phase or close a gate.
 The other accepted package allocations and existing dependency minima are
 retained. The API/core allocations join the bridge, platform and umbrella
 maintenance changes; they do not bump every workspace package or dependency
-requirement. These are candidate allocations, not a claimed final publish list.
+requirement. These five packages are the ones v0.2.8 published.
 
 Current source consumers use `ratatui_core` for `Terminal`, `Buffer`, `Rect`,
 styles, text and native widget traits, and `ratatui_rlvgl` for the backend, view
@@ -35,7 +37,7 @@ and owned compatibility. Keep **one native core type identity** across both.
 The source carrier uses exact native-core and local core paths in its
 [manifest](../../crates/ratatui-rlvgl/Cargo.toml); the
 [tutorial](../ratatui-tutorial/README.md) distinguishes source recipes from
-registry recipes usable only after publication. A forked facade or the old
+registry recipes for the published packages. A forked facade or the old
 `vendor/ratatui/ratatui-rlvgl` location is not the current carrier.
 
 ## Rendering, compatibility and portability
@@ -141,10 +143,10 @@ native-workspace members; these are not additional publish-list entries or
 permission to admit future descriptors automatically. The current authority is
 [CRATES-CI](../crates-ci/CRATES-CI-00-CONCEPTS.md).
 
-The accepted maintenance allocations include `rlvgl-api` 0.2.2 →
+v0.2.8 published `rlvgl-api` 0.2.2 →
 `rlvgl-core` 0.2.8 → `ratatui-rlvgl` 0.1.2 → `rlvgl-platform` 0.2.7 →
-`rlvgl` 0.2.8 in the existing full order. Determine the actual publish cohort
-from the intended release baseline and complete candidate diff, then verify
+`rlvgl` 0.2.8 in the existing full order. For any later release, determine the
+actual publish cohort from the intended release baseline and complete candidate diff, then verify
 registry and package state through the existing gates. Comparing only the
 latest helper/docs commit with its parent does not establish that cohort.
 Full packaging still verifies unchanged versions with P-DIFF. Progressive package verification

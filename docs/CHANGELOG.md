@@ -31,12 +31,12 @@ Thanks to [thouters](https://github.com/thouters) (Thomas Langewouters), whose
 three `rlvgl-core` contributions came from building an openHASP-compatible UI
 on rlvgl-core. See the [v0.2.9 release notes](releases/v0.2.9.md).
 
-## Unreleased — owned-bridge maintenance
+## v0.2.8 — owned-bridge maintenance (2026-10-21)
 
-Status as of **2026-10-13**: released v0.2.7 / A2 is preserved. The successor
-candidate allocates `rlvgl` 0.2.8, `rlvgl-platform` 0.2.7 and `ratatui-rlvgl`
-0.1.2 selectively; `rlvgl-core` remains 0.2.7. This entry does not announce
-registry availability or select a new tag.
+Released v0.2.7 / A2 is preserved. Tag `v0.2.8` published five packages
+selectively: `rlvgl` 0.2.8, `rlvgl-api` 0.2.2, `rlvgl-core` 0.2.8,
+`rlvgl-platform` 0.2.7 and `ratatui-rlvgl` 0.1.2. Every other package kept its
+released version. See the [v0.2.8 release notes](releases/v0.2.8.md).
 
 - Use official unmodified Ratatui 0.30.2 and exact native `ratatui-core` 0.1.2
   with the root-owned bridge at `crates/ratatui-rlvgl`.
@@ -45,13 +45,13 @@ registry availability or select a new tag.
 - Retain A2's native Stage/Endpoint snapshots, independent page budgets,
   stale/retry rules and exact subscription-removal outcomes. This maintenance
   does not implement additional interpreter or wire bindings.
-- Preserve full 31-crate packaging, selective three-package publication and
-  the independent source, consumer, registry, family and parent-adoption gates.
+- Preserve full 31-crate packaging, selective publication and the independent
+  source, consumer, registry, family and parent-adoption gates.
 
-See the [Unreleased maintenance guide](releases/owned-bridge-maintenance.md) and
+See the [v0.2.8 owned-bridge maintenance guide](releases/owned-bridge-maintenance.md) and
 [dated family state](releases/v0.2.7-successor-family-state-20261013.md). The
 v0.2.7 candidate narrative and older release entries below are retained history;
-their dated plans and validation receipts do not qualify the successor.
+their dated plans and validation receipts do not qualify later releases.
 
 ## v0.2.7 (candidate)
 

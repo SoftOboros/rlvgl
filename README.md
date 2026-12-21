@@ -22,17 +22,17 @@ The **v0.2.9** patch-release source is **Unreleased**: package allocations are
 package keeps its released version. It carries a line-stroke fix and arc and
 fontdue speedups contributed by [thouters](https://github.com/thouters); see the
 [v0.2.9 release notes](docs/releases/v0.2.9.md).
-These are candidate allocations, not a registry installation promise or a new
-release tag. Source release, package publication and family/hardware qualification
-have separate gates.
+The v0.2.9 allocations are candidate allocations, not a registry installation
+promise or a new release tag. Source release, package publication and
+family/hardware qualification have separate gates.
 
 The current source uses unmodified official Ratatui 0.30.2, its `ratatui-core` 0.1.2
 primitives and the RLVGL-owned bridge at `crates/ratatui-rlvgl`. Start with the
-[owned-bridge maintenance guide](docs/releases/owned-bridge-maintenance.md) for the
+[v0.2.8 owned-bridge maintenance guide](docs/releases/owned-bridge-maintenance.md) for the
 package matrix, bounded compatibility APIs, native snapshot flow and release
 checks. The [October 13 family snapshot](docs/releases/v0.2.7-successor-family-state-20261013.md)
-retains its historical allocations and evidence; use the current guide and
-owning amendments for subsequent changes and remaining gates. Existing versioned examples and the
+retains its historical allocations and evidence; use the maintenance guide, the
+release notes and owning amendments for subsequent changes and remaining gates. Existing versioned examples and the
 “What's New in 0.2.5” section below retain their historical context.
 
 ## Goals
@@ -356,7 +356,7 @@ cargo add rlvgl
 ```
 Or add the following line to your Cargo.toml:
 ```toml
-rlvgl = "0.2.5"
+rlvgl = "0.2"
 ```
 
 ## Community
