@@ -7,6 +7,30 @@ CHANGELOG.md - Notes on chip & board database releases.
 
 # Changelog
 
+## v0.2.9 (Unreleased)
+
+Status as of **2026-12-21**: patch-release source on top of released v0.2.8.
+It allocates `rlvgl-core` 0.2.9, `rlvgl-widgets` 0.2.7 and `rlvgl` 0.2.9;
+every other package keeps its released version. This entry does not announce
+registry availability or select a new tag.
+
+- Fix the default `Renderer::stroke_line_aa`, whose clip ended at x = -1 and
+  y = -1, so renderers that override only `blend_row` drew no on-screen
+  lines (#229, by thouters, with a maintainer follow-up that keeps the clip
+  from overflowing `i32`).
+- `rasterize_arc` visits only the pixels the annulus can cover, with output
+  identical to the full scan (#230, by thouters, with a maintainer follow-up
+  that saturates the row-span margins at the `i32` edges).
+- fontdue text rendering shares the cached `Font`, caches line metrics' font
+  and the last rasterized glyph; invalid font data returns an error instead
+  of panicking (#231, by thouters).
+- Fix the newest-nightly `clippy::new_instead_of_clear` failure in
+  `ButtonMatrix::set_map` (#228).
+
+Thanks to [thouters](https://github.com/thouters) (Thomas Langewouters), whose
+three `rlvgl-core` contributions came from building an openHASP-compatible UI
+on rlvgl-core. See the [v0.2.9 release notes](releases/v0.2.9.md).
+
 ## Unreleased — owned-bridge maintenance
 
 Status as of **2026-10-13**: released v0.2.7 / A2 is preserved. The successor

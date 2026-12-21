@@ -5,6 +5,7 @@ one level up at [`docs/CHANGELOG.md`](../CHANGELOG.md).
 
 ## Release notes
 
+- [v0.2.9.md](./v0.2.9.md) — patch-release source: `rlvgl-core` line-stroke fix and arc/fontdue performance contributed by thouters, newest-nightly Clippy fix in `rlvgl-widgets`.
 - [v0.2.7 accepted frontier amendments](./v0.2.7-amendments-20261010.md) — descriptor and member-assignment authority, current implementation/testing, and new write-policy stop.
 - [v0.2.7 restored candidate execution](./v0.2.7-execution-20261010.md) — prior qualified MPY source slice and historical decision boundaries.
 - [v0.2.7.md](./v0.2.7.md) — consolidated source candidate and selective package versions.
