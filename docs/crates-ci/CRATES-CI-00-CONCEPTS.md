@@ -2007,3 +2007,89 @@ those statements prevents maintainers from treating historical allocations as
 the current release plan. The root README is an admitted shared package input,
 so its factual correction requires the exact checksum amendment while leaving
 all other receipt values and package identity guards unchanged.
+
+### 0.1.26 — 2026-12-21 — amended
+
+**Author:** Claude, recording I. Abbott's accepted PCDN-45
+**Change kind:** semantic
+**Touches:** §5 v0.2.9 version allocations, receipt manifest/target/README
+admissions and current release guidance
+**Summary:** Allocate the v0.2.9 patch-release versions for the crates changed
+since v0.2.8 and admit only the resulting receipt fingerprints and the two new
+`rlvgl-core` test targets.
+
+Allocate `rlvgl-core` 0.2.8 → 0.2.9, `rlvgl-widgets` 0.2.6 → 0.2.7 and root
+`rlvgl` 0.2.8 → 0.2.9. Raise only the root manifest's dependency requirements
+to `rlvgl-core` "0.2.9" and `rlvgl-widgets` "0.2.7". No other package version
+or dependency requirement changes; `rlvgl-core`'s path-only dev-dependency on
+`rlvgl-widgets` stays as it is. In `/Cargo.lock` change only the version
+fields of the `rlvgl`, `rlvgl-core` and `rlvgl-widgets` nodes; in
+`examples/beetle-esp32p4-idf/components/rlvgl_app/rust/Cargo.lock` change only
+the `rlvgl-core` and `rlvgl-widgets` nodes. `micropython/staticlib/Cargo.lock`
+pins only `rlvgl-api` and stays unchanged. Both changed lockfiles must still
+resolve under `--locked`.
+
+In `scripts/crates_ci_workspace_contexts.json`, admit exactly these values,
+computed as SHA-256 of the committed file bytes:
+
+- `/workspaces/0/descriptor_sha256` and
+  `/workspaces/0/members/0/manifest_sha256` (both fingerprint root
+  `Cargo.toml`): replace
+  `ddb1ee0b32907519e0bf804b158e2494090e1b14b634868b0efb4f63776a2c3e` with
+  `fadb612dbbfca517851880a546f0cfa427b2bef2e5fa77dbd132d324a4b01b5e`.
+- `/workspaces/0/members/13/manifest_sha256` (`core/Cargo.toml`): replace
+  `158570fcf65dc9e9058835c6a7eaa8fd867a07833bfcaad89117a71ce1d514b4` with
+  `fe55da6c80342e061e7509ea215807e2161b884a96d8ed9a02646cb1ffceffb5`.
+- `/workspaces/0/members/47/manifest_sha256` (`widgets/Cargo.toml`): replace
+  `e90d1cf024333b4e25ed8ace714ee7126efa506640781a418aa270db7a5fbfab` with
+  `64d7ca39de613de7b5ebd8d255c5bdbb324d3b69a4ce762d04f2ffe9c20390ca`.
+- `/workspaces/0/members/13/targets`: insert `core/tests/fontdue_cache.rs`
+  and `core/tests/renderer_defaults.rs` in sorted position, giving 31 targets.
+- `/workspaces/0/members/0/shared_files/0/sha256` (root `README.md`): replace
+  `48d1ccf7e63162a23ccd73c29d54aff5cb6c28592cd178846637122ce7763974` with
+  `1f8d4aadda1391d032fafa21bbe89f8a559bece21af04c9af82ed1fae9a01b5c`,
+  the bounded README postimage.
+
+Every other policy byte and structural value remains exact. Preserve the
+finite root48/native42 contexts, every other descriptor/member/target/shared-
+file identity and the strict raw drift guards. These are exact admissions, not
+automatic checksum maintenance; a later manifest, target or README change
+still needs its own owning admission.
+
+Update only the current release statements in `README.md`, add
+`docs/releases/v0.2.9.md`, index it in `docs/releases/README.md` and add a
+v0.2.9 entry to `docs/CHANGELOG.md`. The README section records released
+v0.2.7/A2 and v0.2.8 as immutable and the v0.2.9 allocations as Unreleased
+candidate allocations. Earlier amendment entries, release notes and receipts
+remain byte-for-byte as they are.
+
+Record this owning amendment and its AGENTS mirror before adopting the
+manifest, lock, receipt and documentation postimages. Regenerate only
+`docs/spec-index/index/crates-ci.json` and
+`docs/spec-index/index/_manifest.json` with the unchanged canonical generator.
+Those four governing paths, the three manifests, the two lockfiles, the
+receipt, `README.md`, `docs/CHANGELOG.md`, `docs/releases/README.md` and
+`docs/releases/v0.2.9.md` are the complete fourteen-path boundary. No source,
+test, checker, workflow, compiler profile, Ratatui or vendor/parent pin change
+follows.
+
+The changed manifests and README are package inputs: their new bytes still
+require fresh exact-source Gate P qualification, including newest-nightly
+checks, full pre-commit/pre-publish, Stage31 and all three consumers, before
+publication through the existing protected route. No tag, registry
+publication, parent gitlink change, hardware or phase closure is claimed here.
+Stop for any new PCDN.
+
+#### Rationale
+
+Four squash merges landed after v0.2.8: #228 fixes a newest-nightly Clippy
+failure (`clippy::new_instead_of_clear`) in `rlvgl-widgets`; #229, #230 and
+#231, contributed by thouters (Thomas Langewouters), fix the default
+`Renderer::stroke_line_aa` clip and speed up arc rasterization and fontdue text
+rendering in `rlvgl-core`. Publishing them needs new versions for the two
+changed crates and an umbrella release that requires them. #229 and #231 add
+`core/tests/renderer_defaults.rs` and `core/tests/fontdue_cache.rs`, which Gate
+P's `P-WORKSPACE-TARGETS` guard rejects until the receipt lists them. The
+version bumps change three manifest fingerprints, and root `Cargo.toml` is
+also the workspace descriptor, so its one new hash appears at both receipt
+positions. The README update changes its admitted shared-file fingerprint.

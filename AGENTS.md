@@ -366,6 +366,25 @@ allocations, profiles, A2, Ratatui and parent/vendor pins. The changed README
 still needs fresh exact-source full qualification and package/consumer proof
 through existing protected gates. Stop for new PCDN; no release or gate waiver.
 
+Owner-accepted PCDN-45 admits only [CRATES-CI §15 amendment 0.1.26](docs/crates-ci/CRATES-CI-00-CONCEPTS.md).
+Allocate v0.2.9: core0.2.8→0.2.9, widgets0.2.6→0.2.7, root0.2.8→0.2.9; raise
+only the root requirements to core "0.2.9"/widgets "0.2.7". No other version or
+requirement changes; core's path-only widgets dev-dependency stays. Edit only
+those nodes' version fields in /Cargo.lock and the beetle-esp32p4-idf rust lock;
+micropython/staticlib/Cargo.lock stays; both changed locks resolve --locked.
+Admit only the receipt values the amendment lists: root Cargo.toml ddb1→fadb at
+descriptor and member0 (one file, two positions), member13 core 1585→fe55,
+member47 widgets e90d→64d7, member13 targets core/tests/fontdue_cache.rs and
+core/tests/renderer_defaults.rs in sorted position, and member0 README 48d1→1f8d.
+Every other byte/value, root48/native42 and strict raw guard remains exact; no
+automatic refresh. Update only the README current-status section plus v0.2.9
+notes, release index and CHANGELOG entry, crediting thouters for #229/#230/#231.
+Record amendment/mirror first and regenerate only the unchanged-generator
+canonical two indexes: exactly fourteen paths. Changed manifests and README
+still need fresh exact-source newest-nightly, full precommit/prepublish,
+Stage31 and all-three-consumer Gate P proof through existing protected gates.
+No tag, publication, parent gitlink, hardware or phase claim; stop for new PCDN.
+
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
 clippy, doc tests, `no_std` cross-compilation, and `cargo package` dry runs all

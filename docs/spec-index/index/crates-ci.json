@@ -326,13 +326,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 49,
+    "amendment": 50,
     "errata": 2,
     "gate": 13,
     "invariant": 7,
-    "rationale": 21
+    "rationale": 22
   },
-  "object_count": 92,
+  "object_count": 94,
   "objects": [
     {
       "attrs": {
@@ -1806,6 +1806,49 @@
       "line": 1948,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.25-rationale",
       "text": "Current-facing guidance still described the earlier core 0.2.7 allocation and\nthree-package cohort after PCDN-18/19 accepted API 0.2.2 and core 0.2.8. Aligning\nthose statements prevents maintainers from treating historical allocations as\nthe current release plan. The root README is an admitted shared package input,\nso its factual correction requires the exact checksum amendment while leaving\nall other receipt values and package identity guards unchanged."
+    },
+    {
+      "attrs": {
+        "author": "Claude, recording I. Abbott's accepted PCDN-45",
+        "change_kind": "semantic",
+        "chronological_rank": 43,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-12-21",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": true,
+        "rev": "0.1.26",
+        "shape": "block",
+        "status": "amended",
+        "summary": "Allocate the v0.2.9 patch-release versions for the crates changed",
+        "touches": [
+          "§5 v0.2.9 version allocations",
+          "receipt manifest/target/README"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2011,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.26",
+      "text": "Allocate the v0.2.9 patch-release versions for the crates changed"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "§5 v0.2.9 version allocations",
+          "receipt manifest/target/README"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 2011,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.26-rationale",
+      "text": "Four squash merges landed after v0.2.8: #228 fixes a newest-nightly Clippy\nfailure (`clippy::new_instead_of_clear`) in `rlvgl-widgets`; #229, #230 and\n#231, contributed by thouters (Thomas Langewouters), fix the default\n`Renderer::stroke_line_aa` clip and speed up arc rasterization and fontdue text\nrendering in `rlvgl-core`. Publishing them needs new versions for the two\nchanged crates and an umbrella release that requires them. #229 and #231 add\n`core/tests/renderer_defaults.rs` and `core/tests/fontdue_cache.rs`, which Gate\nP's `P-WORKSPACE-TARGETS` guard rejects until the receipt lists them. The\nversion bumps change three manifest fingerprints, and root `Cargo.toml` is\nalso the workspace descriptor, so its one new hash appears at both receipt\npositions. The README update changes its admitted shared-file fingerprint."
     },
     {
       "attrs": {
