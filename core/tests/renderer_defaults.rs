@@ -63,3 +63,29 @@ fn stroke_line_aa_default_covers_the_whole_line() {
         assert_eq!(r.covered(100, y), 255, "row {y}");
     }
 }
+
+#[test]
+fn stroke_line_aa_default_survives_extreme_inputs() {
+    // Neither case can produce a visible pixel, and neither may overflow
+    // i32 while the default builds its clip (debug builds check overflow).
+    // A negative width draws nothing.
+    let mut r = Rows::default();
+    r.stroke_line_aa(
+        PointF::new(10.0, 10.0),
+        PointF::new(90.0, 40.0),
+        f32::NEG_INFINITY,
+        WHITE,
+    );
+    assert!(r.0.is_empty(), "a line of width -inf produced rows");
+
+    // A short line at x = i32::MIN lies outside any framebuffer.
+    let x = i32::MIN as f32;
+    let mut r = Rows::default();
+    r.stroke_line_aa(
+        PointF::new(x, 10.5),
+        PointF::new(x + 1024.0, 10.5),
+        2.0,
+        WHITE,
+    );
+    assert!(r.0.is_empty(), "a line at x = i32::MIN produced rows");
+}

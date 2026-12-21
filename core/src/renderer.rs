@@ -348,17 +348,18 @@ pub trait Renderer {
         width: f32,
         color: Color,
     ) {
-        // The line's AABB, padded for the AA ramp and the square caps.
-        // (`rasterize_line` intersects this with the line's own OBB AABB,
-        // so a generous clip only costs a rect-intersect.) It used to be
+        // `rasterize_line` intersects the clip with the line's own OBB
+        // AABB, so this clip only has to be unbounded: [-2^30, 2^30) on
+        // both axes, with `x + width` still inside i32. It used to be
         // `x: i32::MIN / 2, width: i32::MAX / 2`, which ends at x = -1:
-        // every on-screen line was clipped away.
-        let pad = width * 0.5 + 1.0;
+        // every on-screen line was clipped away. Deriving the clip from
+        // the endpoints instead overflows i32 for extreme or non-finite
+        // inputs (e.g. `width = -inf`) in builds with overflow checks.
         let clip = Rect {
-            x: (a.x.min(b.x) - pad) as i32 - 1,
-            y: (a.y.min(b.y) - pad) as i32 - 1,
-            width: ((a.x.max(b.x) + pad) as i32 - (a.x.min(b.x) - pad) as i32) + 3,
-            height: ((a.y.max(b.y) + pad) as i32 - (a.y.min(b.y) - pad) as i32) + 3,
+            x: i32::MIN / 2,
+            y: i32::MIN / 2,
+            width: i32::MAX,
+            height: i32::MAX,
         };
         let mut sink = RowBlendSink { r: self, color };
         raster::rasterize_line(a, b, width, clip, &mut sink);
