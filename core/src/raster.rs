@@ -325,14 +325,19 @@ pub fn rasterize_arc(
             continue;
         }
         let ext_o = sqrt_f32(o2);
-        let xa = (floor_f32(center.x - ext_o) as i32 - 1).max(x0);
-        let xb = (ceil_f32(center.x + ext_o) as i32 + 1).min(x1);
+        // The `as i32` casts saturate at ±2^31, so the margins must too.
+        let xa = (floor_f32(center.x - ext_o) as i32)
+            .saturating_sub(1)
+            .max(x0);
+        let xb = (ceil_f32(center.x + ext_o) as i32)
+            .saturating_add(1)
+            .min(x1);
         let mut segs = [(xa, xb), (0, 0)];
         let i2 = r_inner_inner2 - dy2;
         if has_inner && i2 > 4.0 {
             let ext_i = sqrt_f32(i2);
-            let ha = ceil_f32(center.x - ext_i) as i32 + 1;
-            let hb = floor_f32(center.x + ext_i) as i32 - 1;
+            let ha = (ceil_f32(center.x - ext_i) as i32).saturating_add(1);
+            let hb = (floor_f32(center.x + ext_i) as i32).saturating_sub(1);
             if xa < ha && ha < hb && hb < xb {
                 segs = [(xa, ha), (hb, xb)];
             }
@@ -884,6 +889,44 @@ mod arc_row_span_tests {
             }
         }
         assert_eq!(cases, 4 * 8 * 5 * 2 * 2);
+    }
+
+    #[test]
+    fn span_bounds_do_not_overflow_at_the_i32_edges() {
+        // Rings whose span or hole bounds round to ±2^31 on some row: the
+        // `± 1` pixel margin must saturate rather than overflow i32 (debug
+        // builds check overflow), and the spans still match the full scan.
+        const TAU: f32 = core::f32::consts::TAU;
+        let high = Rect {
+            x: i32::MAX - 1000,
+            y: 0,
+            width: 1000,
+            height: 100,
+        };
+        let low = Rect {
+            x: i32::MIN,
+            y: 0,
+            width: 1000,
+            height: 100,
+        };
+        for &(cx, ro, ri, clip) in &[
+            // Outer span end rounds to 2^31 (`xb`).
+            (2_147_483_392.0f32, 300.0f32, 0.0f32, high),
+            // Hole start rounds to 2^31 (`ha`).
+            (2_147_484_160.0, 700.0, 550.0, high),
+            // Outer span start rounds to -2^31 (`xa`).
+            (-2_147_483_392.0, 300.0, 0.0, low),
+            // Hole end rounds to -2^31 (`hb`).
+            (-2_147_484_160.0, 700.0, 550.0, low),
+        ] {
+            let c = PointF::new(cx, 50.0);
+            let mut a = Rows(Vec::new());
+            let mut b = Rows(Vec::new());
+            rasterize_arc(c, ro, ri, 1.0, 0.0, 1.0, 0.0, TAU, clip, &mut a);
+            rasterize_arc_full_scan(c, ro, ri, 1.0, 0.0, 1.0, 0.0, TAU, clip, &mut b);
+            assert!(!b.0.is_empty(), "centre {cx}: the ring misses the clip");
+            assert!(a.0 == b.0, "centre {cx} r {ro} inner {ri}");
+        }
     }
 
     #[test]
