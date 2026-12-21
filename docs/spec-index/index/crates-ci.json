@@ -1826,7 +1826,7 @@
         "summary": "Allocate the v0.2.9 patch-release versions for the crates changed",
         "touches": [
           "§5 v0.2.9 version allocations",
-          "receipt manifest/target/README"
+          "receipt descriptor/manifest/target"
         ]
       },
       "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
@@ -1840,7 +1840,7 @@
       "attrs": {
         "motivates": [
           "§5 v0.2.9 version allocations",
-          "receipt manifest/target/README"
+          "receipt descriptor/manifest/target"
         ]
       },
       "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
@@ -1848,7 +1848,7 @@
       "kind": "rationale",
       "line": 2011,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.26-rationale",
-      "text": "Four squash merges landed after v0.2.8: #228 fixes a newest-nightly Clippy\nfailure (`clippy::new_instead_of_clear`) in `rlvgl-widgets`; #229, #230 and\n#231, contributed by thouters (Thomas Langewouters), fix the default\n`Renderer::stroke_line_aa` clip and speed up arc rasterization and fontdue text\nrendering in `rlvgl-core`. Publishing them needs new versions for the two\nchanged crates and an umbrella release that requires them. #229 and #231 add\n`core/tests/renderer_defaults.rs` and `core/tests/fontdue_cache.rs`, which Gate\nP's `P-WORKSPACE-TARGETS` guard rejects until the receipt lists them. The\nversion bumps change three manifest fingerprints, and root `Cargo.toml` is\nalso the workspace descriptor, so its one new hash appears at both receipt\npositions. The README update changes its admitted shared-file fingerprint."
+      "text": "Four squash merges landed after v0.2.8: #228 fixes a newest-nightly Clippy\nfailure (`clippy::new_instead_of_clear`) in `rlvgl-widgets`; #229, #230 and\n#231, contributed by thouters (Thomas Langewouters), fix the default\n`Renderer::stroke_line_aa` clip and speed up arc rasterization and fontdue text\nrendering in `rlvgl-core`. Publishing them needs new versions for the two\nchanged crates and an umbrella release that requires them. #229 and #231 add\n`core/tests/renderer_defaults.rs` and `core/tests/fontdue_cache.rs`, which Gate\nP's `P-WORKSPACE-TARGETS` guard rejects until the receipt lists them. The\nversion bumps change three manifest fingerprints, and root `Cargo.toml` is\nalso the workspace descriptor, so its one new hash appears at both receipt\npositions. The README update changes its admitted shared-file fingerprint.\nTag `v0.2.8` and its five packages are published, but the README, CHANGELOG,\nmaintenance guide and bridge/tutorial recipes still described them as an\nunreleased candidate; correcting that wording changes the bridge README's\nadmitted fingerprint as well."
     },
     {
       "attrs": {

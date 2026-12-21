@@ -2012,10 +2012,11 @@ all other receipt values and package identity guards unchanged.
 
 **Author:** Claude, recording I. Abbott's accepted PCDN-45
 **Change kind:** semantic
-**Touches:** §5 v0.2.9 version allocations, receipt manifest/target/README
-admissions and current release guidance
+**Touches:** §5 v0.2.9 version allocations, receipt descriptor/manifest/target
+and root/bridge README admissions, released-v0.2.8 and current release guidance
 **Summary:** Allocate the v0.2.9 patch-release versions for the crates changed
-since v0.2.8 and admit only the resulting receipt fingerprints and the two new
+since v0.2.8, correct release wording that still described v0.2.8 as
+unreleased, and admit only the resulting receipt fingerprints and the two new
 `rlvgl-core` test targets.
 
 Allocate `rlvgl-core` 0.2.8 → 0.2.9, `rlvgl-widgets` 0.2.6 → 0.2.7 and root
@@ -2037,6 +2038,8 @@ computed as SHA-256 of the committed file bytes:
   `Cargo.toml`): replace
   `ddb1ee0b32907519e0bf804b158e2494090e1b14b634868b0efb4f63776a2c3e` with
   `fadb612dbbfca517851880a546f0cfa427b2bef2e5fa77dbd132d324a4b01b5e`.
+  The owner accepted the `descriptor_sha256` position explicitly as part of
+  PCDN-45: it is the same file and the same hash as the member fingerprint.
 - `/workspaces/0/members/13/manifest_sha256` (`core/Cargo.toml`): replace
   `158570fcf65dc9e9058835c6a7eaa8fd867a07833bfcaad89117a71ce1d514b4` with
   `fe55da6c80342e061e7509ea215807e2161b884a96d8ed9a02646cb1ffceffb5`.
@@ -2047,8 +2050,15 @@ computed as SHA-256 of the committed file bytes:
   and `core/tests/renderer_defaults.rs` in sorted position, giving 31 targets.
 - `/workspaces/0/members/0/shared_files/0/sha256` (root `README.md`): replace
   `48d1ccf7e63162a23ccd73c29d54aff5cb6c28592cd178846637122ce7763974` with
-  `1f8d4aadda1391d032fafa21bbe89f8a559bece21af04c9af82ed1fae9a01b5c`,
-  the bounded README postimage.
+  `b58e583ed6cca1265750647dad3faefdc54cf9334e7f83728e5eec51e96ba3a2`,
+  the bounded README postimage. An intermediate unpushed postimage,
+  `1f8d4aadda1391d032fafa21bbe89f8a559bece21af04c9af82ed1fae9a01b5c`, was
+  superseded by the wording correction below and is not an admitted value.
+- `/workspaces/0/members/14/shared_files/0/sha256`
+  (`crates/ratatui-rlvgl/README.md`): replace
+  `abaaae02071900015cd8b363151f27f7874abfc62bb137636dd9b3a431553ab5` with
+  `f7379815bf82ab332ff11bad0bec9b95cbfdfe9504227dc1c19b716b7d9dccb0`, the
+  bounded bridge README postimage.
 
 Every other policy byte and structural value remains exact. Preserve the
 finite root48/native42 contexts, every other descriptor/member/target/shared-
@@ -2056,24 +2066,35 @@ file identity and the strict raw drift guards. These are exact admissions, not
 automatic checksum maintenance; a later manifest, target or README change
 still needs its own owning admission.
 
-Update only the current release statements in `README.md`, add
-`docs/releases/v0.2.9.md`, index it in `docs/releases/README.md` and add a
-v0.2.9 entry to `docs/CHANGELOG.md`. The README section records released
-v0.2.7/A2 and v0.2.8 as immutable and the v0.2.9 allocations as Unreleased
-candidate allocations. Earlier amendment entries, release notes and receipts
-remain byte-for-byte as they are.
+Update only release statements. In `README.md`, the current-status section
+records released v0.2.7/A2 and v0.2.8 as immutable, scopes the candidate
+disclaimer to the v0.2.9 allocations and points at the v0.2.8 maintenance
+guide; the install example requires `rlvgl = "0.2"`. Add
+`docs/releases/v0.2.9.md` (Unreleased) and a short `docs/releases/v0.2.8.md`
+for the released tag, and index both in `docs/releases/README.md`. In
+`docs/CHANGELOG.md`, add a v0.2.9 entry and turn the "Unreleased —
+owned-bridge maintenance" entry into the released v0.2.8 entry, keeping its
+substance. Reframe `docs/releases/owned-bridge-maintenance.md` as the released
+v0.2.8 guide with minimal tense and framing edits; this supersedes, for that
+guide only, amendment 0.1.12's instruction to label it Unreleased, which
+applied before publication. Put the published-package recipes in
+`crates/ratatui-rlvgl/README.md` and `docs/ratatui-tutorial/README.md` in the
+present tense; change nothing else in them. Earlier amendment entries, dated
+snapshots, other release notes and receipts remain byte-for-byte as they are.
 
 Record this owning amendment and its AGENTS mirror before adopting the
 manifest, lock, receipt and documentation postimages. Regenerate only
 `docs/spec-index/index/crates-ci.json` and
 `docs/spec-index/index/_manifest.json` with the unchanged canonical generator.
 Those four governing paths, the three manifests, the two lockfiles, the
-receipt, `README.md`, `docs/CHANGELOG.md`, `docs/releases/README.md` and
-`docs/releases/v0.2.9.md` are the complete fourteen-path boundary. No source,
-test, checker, workflow, compiler profile, Ratatui or vendor/parent pin change
-follows.
+receipt, `README.md`, `crates/ratatui-rlvgl/README.md`, `docs/CHANGELOG.md`,
+`docs/releases/README.md`, `docs/releases/owned-bridge-maintenance.md`,
+`docs/releases/v0.2.8.md`, `docs/releases/v0.2.9.md` and
+`docs/ratatui-tutorial/README.md` are the complete eighteen-path boundary. No
+source, test, checker, workflow, compiler profile, Ratatui or vendor/parent pin
+change follows.
 
-The changed manifests and README are package inputs: their new bytes still
+The changed manifests and both READMEs are package inputs: their new bytes still
 require fresh exact-source Gate P qualification, including newest-nightly
 checks, full pre-commit/pre-publish, Stage31 and all three consumers, before
 publication through the existing protected route. No tag, registry
@@ -2093,3 +2114,7 @@ P's `P-WORKSPACE-TARGETS` guard rejects until the receipt lists them. The
 version bumps change three manifest fingerprints, and root `Cargo.toml` is
 also the workspace descriptor, so its one new hash appears at both receipt
 positions. The README update changes its admitted shared-file fingerprint.
+Tag `v0.2.8` and its five packages are published, but the README, CHANGELOG,
+maintenance guide and bridge/tutorial recipes still described them as an
+unreleased candidate; correcting that wording changes the bridge README's
+admitted fingerprint as well.

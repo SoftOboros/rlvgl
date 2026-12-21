@@ -373,15 +373,20 @@ requirement changes; core's path-only widgets dev-dependency stays. Edit only
 those nodes' version fields in /Cargo.lock and the beetle-esp32p4-idf rust lock;
 micropython/staticlib/Cargo.lock stays; both changed locks resolve --locked.
 Admit only the receipt values the amendment lists: root Cargo.toml ddb1→fadb at
-descriptor and member0 (one file, two positions), member13 core 1585→fe55,
-member47 widgets e90d→64d7, member13 targets core/tests/fontdue_cache.rs and
-core/tests/renderer_defaults.rs in sorted position, and member0 README 48d1→1f8d.
-Every other byte/value, root48/native42 and strict raw guard remains exact; no
-automatic refresh. Update only the README current-status section plus v0.2.9
-notes, release index and CHANGELOG entry, crediting thouters for #229/#230/#231.
+descriptor_sha256 and member0 (one file, two positions, both owner-accepted),
+member13 core 1585→fe55, member47 widgets e90d→64d7, member13 targets
+core/tests/fontdue_cache.rs and core/tests/renderer_defaults.rs in sorted
+position, member0 README 48d1→b58e (intermediate 1f8d is not admitted) and
+member14 bridge README abaa→f737. Every other byte/value, root48/native42 and
+strict raw guard remains exact; no automatic refresh. Fix only stale release
+wording: README status/install line, CHANGELOG (v0.2.9 entry; released v0.2.8
+entry), owned-bridge guide reframed as released v0.2.8 (supersedes 0.1.12's
+Unreleased label for it), new v0.2.8 and v0.2.9 notes plus index, and the
+present-tense published recipes in the bridge README and Ratatui tutorial;
+credit thouters for #229/#230/#231. Keep dated snapshots and history exact.
 Record amendment/mirror first and regenerate only the unchanged-generator
-canonical two indexes: exactly fourteen paths. Changed manifests and README
-still need fresh exact-source newest-nightly, full precommit/prepublish,
+canonical two indexes: exactly eighteen paths. Changed manifests and both
+READMEs still need fresh exact-source newest-nightly, full precommit/prepublish,
 Stage31 and all-three-consumer Gate P proof through existing protected gates.
 No tag, publication, parent gitlink, hardware or phase claim; stop for new PCDN.
 
