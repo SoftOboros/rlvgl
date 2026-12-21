@@ -2013,7 +2013,7 @@ all other receipt values and package identity guards unchanged.
 **Author:** Claude, recording I. Abbott's accepted PCDN-45
 **Change kind:** semantic
 **Touches:** §5 v0.2.9 version allocations, receipt descriptor/manifest/target
-and root/bridge README admissions, released-v0.2.8 and current release guidance
+and root README admissions, released-v0.2.8 and current release guidance
 **Summary:** Allocate the v0.2.9 patch-release versions for the crates changed
 since v0.2.8, correct release wording that still described v0.2.8 as
 unreleased, and admit only the resulting receipt fingerprints and the two new
@@ -2054,11 +2054,15 @@ computed as SHA-256 of the committed file bytes:
   the bounded README postimage. An intermediate unpushed postimage,
   `1f8d4aadda1391d032fafa21bbe89f8a559bece21af04c9af82ed1fae9a01b5c`, was
   superseded by the wording correction below and is not an admitted value.
-- `/workspaces/0/members/14/shared_files/0/sha256`
-  (`crates/ratatui-rlvgl/README.md`): replace
-  `abaaae02071900015cd8b363151f27f7874abfc62bb137636dd9b3a431553ab5` with
-  `f7379815bf82ab332ff11bad0bec9b95cbfdfe9504227dc1c19b716b7d9dccb0`, the
-  bounded bridge README postimage.
+
+`/workspaces/0/members/14/shared_files/0/sha256` (`crates/ratatui-rlvgl/README.md`)
+stays at `abaaae02071900015cd8b363151f27f7874abfc62bb137636dd9b3a431553ab5`.
+That README is packaged into the published `ratatui-rlvgl` 0.1.2
+(`readme = "README.md"`), so changing it trips Gate P's version-drift check
+for a crate this release does not bump. Its stale tense waits for the bridge's
+next release. An earlier postimage,
+`f7379815bf82ab332ff11bad0bec9b95cbfdfe9504227dc1c19b716b7d9dccb0`, is
+withdrawn and not admitted.
 
 Every other policy byte and structural value remains exact. Preserve the
 finite root48/native42 contexts, every other descriptor/member/target/shared-
@@ -2077,9 +2081,9 @@ owned-bridge maintenance" entry into the released v0.2.8 entry, keeping its
 substance. Reframe `docs/releases/owned-bridge-maintenance.md` as the released
 v0.2.8 guide with minimal tense and framing edits; this supersedes, for that
 guide only, amendment 0.1.12's instruction to label it Unreleased, which
-applied before publication. Put the published-package recipes in
-`crates/ratatui-rlvgl/README.md` and `docs/ratatui-tutorial/README.md` in the
-present tense; change nothing else in them. Earlier amendment entries, dated
+applied before publication. Put the published-package recipe in
+`docs/ratatui-tutorial/README.md`, which no crate packages, in the present
+tense; change nothing else in it. Earlier amendment entries, dated
 snapshots, other release notes and receipts remain byte-for-byte as they are.
 
 Record this owning amendment and its AGENTS mirror before adopting the
@@ -2087,14 +2091,14 @@ manifest, lock, receipt and documentation postimages. Regenerate only
 `docs/spec-index/index/crates-ci.json` and
 `docs/spec-index/index/_manifest.json` with the unchanged canonical generator.
 Those four governing paths, the three manifests, the two lockfiles, the
-receipt, `README.md`, `crates/ratatui-rlvgl/README.md`, `docs/CHANGELOG.md`,
-`docs/releases/README.md`, `docs/releases/owned-bridge-maintenance.md`,
-`docs/releases/v0.2.8.md`, `docs/releases/v0.2.9.md` and
-`docs/ratatui-tutorial/README.md` are the complete eighteen-path boundary. No
-source, test, checker, workflow, compiler profile, Ratatui or vendor/parent pin
-change follows.
+receipt, `README.md`, `docs/CHANGELOG.md`, `docs/releases/README.md`,
+`docs/releases/owned-bridge-maintenance.md`, `docs/releases/v0.2.8.md`,
+`docs/releases/v0.2.9.md` and `docs/ratatui-tutorial/README.md` are the
+complete seventeen-path boundary. No source, test, checker, workflow, compiler
+profile, Ratatui or vendor/parent pin change follows, and no file packaged by a
+crate that this release does not bump may change.
 
-The changed manifests and both READMEs are package inputs: their new bytes still
+The changed manifests and root README are package inputs: their new bytes still
 require fresh exact-source Gate P qualification, including newest-nightly
 checks, full pre-commit/pre-publish, Stage31 and all three consumers, before
 publication through the existing protected route. No tag, registry
@@ -2115,6 +2119,7 @@ version bumps change three manifest fingerprints, and root `Cargo.toml` is
 also the workspace descriptor, so its one new hash appears at both receipt
 positions. The README update changes its admitted shared-file fingerprint.
 Tag `v0.2.8` and its five packages are published, but the README, CHANGELOG,
-maintenance guide and bridge/tutorial recipes still described them as an
-unreleased candidate; correcting that wording changes the bridge README's
-admitted fingerprint as well.
+maintenance guide and tutorial recipe still described them as an unreleased
+candidate. Hosted Gate P on the first postimage reported version drift for
+`ratatui-rlvgl` v0.1.2 because the bridge README is part of that published
+package, so the owner withdrew that one edit rather than bump the bridge.
