@@ -22,8 +22,9 @@ The 0.1.2 maintenance source lives in the RLVGL repository at
 `ratatui-core` package is version 0.1.2; its package version is different from
 the upstream Ratatui release number.
 
-The following registry recipe is for the owned 0.1.2 package, which is
-published on crates.io:
+The following registry recipe is for the owned 0.1.2 package **after that
+version is published**. A candidate manifest or source check does not establish
+registry availability:
 
 ```toml
 [dependencies]

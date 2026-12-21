@@ -335,7 +335,7 @@
           "shared_files": [
             {
               "path": "crates/ratatui-rlvgl/README.md",
-              "sha256": "f7379815bf82ab332ff11bad0bec9b95cbfdfe9504227dc1c19b716b7d9dccb0"
+              "sha256": "abaaae02071900015cd8b363151f27f7874abfc62bb137636dd9b3a431553ab5"
             }
           ]
         },
