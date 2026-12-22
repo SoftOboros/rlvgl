@@ -258,7 +258,7 @@ pub use simulator::WgpuDisplay;
 #[cfg(feature = "ssd1306")]
 pub use ssd1306::Ssd1306Display;
 #[cfg(feature = "st7789")]
-pub use st7789::St7789Display;
+pub use st7789::{St7789Config, St7789Display};
 #[cfg(all(
     feature = "stm32h747i_disco",
     any(target_arch = "arm", target_os = "none")
