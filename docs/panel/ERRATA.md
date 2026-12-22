@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | *(none)* | — | — |
 
-All five entries below are diagnosed. Their fix prescriptions sit in PANEL-00, which is a draft. The owner decisions that gate the fix (`PCDN-PANEL-00-001` through `PCDN-PANEL-00-010`) are tracked in PANEL-00 §12, not here. Ratifying PANEL-00 does not change any entry's status. An entry turns 🟢 only once a resolving commit and real verification are recorded.
+All five entries below are diagnosed. All five defects are present on `main` at `7cd4875` (tag v0.2.9) and in the published `rlvgl-platform` 0.2.7, whose driver is that file. Their fix prescriptions sit in PANEL-00, which is a draft; the fix is to ship in the v0.2.10 patch release (PANEL-00 §0, owner direction 2026-12-22). The owner decisions that gate the fix (`PCDN-PANEL-00-001` through `PCDN-PANEL-00-011`) are tracked in PANEL-00 §12, not here. Ratifying PANEL-00 does not change any entry's status. An entry turns 🟢 only once a resolving commit and real verification are recorded.
 
 ## Index
 
@@ -50,7 +50,7 @@ Pinned to `main` at `7cd4875`; the file is byte-identical at `4dd9029`, where th
 
 ### Fix
 
-Prescribed by PANEL-00 §5 INV-PANEL-1. Send each command byte alone through `send_commands`, then send its parameter bytes through `send_data` (D/C high). The fork's `set_window` already has this shape (PANEL-00 §9). It lands in PANEL-01 after the 0.3.0 release. No resolving commit exists.
+Prescribed by PANEL-00 §5 INV-PANEL-1. Send each command byte alone through `send_commands`, then send its parameter bytes through `send_data` (D/C high). The fork's `set_window` already has this shape (PANEL-00 §9). It lands in PANEL-01, in the v0.2.10 patch release (PANEL-00 §0 and `GATE-012`, revision 0.3.0; the earlier text said after the 0.3.0 release, which the owner's 2026-12-22 timing direction superseded). No resolving commit exists.
 
 ### Verification
 
@@ -58,7 +58,7 @@ PANEL-00 `GATE-006`: a host wire test asserts the exact D/C-tagged byte stream f
 
 ### Tracking
 
-PANEL-00 §15 0.1.0 (draft). Related: ERRATA-002, ERRATA-004. BACKEND-ARCHITECTURE §G row 1 (`docs/rendering/BACKEND-ARCHITECTURE.md:89`) stays unchecked.
+PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0. Related: ERRATA-002, ERRATA-004. BACKEND-ARCHITECTURE §G row 1 (`docs/rendering/BACKEND-ARCHITECTURE.md:89`) stays unchecked.
 
 ## ERRATA-002 — RGB565 green channel packed with the wrong mask
 
@@ -84,7 +84,7 @@ PANEL-00 `GATE-006`. The reference vectors in INV-PANEL-2 cover full green (`07 
 
 ### Tracking
 
-PANEL-00 §15 0.1.0 (draft). Related: ERRATA-001.
+PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0. Related: ERRATA-001.
 
 ## ERRATA-003 — Flush sends one SPI transaction per pixel and discards transport errors
 
@@ -110,7 +110,7 @@ PANEL-00 `GATE-006` asserts the number of data transactions for a reference wind
 
 ### Tracking
 
-PANEL-00 §15 0.1.0 (draft). The DMA flush path (BACKEND-ARCHITECTURE §G row 2) is a separate future phase (PANEL-00 §11 NONGOAL-001), not this fix.
+PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0. The DMA flush path (BACKEND-ARCHITECTURE §G row 2) is a separate future phase (PANEL-00 §11 NONGOAL-001), not this fix.
 
 ## ERRATA-004 — Flush has no window-bounds or pixel-count guard
 
@@ -142,7 +142,7 @@ PANEL-00 `GATE-006`: off-panel, empty, negative and wrong-count cases each produ
 
 ### Tracking
 
-PANEL-00 §15 0.1.0 (draft); `PCDN-PANEL-00-008` (how errors are reported).
+PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0; `PCDN-PANEL-00-008` (how errors are reported).
 
 ## ERRATA-005 — Driver offers no way to initialize the panel
 
@@ -168,7 +168,7 @@ PANEL-00 `GATE-006` asserts the init byte stream and the delay requests. `GATE-0
 
 ### Tracking
 
-PANEL-00 §15 0.1.0 (draft).
+PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0.
 
 ## How to add an entry
 

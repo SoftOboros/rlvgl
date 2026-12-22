@@ -66,7 +66,7 @@ an empty or absent historical log is not evidence that no prior issue existed.
 | KI2C | `docs/concepts/KI2C-00-CONCEPTS.md` | KI2C family errata activated 2026-10-06. KI2C-07 received its current §15 scope bridge for owner-ratified identity-only RLVGL smoke with existing reporting. Physical conformance remains hardware-blocked; temperature-dependent CCPS work has separate validation gates. |
 | LPAR | `docs/concepts/LPAR-00-CONCEPTS.md` | Later phases are current-shape; the three legacy change-log bridges below remain explicit migration work. |
 | MPY | `docs/concepts/MPY-00-CONCEPTS.md` | MPY-01 through MPY-05 are ratified. Native substrate evidence is separate from complete wire/interpreter/board conformance; MPY-04-017 remains proposal-only. Owner decisions 2026-10-06 accept neutral subscription metadata, atomic full-page preparation and owning-Stage revision advancement for actual subscription changes; implementation and fresh handoff remain open. MPY-06/07 are owner-accepted but unratified; MPY-08/09 remain Draft. |
-| PANEL | `docs/panel/PANEL-00-CONCEPTS.md` | New family registered 2026-12-21 by owner direction ("New family PANEL (Recommended)"); current-shape root and family errata activated together. PANEL-00 is a draft (unratified) covering the ST7789 driver fixes and an ESP32-S3 example from the maxi-tools/rlvgl fork, to land after 0.3.0. ERRATA-001 through ERRATA-005 are diagnosed; no behavior change is authorized. |
+| PANEL | `docs/panel/PANEL-00-CONCEPTS.md` | New family registered 2026-12-21 by owner direction ("New family PANEL (Recommended)"); current-shape root and family errata activated together. PANEL-00 is a draft (unratified) covering the ST7789 driver fixes and an ESP32-S3 example from the maxi-tools/rlvgl fork; the driver fix is to land in the v0.2.10 patch release (owner direction 2026-12-22, superseding "after 0.3.0"). All PANEL-00 PCDNs are owner-resolved. ERRATA-001 through ERRATA-005 are diagnosed; no behavior change is authorized. |
 | QT | `docs/qt-support/00-concepts.md` | Current-shape family; create family errata before the next material amendment. |
 | RATATUI / SCTD | Their respective `docs/concepts/*-00-CONCEPTS.md` roots | Current-shape family documents; create a family errata log before the next material amendment. |
 | WLD | `docs/wayland/WLD-00-CONCEPTS.md` | Current-shape family with local errata; WLD-00/01 are ratified and all five root PCDNs are resolved. WLD-01 acceptance evidence remains incomplete; WLD-02 stays Draft pending its prerequisites and ratification. |
@@ -124,11 +124,13 @@ new behavior change.
 - **KI2C-07:** Physical-board facts and read-only identity/health probe evidence
   are missing; hardware-blocked is not a conformance result. Temperature validation
   blocks only the specific CCPS dependencies requiring it, not generic RLVGL release.
-- **PANEL:** PANEL-00 awaits owner ratification and ten PCDNs. Its
-  implementation obligations need several things first: the 0.3.0 release; a
-  CRATES-CI amendment allocating `rlvgl-platform`'s next version; a CI unit for
-  the host wire test; an approved `esp` toolchain for the Xtensa example; and a
-  bench round on an identified board before any hardware claim.
+- **PANEL:** PANEL-00 awaits owner ratification; its PCDNs are owner-resolved.
+  Its implementation obligations need several things first: the `v0.2.10`
+  patch branch and its pull request into main; a CRATES-CI amendment allocating
+  the v0.2.10 versions, including `rlvgl-platform`'s; a CI step for the host
+  wire test; an approved `esp` toolchain for the Xtensa example; and a bench
+  round on an identified board before any hardware claim. A community crates
+  page for outside `rlvgl-…` crates is a PANEL-02 obligation.
 - **Legacy bridges:** The three LPAR documents above still require their §15 bridge before
   their next material amendment; KI2C-07 completed its bridge on 2026-10-06. This is a documentation migration, not a
   license to change their frozen behavior.
