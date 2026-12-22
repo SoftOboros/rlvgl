@@ -2305,3 +2305,237 @@ Alternatives considered and rejected:
 - **Leaving `platform/README.md` unchanged.** It is the crate's published
   front page, and it did not mention the driver, which now needs `init`
   before the first flush.
+
+### 0.1.43 — 2026-12-22 — amended
+
+**Author:** Claude, recording I. Abbott's accepted PCDN-50
+**Change kind:** semantic
+**Touches:** §5 v0.2.11 version allocation, receipt descriptor/manifest and
+root README admissions, one new `.github/workflows/ci.yml` job and one
+`build`-job step, released-v0.2.10 and current release guidance
+**Summary:** Allocate the v0.2.11 patch-release version, root `rlvgl` only,
+for the detached ESP32-S3 ST7789 example that PANEL-00 specifies as PANEL-02;
+admit the CI job that compiles that example for the ESP32-S3 and the step
+that runs its host scene test; admit only the resulting root receipt
+fingerprints; and record v0.2.10 as released.
+
+Numbering. This entry follows 0.1.42 on `main` and is numbered 0.1.43 with
+PCDN-50, as PANEL-00's ratified text expects (PANEL-00 `GATE-017`, §15 0.6.0).
+Like 0.1.42, it takes numbers that are free on both lines: the unreleased
+0.3.0 candidate already uses PCDN-45 to PCDN-48 and amendments 0.1.26 to
+0.1.41, which this entry does not use on `main`; they stay with the candidate.
+The v0.2.9 pair (PCDN-45, amendment 0.1.26) still has to be reconciled with
+the candidate's PCDN-45 and 0.1.26 when the candidate rebases onto `main`.
+This entry does not reconcile it and rewrites no earlier entry.
+
+Released v0.2.10. The `v0.2.10` pull request (SoftOboros/rlvgl#233) merged
+as `5cb05cc` on 2026-12-22. The owner published the GitHub release, whose tag
+as published is `v.0.2.10` (with a dot after the `v`), at `5cb05cc`, and the
+Publish workflow run 51172369805 on that tag completed with `success`,
+including Gate P and the `publish` job. crates.io shows `rlvgl` 0.2.10 and
+`rlvgl-platform` 0.2.8. The tag name is recorded as published; this entry
+does not rename or re-tag it.
+
+Timing and scope. After v0.2.10 merged, the owner directed: "let's carve out
+the maxi-tools S3 support into v0.2.11 similarly.  We then base out v0.3.0 on
+the last v0.2.x one we exhaust the useful external incorporations, retaining
+contribution via merge commit." PANEL-00, ratified at revision 0.6.0 and
+amended at 0.7.0, specifies the example (`INV-PANEL-8`) and names this
+amendment as the CI admission of its `GATE-010` and `GATE-018`.
+
+Allocation. Asked "An example outside the workspace changes no published
+crate. How should v0.2.11 be versioned?", the owner answered "Bump root rlvgl
+only (Recommended)" (2026-12-22). Allocate root `rlvgl` 0.2.10 → 0.2.11. No
+other package version or dependency requirement changes: root `rlvgl` keeps
+`rlvgl-platform` "0.2.8" and every other requirement, and every other
+published crate keeps its released version. The example is a detached crate
+with `publish = false`, its own empty `[workspace]` table, and no entry in
+the root `members` or `exclude` lists, so no published crate packages it; it
+is in no receipt context, and root `cargo package --list` contains no file
+under `examples/esp32s3-st7789/`. In `/Cargo.lock` change only the version
+field of the `rlvgl` node. No other tracked lockfile names the root `rlvgl`
+package, so no other lockfile changes; `/Cargo.lock` must still resolve under
+`--locked`. The example's own `Cargo.lock`, which PANEL-00 0.7.0 requires it
+to commit (owner: "Commit a lockfile (Recommended)"), is not tracked by the
+release tooling and needs no admission.
+
+In `scripts/crates_ci_workspace_contexts.json`, admit exactly these values,
+computed as SHA-256 of the committed file bytes:
+
+- `/workspaces/0/descriptor_sha256` and
+  `/workspaces/0/members/0/manifest_sha256` (both fingerprint root
+  `Cargo.toml`): replace
+  `81bfe751263e57af0973e92fde21050c815a4832c11cac76d7f91cea060f760a` with
+  `126afd9a08251e86768f3f4f899d2744ca34fc0c404f6d9f1a31567b2d38f612`. As in
+  0.1.26 and 0.1.42, it is one file and one hash at two positions.
+- `/workspaces/0/members/0/shared_files/0/sha256` (root `README.md`): replace
+  `48d7336113d82a20278c15bc3d56da736ca1d0644444c1be6ddb187b443dad1c` with
+  `f196783495c2e328aedc5d6a184ec43c83f04dc7419700dc89f50987e0078b5a`. This
+  value covers the release statements below and the README cleanup the owner
+  asked for on 2026-12-22 ("update the readme remove the stale 'new in'
+  section." and "remove the new emoji from those two headings too").
+
+No target list changes: the example adds no target to any receipt member.
+Every other policy byte and structural value remains exact. Preserve the
+finite root48/native42 contexts, every other descriptor/member/target/shared-
+file identity and the strict raw drift guards. These are exact admissions, not
+automatic checksum maintenance; a later manifest, target or README change
+still needs its own owning admission.
+
+CI job. In `.github/workflows/ci.yml`, add exactly one job, directly after
+the `build` job, with this text:
+
+```yaml
+  esp32s3-st7789:
+    needs: nightly-cohort
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.nightly-cohort.outputs.source_sha }}
+          fetch-depth: 0
+          submodules: recursive
+      - uses: esp-rs/xtensa-toolchain@v1.7.0
+        with:
+          buildtargets: esp32s3
+          version: "1.100.0.0"
+          default: false
+          override: true
+          export: true
+          ldproxy: false
+      - name: ESP32-S3 ST7789 example (Xtensa compile proof)
+        working-directory: examples/esp32s3-st7789
+        run: cargo build --release --locked
+```
+
+The job runs on a GitHub-hosted runner without the `docker.io/iraa/rlvgl`
+container, as PANEL `GATE-010` requires. It depends on `nightly-cohort` only
+to check out the same frozen source, `needs.nightly-cohort.outputs.source_sha`,
+with the same checkout options as the other source jobs; it does not download
+or prepare the nightly cohort, because the Xtensa build uses Espressif's `esp`
+toolchain, which the action installs at Xtensa Rust `1.100.0.0`, the version
+of the local build. The build runs with the example directory as its working
+directory, so Cargo reads the example's `.cargo/config.toml` and
+`rust-toolchain.toml`; a `--manifest-path` build from the repository root
+misses them and builds an x86-64 host stub instead, which would pass without
+compiling the firmware. `--locked` builds exactly the example's committed
+lockfile (PANEL-00 0.7.0). `examples/esp32-devkits-r` is not in the job
+(PANEL `GATE-014`).
+
+CI step. In the `build` job, add exactly one step directly after the step
+named "ST7789 host wire test (st7789 feature)": a step named "ESP32-S3
+ST7789 example host scene test" that runs
+`cargo test --manifest-path examples/esp32s3-st7789/Cargo.toml --target x86_64-unknown-linux-gnu --locked --verbose`.
+The example is not a workspace member, so the workspace test step does not
+reach its test; the explicit `--target` builds the host half and skips the
+esp-hal dependencies, which are gated to `target_arch = "xtensa"`. Run from
+the repository root, the step uses the `build` job's prepared nightly
+toolchain, not the example's `esp` toolchain file. `main` has no lane registry
+(`scripts/ci_lanes.json`) and no CRATES-CI §5 item 7; the job and the step are
+admitted as exact paths and commands, not as registered lanes. No other
+workflow, job, step, toolchain or cohort input changes.
+
+The example is PANEL-00's (PANEL-02a, `examples/esp32s3-st7789/`), carried
+onto the release branch as committed; this entry admits its CI consequences
+and does not restate its behavior.
+
+Update only release statements. In `README.md`, the current-status section
+records released v0.2.10 (2026-12-22) beside v0.2.7/A2, v0.2.8 and v0.2.9,
+scopes the candidate disclaimer to the v0.2.11 allocation, and links the
+example; the Project Structure list gains one line for the example. At the
+owner's request, the same change removes the stale "What's New in 0.2.5"
+section (its content is kept in `docs/CHANGELOG.md` and
+`docs/releases/v0.2.5.md`), drops the status block's reference to it, and
+removes the "new" emoji from the "STM32CubeMX BSP generation" and "BSP
+Generator (`rlvgl-creator`)" headings; nothing else in the README changes, and
+no other README changes, because every other README is packaged by a crate
+this release does not bump. Add
+`docs/releases/v0.2.11.md` (Unreleased) and index it in
+`docs/releases/README.md`. In `docs/releases/v0.2.10.md` and
+`docs/CHANGELOG.md`, record v0.2.10 as released on 2026-12-22 at tag
+`v.0.2.10` (`5cb05cc`), with tense corrections only, and add a v0.2.11
+CHANGELOG entry. The PANEL family records its own gate status in
+`docs/panel/PANEL-00-CONCEPTS.md`. Earlier amendment entries, dated
+snapshots, other release notes and receipts remain byte-for-byte as they are.
+
+Record this owning amendment and its AGENTS mirror before adopting the
+example, manifest, lock, receipt, workflow and documentation postimages.
+Regenerate the spec index only with `make spec-index` and the unchanged
+generator: this entry's commit changes `docs/spec-index/index/crates-ci.json`
+and `docs/spec-index/index/_manifest.json`, and the PANEL documentation commit
+changes `docs/spec-index/index/panel.json` and `_manifest.json`. The complete
+boundary of this release, measured against tag `v.0.2.10` (`5cb05cc`) and not
+counting the PANEL-00 commits on the branch (whose only path outside this list
+is `docs/spec-index/SBC-COMPATIBILITY.md`), is these twenty-six paths:
+
+- governance: `docs/crates-ci/CRATES-CI-00-CONCEPTS.md`, `AGENTS.md`,
+  `docs/spec-index/index/crates-ci.json`,
+  `docs/spec-index/index/_manifest.json`;
+- example (PANEL-02a): `examples/esp32s3-st7789/.cargo/config.toml`,
+  `examples/esp32s3-st7789/.gitignore`, `examples/esp32s3-st7789/Cargo.lock`,
+  `examples/esp32s3-st7789/Cargo.toml`, `examples/esp32s3-st7789/README.md`,
+  `examples/esp32s3-st7789/rust-toolchain.toml`,
+  `examples/esp32s3-st7789/src/board.rs`, `examples/esp32s3-st7789/src/lib.rs`,
+  `examples/esp32s3-st7789/src/main.rs`,
+  `examples/esp32s3-st7789/src/scene.rs`,
+  `examples/esp32s3-st7789/tests/scene_wire.rs`;
+- source: `Cargo.toml`, `Cargo.lock`,
+  `scripts/crates_ci_workspace_contexts.json`, `.github/workflows/ci.yml`;
+- documentation: `README.md`, `docs/CHANGELOG.md`, `docs/releases/README.md`,
+  `docs/releases/v0.2.10.md`, `docs/releases/v0.2.11.md`,
+  `docs/panel/PANEL-00-CONCEPTS.md`, `docs/spec-index/index/panel.json`.
+
+No checker, compiler profile, Ratatui or vendor/parent pin change follows. No
+file packaged by a published crate that this release does not bump may change:
+every path above lies outside the package directories of the unbumped crates,
+the only shared file admitted belongs to the bumped root crate, and the root
+crate's `include` list matches none of the example's files.
+
+The changed root manifest and README are package inputs: their new bytes still
+require fresh exact-source Gate P qualification, including newest-nightly
+checks, full pre-commit/pre-publish, Stage31 and all three consumers, before
+publication through the existing protected route. The new CI job is evidence
+that the example compiles for the ESP32-S3, and the new step is host byte
+evidence; neither is a hardware result. No tag, registry publication, parent
+gitlink change, hardware result or phase closure is claimed here. Stop for any
+new PCDN.
+
+#### Rationale
+
+The example changes no published crate, so no member crate needs a new
+version. The owner still chose a release, so that the example and its CI
+proof reach `main` through a patch-release pull request with the
+contributor's credit kept by a merge commit, and the umbrella crate is the
+one version that marks it. Bumping the root crate changes its manifest
+fingerprint, which is also the workspace descriptor, so the one new hash
+appears at both positions; the README update changes the root shared-file
+fingerprint. The owner asked for the Xtensa chain in the pipeline with "at
+least compile proof" ("we will also need the extensa chain in the pipeline
+for this, right?  Along with some tests?" and "or at least compile proof
+..."), and for the S3 work before any CI image refresh ("S3 first, refresh
+second (Recommended)"), so the job uses a hosted runner and the esp-rs action
+rather than a new builder image. A compile proof alone shows nothing about
+what the example sends, so the host scene test runs in the existing host job.
+
+Alternatives considered and rejected:
+
+- **No release; land the example on `main` directly.** The owner chose a
+  v0.2.11 release, and PANEL `GATE-017` lands PANEL-02 only through the
+  patch-branch route.
+- **Bumping `rlvgl-platform` or another member.** None of them changes; a bump
+  would add packages, receipt admissions and drift exposure for no change in
+  behavior.
+- **Building in the `docker.io/iraa/rlvgl` image.** The image has no Xtensa
+  toolchain; adding one is the later, separate CI refresh.
+- **Downloading and preparing the nightly cohort in the new job.** The Xtensa
+  build does not use that toolchain; preparing it would add a toolchain the
+  job never runs.
+- **A `--manifest-path` build from the repository root.** It misses the
+  example's Cargo configuration and builds a host stub, which passes without
+  compiling the firmware.
+- **Building without `--locked`.** CI would resolve fresh dependency versions
+  on every run, so a new esp-hal patch release could change or break the build
+  with no change in this repository (owner: "Commit a lockfile
+  (Recommended)").
+- **Including `examples/esp32-devkits-r` in the job.** It cannot build as
+  shipped (PANEL `GATE-014`).
