@@ -13,20 +13,27 @@ The C version of LVGL is included as a git submodule for reference and test vect
 
 ## Current release status — 2026-12-22
 
-Released **v0.2.7 / A2**, **v0.2.8** and **v0.2.9** remain immutable source
-releases. The v0.2.8 owned-bridge maintenance release allocated `rlvgl` 0.2.8,
-`rlvgl-api` 0.2.2, `rlvgl-core` 0.2.8, `rlvgl-platform` 0.2.7 and
-`ratatui-rlvgl` 0.1.2; published core 0.2.7 remains part of the unchanged A2
-release. The v0.2.9 patch release (2026-12-22) published `rlvgl` 0.2.9,
-`rlvgl-core` 0.2.9 and `rlvgl-widgets` 0.2.7, with a line-stroke fix and arc and
-fontdue speedups contributed by [thouters](https://github.com/thouters); see the
-[v0.2.9 release notes](docs/releases/v0.2.9.md).
-The **v0.2.10** patch-release source is **Unreleased**: package allocations are
-`rlvgl-platform` 0.2.8 and `rlvgl` 0.2.10, and every other package keeps its
-released version. It fixes the optional ST7789 SPI panel driver, adapted from
-the maxi-tools fork by [Maxi Boch](https://github.com/maxiboch); see the
+Released **v0.2.7 / A2**, **v0.2.8**, **v0.2.9** and **v0.2.10** remain
+immutable source releases. The v0.2.8 owned-bridge maintenance release
+allocated `rlvgl` 0.2.8, `rlvgl-api` 0.2.2, `rlvgl-core` 0.2.8,
+`rlvgl-platform` 0.2.7 and `ratatui-rlvgl` 0.1.2; published core 0.2.7 remains
+part of the unchanged A2 release. The v0.2.9 patch release (2026-12-22)
+published `rlvgl` 0.2.9, `rlvgl-core` 0.2.9 and `rlvgl-widgets` 0.2.7, with a
+line-stroke fix and arc and fontdue speedups contributed by
+[thouters](https://github.com/thouters); see the
+[v0.2.9 release notes](docs/releases/v0.2.9.md). The v0.2.10 patch release
+(2026-12-22) published `rlvgl-platform` 0.2.8 and `rlvgl` 0.2.10, with fixes to
+the optional ST7789 SPI panel driver adapted from the maxi-tools fork by
+[Maxi Boch](https://github.com/maxiboch); see the
 [v0.2.10 release notes](docs/releases/v0.2.10.md).
-The v0.2.10 allocations are candidate allocations, not a registry installation
+The **v0.2.11** patch-release source is **Unreleased**: it allocates only
+`rlvgl` 0.2.11, and every other package keeps its released version. It adds a
+detached ESP32-S3 + ST7789 example,
+[examples/esp32s3-st7789](./examples/esp32s3-st7789/README.md), whose pin and
+bus settings come from the same fork; it is compiled for the ESP32-S3 in CI
+and has not been run on hardware. See the
+[v0.2.11 release notes](docs/releases/v0.2.11.md).
+The v0.2.11 allocation is a candidate allocation, not a registry installation
 promise or a new release tag. Source release, package publication and
 family/hardware qualification have separate gates.
 
@@ -36,8 +43,7 @@ primitives and the RLVGL-owned bridge at `crates/ratatui-rlvgl`. Start with the
 package matrix, bounded compatibility APIs, native snapshot flow and release
 checks. The [October 13 family snapshot](docs/releases/v0.2.7-successor-family-state-20261013.md)
 retains its historical allocations and evidence; use the maintenance guide, the
-release notes and owning amendments for subsequent changes and remaining gates. Existing versioned examples and the
-“What's New in 0.2.5” section below retain their historical context.
+release notes and owning amendments for subsequent changes and remaining gates. Existing versioned examples retain their historical context.
 
 ## Goals
 Package: `rlvgl`
@@ -67,6 +73,7 @@ Package: `rlvgl`
 - [examples/apps/demo](./examples/apps/demo/README.md) – Packaged demo application crate
 - [examples/apps/network-time](./examples/apps/network-time/README.md) – Portable 128x64 monochrome network-time app
 - [examples/beetle-esp32c6](./examples/beetle-esp32c6/README.md) – DFR1117 ESP32-C6 host for the shared I2C network clock
+- [examples/esp32s3-st7789](./examples/esp32s3-st7789/README.md) – Detached ESP32-S3 example driving an ST7789 SPI panel through rlvgl widgets (board-neutral; pins unverified on hardware)
 - [api](./api/src/lib.rs) – Shared ABI types for bindings and coprocessor integrations
 - [i18n](./i18n/README.md) – Compile-time translations with runtime-selectable locale blobs
 - [chipdb](./chipdb/README.md) – Vendor chip databases used by creator and BSP generation
@@ -157,16 +164,6 @@ use the crate-local file for the package you are building:
 - [examples/uefi-disco/OPTIONS.md](./examples/uefi-disco/OPTIONS.md)
 - [src/bin/creator/README.md](./src/bin/creator/README.md) for CLI and UI workflow details
 
-## What's New in 0.2.5
-
-- `rlvgl-creator qt emit --target rlvgl --scxml-context` now emits reactive bindings from Qt/QML screens to iState-generated machines.
-- The SCTD demo brings SCXML Tutorial state machines and Bolero media-player graphics into a shared `no_std` app with Setup, DP, and Media Player slots.
-- The SCTD payload mounts on host simulator, STM32H747I-DISCO bare-metal, UEFI, and the FireBeetle-2 ESP32-P4 ESP-IDF hybrid.
-- `ratatui-rlvgl` adds a `no_std + alloc` Ratatui backend and an rlvgl-hosted
-  `RatatuiView`; the Dining Philosophers hero demonstrates both composition
-  directions on the host and through the Rust-only STM32H747I-DISCO path.
-- RGB565 RLE assets now support transparent-key conversion for Qt-derived icon artwork.
-
 ## Vendor chip databases
 
 Vendor-specific board definitions live in the [`chipdb/`](./chipdb/README.md) crates. The
@@ -176,14 +173,14 @@ license files. When building a vendor crate, set `RLVGL_CHIP_SRC` to the
 directory containing these JSON files so the build script can embed them
 via `include_bytes!`.
 
-## STM32CubeMX BSP generation 🆕
+## STM32CubeMX BSP generation
 
 `rlvgl-creator` 🆕 converts STM32 CubeMX `.ioc` projects into board support
 stubs. Generated modules ship in
 [`rlvgl-bsps-stm` 🆕](./chips/stm/bsps/README.md). The older `board`
 overlay support remains but is deprecated.
 
-## BSP Generator (`rlvgl-creator` 🆕)
+## BSP Generator (`rlvgl-creator`)
 
 `rlvgl-creator` 🆕 offers a two-stage pipeline for board support packages:
 
