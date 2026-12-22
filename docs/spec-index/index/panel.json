@@ -1,5 +1,5 @@
 {
-  "edge_count": 225,
+  "edge_count": 245,
   "edges": [
     {
       "edge_type": "cites",
@@ -221,6 +221,20 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
+      "line": 5,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 6,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
       "line": 26,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-001"
@@ -270,224 +284,238 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 45,
+      "line": 38,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 45,
+      "line": 38,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 63,
+      "line": 47,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 47,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 65,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 79,
+      "line": 81,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-11"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 91,
+      "line": 93,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 91,
+      "line": 93,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-006"
     },
     {
       "edge_type": "defines",
       "kind_provenance": "inferred",
-      "line": 96,
+      "line": 98,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-1"
     },
     {
       "edge_type": "defines",
       "kind_provenance": "inferred",
-      "line": 97,
+      "line": 99,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-2"
     },
     {
       "edge_type": "defines",
       "kind_provenance": "inferred",
-      "line": 101,
+      "line": 103,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-3"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 102,
+      "line": 104,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-1"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 102,
+      "line": 104,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-7"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 102,
+      "line": 104,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-008"
     },
     {
       "edge_type": "defines",
       "kind_provenance": "inferred",
-      "line": 102,
+      "line": 104,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-4"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 106,
+      "line": 108,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-010"
     },
     {
       "edge_type": "defines",
       "kind_provenance": "inferred",
-      "line": 106,
+      "line": 108,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-5"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 115,
+      "line": 117,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-1"
     },
     {
       "edge_type": "defines",
       "kind_provenance": "inferred",
-      "line": 116,
+      "line": 118,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-6"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 123,
+      "line": 125,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-4"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 123,
+      "line": 125,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-5"
     },
     {
       "edge_type": "defines",
       "kind_provenance": "inferred",
-      "line": 129,
+      "line": 131,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-7"
     },
     {
       "edge_type": "defines",
       "kind_provenance": "inferred",
-      "line": 130,
+      "line": 132,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 137,
+      "line": 140,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-006"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 139,
+      "line": 142,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-011"
     },
     {
       "edge_type": "defines",
       "kind_provenance": "inferred",
-      "line": 140,
+      "line": 143,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-9"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 150,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-1"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 151,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-2"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 152,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-3"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
       "line": 153,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-4"
+      "target": "INV-PANEL-1"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
       "line": 154,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-5"
+      "target": "INV-PANEL-2"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
       "line": 155,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-6"
+      "target": "INV-PANEL-3"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
       "line": 156,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-7"
+      "target": "INV-PANEL-4"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
       "line": 157,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-5"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 158,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-6"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 159,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-7"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 160,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-9"
     },
@@ -496,47 +524,54 @@
       "kind_provenance": "inferred",
       "line": 161,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 164,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-001"
     },
     {
       "edge_type": "defines",
       "kind_provenance": "inferred",
-      "line": 161,
+      "line": 164,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-10"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 167,
+      "line": 170,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-002"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 168,
+      "line": 171,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-009"
     },
     {
       "edge_type": "defines",
       "kind_provenance": "inferred",
-      "line": 168,
+      "line": 171,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-11"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 178,
+      "line": 181,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-7"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 178,
+      "line": 181,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
@@ -545,167 +580,160 @@
       "kind_provenance": "inferred",
       "line": 181,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 184,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-11"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 182,
+      "line": 185,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 183,
+      "line": 186,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 183,
+      "line": 186,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-006"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 190,
+      "line": 193,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 191,
+      "line": 194,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-11"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 191,
+      "line": 194,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-009"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 192,
+      "line": 195,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 196,
+      "line": 199,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-007"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 206,
+      "line": 209,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 210,
+      "line": 213,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-1"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 210,
+      "line": 213,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-11"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 210,
+      "line": 213,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-2"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 210,
+      "line": 213,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-3"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 210,
+      "line": 213,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-4"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 210,
+      "line": 213,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-5"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 211,
+      "line": 214,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-003"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 212,
+      "line": 215,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-005"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 219,
+      "line": 222,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-11"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 219,
+      "line": 222,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 222,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-004"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 220,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-11"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 221,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-10"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
       "line": 223,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-007"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 224,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-11"
     },
     {
@@ -713,28 +741,14 @@
       "kind_provenance": "inferred",
       "line": 224,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-009"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 225,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-011"
+      "target": "INV-PANEL-10"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
       "line": 226,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-10"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 227,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-1"
+      "target": "PCDN-PANEL-00-007"
     },
     {
       "edge_type": "cites",
@@ -747,327 +761,355 @@
       "edge_type": "cites",
       "kind_provenance": "inferred",
       "line": 227,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 227,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 237,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-001"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 239,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-005"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 239,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-011"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 241,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-004"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 241,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-011"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 245,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-001"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 246,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-002"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 247,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-003"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 248,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-004"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 249,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-6"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 249,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-005"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 250,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-006"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 251,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 251,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-007"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 252,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-7"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 252,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-008"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 253,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-009"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 254,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-010"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 255,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-1"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 255,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 255,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 255,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 255,
+      "line": 228,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-011"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 275,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-1"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 275,
+      "line": 229,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-10"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 275,
+      "line": 230,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-7"
+      "target": "INV-PANEL-1"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 276,
+      "line": 230,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-11"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 230,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 276,
+      "line": 230,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 276,
+      "line": 230,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 240,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 242,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-005"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 242,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-011"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 279,
+      "line": 244,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-10"
+      "target": "PCDN-PANEL-00-004"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 279,
+      "line": 244,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-11"
+      "target": "PCDN-PANEL-00-011"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 291,
+      "line": 248,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-1"
+      "target": "PCDN-PANEL-00-001"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 291,
+      "line": 249,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-10"
+      "target": "PCDN-PANEL-00-002"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 291,
+      "line": 250,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-11"
+      "target": "PCDN-PANEL-00-003"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 291,
+      "line": 251,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-2"
+      "target": "PCDN-PANEL-00-004"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 291,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-3"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 291,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-4"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 291,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-5"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 291,
+      "line": 252,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-6"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 291,
+      "line": 252,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-005"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 253,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-006"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 254,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 254,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-007"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 255,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-7"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 291,
+      "line": 255,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-008"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 256,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-009"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 257,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-010"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 258,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-1"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 258,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 291,
+      "line": 258,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 258,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 258,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-011"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 279,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-1"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 279,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-10"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 279,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-7"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 280,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 280,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 280,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-011"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 283,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-10"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 283,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-11"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 295,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-1"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 295,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-10"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 295,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-11"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 295,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-2"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 295,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-3"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 295,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-4"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 295,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-5"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 295,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-6"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 295,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-7"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 295,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 295,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 314,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-011"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 318,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
       "line": 318,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-011"
@@ -1075,16 +1117,23 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 319,
+      "line": 322,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 319,
+      "line": 322,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-011"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 323,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
@@ -1096,56 +1145,28 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 329,
+      "line": 327,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-011"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 333,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-10"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 329,
+      "line": 333,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-11"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 329,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-4"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 329,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-5"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 329,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-6"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 329,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 330,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-001"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 332,
+      "line": 333,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-4"
     },
@@ -1159,322 +1180,343 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
+      "line": 333,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-6"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 333,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
       "line": 334,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-6"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 335,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-10"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 339,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 341,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-11"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 356,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-7"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 360,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-011"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 366,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-6"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 366,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 366,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-003"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 367,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-C1"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 367,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-C7"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 367,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-C8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 367,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-C9"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 377,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 377,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-005"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 377,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-011"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 380,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-005"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 382,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-011"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 386,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-6"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 394,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 397,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-1"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 397,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 403,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-1"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 403,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-10"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 403,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-11"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 403,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-2"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 403,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-3"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 403,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-4"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 403,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-5"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 403,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-6"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 403,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-7"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 403,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 403,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-9"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 403,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-001"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 423,
+      "line": 336,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-11"
+      "target": "INV-PANEL-4"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 429,
+      "line": 337,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-5"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 338,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-6"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 339,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-10"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 429,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-PANEL-11"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 429,
+      "line": 343,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 429,
+      "line": 345,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-004"
+      "target": "INV-PANEL-11"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 429,
+      "line": 360,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-7"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 364,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-011"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 444,
+      "line": 370,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-6"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 370,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 445,
+      "line": 370,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-003"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 371,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-C1"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 371,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-C7"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 371,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-C8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 371,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-C9"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 381,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 381,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-005"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 381,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-011"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 384,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-005"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 386,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-011"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 390,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-6"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 398,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 401,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-1"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 401,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 407,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-1"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 407,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-10"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 446,
+      "line": 407,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-11"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 452,
+      "line": 407,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-004"
+      "target": "INV-PANEL-2"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 462,
+      "line": 407,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-3"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 407,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-4"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 407,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-5"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 407,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-6"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 407,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-7"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 407,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 407,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 462,
+      "line": 407,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 427,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-11"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 433,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-10"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 433,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-11"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 433,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 433,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 433,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-011"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 448,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 449,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-10"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 450,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-11"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 456,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-004"
     },
@@ -1483,82 +1525,82 @@
       "kind_provenance": "inferred",
       "line": 466,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-9"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 466,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 470,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-011"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 472,
+      "line": 476,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 475,
+      "line": 479,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-1"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 475,
+      "line": 479,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-11"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 475,
+      "line": 479,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-7"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 475,
+      "line": 479,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-9"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 481,
+      "line": 485,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-10"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 481,
+      "line": 485,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-11"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 481,
+      "line": 485,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-8"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 481,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-004"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 482,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "PCDN-PANEL-00-004"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 482,
+      "line": 485,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-004"
     },
@@ -1572,9 +1614,107 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 488,
+      "line": 486,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 490,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 492,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-11"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 498,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 499,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 499,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 503,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 514,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 515,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 525,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-1"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 525,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-11"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 525,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-11"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 525,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-7"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 525,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 525,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-9"
     }
   ],
   "family": "panel",
@@ -1642,7 +1782,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "term",
-      "line": 67,
+      "line": 69,
       "obj_id": "panel:term:panel",
       "text": "A display module whose own controller holds the frame memory and is written over a serial bus."
     },
@@ -1654,7 +1794,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "term",
-      "line": 68,
+      "line": 70,
       "obj_id": "panel:term:command byte",
       "text": "An ST7789 instruction byte, sent with D/C low."
     },
@@ -1666,7 +1806,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "term",
-      "line": 69,
+      "line": 71,
       "obj_id": "panel:term:parameter byte",
       "text": "A byte that follows a command byte and is read as that command's argument or pixel data, sent with D/C high."
     },
@@ -1678,7 +1818,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "term",
-      "line": 70,
+      "line": 72,
       "obj_id": "panel:term:d/c line",
       "text": "The data/command select signal."
     },
@@ -1690,7 +1830,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "term",
-      "line": 71,
+      "line": 73,
       "obj_id": "panel:term:address window",
       "text": "The column range (CASET 0x2A) and row range (RASET 0x2B) that RAMWR (0x2C) fills."
     },
@@ -1702,7 +1842,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "term",
-      "line": 72,
+      "line": 74,
       "obj_id": "panel:term:rgb565",
       "text": "16-bit pixel encoding selected by COLMOD parameter 0x55."
     },
@@ -1714,7 +1854,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "term",
-      "line": 73,
+      "line": 75,
       "obj_id": "panel:term:flush",
       "text": "Writing one rectangle of pixels to the display."
     },
@@ -1726,7 +1866,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "term",
-      "line": 74,
+      "line": 76,
       "obj_id": "panel:term:chunk",
       "text": "One `send_data` call that carries at most 640 pixel bytes."
     },
@@ -1738,7 +1878,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "term",
-      "line": 75,
+      "line": 77,
       "obj_id": "panel:term:guard",
       "text": "A check on the window and the pixel count made before any byte reaches the bus."
     },
@@ -1750,7 +1890,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "term",
-      "line": 76,
+      "line": 78,
       "obj_id": "panel:term:init sequence",
       "text": "The software commands that take the controller from reset to displaying."
     },
@@ -1762,7 +1902,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "term",
-      "line": 77,
+      "line": 79,
       "obj_id": "panel:term:detached example",
       "text": "An example crate with its own empty `[workspace]` table, built with `--manifest-path`."
     },
@@ -1774,7 +1914,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "term",
-      "line": 78,
+      "line": 80,
       "obj_id": "panel:term:intake",
       "text": "Taking code from an external fork into rlvgl under this family."
     },
@@ -1786,7 +1926,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "term",
-      "line": 79,
+      "line": 81,
       "obj_id": "panel:term:bench round",
       "text": "A recorded run on a physical, identified board and panel."
     },
@@ -1805,7 +1945,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "invariant",
-      "line": 96,
+      "line": 98,
       "obj_id": "INV-PANEL-1",
       "text": "The driver MUST send every ST7789 command byte with D/C low and every parameter byte and pixel byte with D/C high. To program a window it MUST send, in order: CASET (0x2A) followed by four parameter bytes, start-column high, start-column low, end-column high, end-column low; then RASET (0x2B) followed by the same four for rows; then RAMWR (0x2C); then the pixel bytes. It MUST NOT pass a parameter byte through `send_commands`. This corrects ERRATA-001."
     },
@@ -1824,7 +1964,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "invariant",
-      "line": 97,
+      "line": 99,
       "obj_id": "INV-PANEL-2",
       "text": "For each `Color(r, g, b, a)` the driver MUST send the 16-bit word `((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)`, most significant byte first, which is the order COLMOD 0x55 expects. The driver MUST ignore `a` and MUST NOT blend. Reference vectors: `(0, 255, 0)` → `07 E0`; `(0, 28, 0)` → `00 E0`; `(255, 255, 255)` → `FF FF`; `(255, 0, 0)` → `F8 00`; `(0, 0, 255)` → `00 1F`. This corrects ERRATA-002."
     },
@@ -1842,7 +1982,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "invariant",
-      "line": 101,
+      "line": 103,
       "obj_id": "INV-PANEL-3",
       "text": "The driver MUST stage pixel bytes in a fixed buffer of at most 640 bytes (320 pixels) with no per-flush heap allocation. It MUST send each full chunk with one `send_data` call and the remainder with one further call, so a flush of N pixels uses ⌈2N / 640⌉ data transactions. At the first interface error it MUST stop: no later chunk of that flush may be sent. This corrects ERRATA-003. Changing the 640-byte bound requires a §15 amendment."
     },
@@ -1861,7 +2001,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "invariant",
-      "line": 102,
+      "line": 104,
       "obj_id": "INV-PANEL-4",
       "text": "Before any byte of a flush reaches the interface, the driver MUST check that `width > 0`, `height > 0`, `x >= 0`, `y >= 0`, `x + width <= panel width`, `y + height <= panel height` and `colors.len() == width × height`. It MUST compute these without overflow or panic for any `i32` inputs. If any check fails it MUST send no bytes at all, including window programming, and leave controller state unchanged, so `DisplayDriver::flush` returns with no effect. The driver MUST provide an additive inherent fallible entry point, `try_flush(area, colors) -> Result<(), DisplayError>`, which performs the whole flush (guards, window programming and chunked pixel transfer under INV-PANEL-1 to 3). It MUST return `DisplayError::OutOfBoundsError` for a bad window and `DisplayError::InvalidFormatError` for a pixel-count mismatch, and pass the first interface error through unchanged. `DisplayDriver::flush` MUST call `try_flush` and discard its result, so the two produce the same bytes on the bus (`PCDN-PANEL-00-008`). The driver MUST NOT report errors by logging (INV-PANEL-7). This corrects ERRATA-004 and gives ERRATA-003's transport errors a caller-visible path."
     },
@@ -1881,7 +2021,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "invariant",
-      "line": 106,
+      "line": 108,
       "obj_id": "INV-PANEL-5",
       "text": "The driver MUST provide an additive `init` that takes a caller-supplied millisecond delay callback and one init configuration value (`PCDN-PANEL-00-010`). The configuration MUST be a small public struct that is `Copy`, whose fields are the inversion flag, the MADCTL parameter byte and the four delays below, and whose `Default` equals the fork's values listed below. `init` MUST NOT take the inversion flag or the MADCTL byte as positional arguments. New fields (for example offsets or rotation, NONGOAL-008) MAY be added later by a §15 amendment without changing `init`'s signature. The exact Rust names of the struct and its fields, and `init`'s argument order, are PANEL-01 implementation choices and are not frozen here. It MUST send, in this order:"
     },
@@ -1899,7 +2039,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "invariant",
-      "line": 116,
+      "line": 118,
       "obj_id": "INV-PANEL-6",
       "text": "The following MUST stay as they are:"
     },
@@ -1918,7 +2058,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "invariant",
-      "line": 129,
+      "line": 131,
       "obj_id": "INV-PANEL-7",
       "text": "`platform/src/st7789.rs` MUST depend only on the `embedded-hal` 1.0 traits, `display-interface`/`display-interface-spi` 0.5 and existing `rlvgl-core`/`rlvgl-platform` items. It MUST NOT depend on esp-hal or any other target HAL, MUST NOT be gated on target architecture, and MUST NOT bring a new dependency (such as `log`) into `rlvgl-platform`. Any `platform/Cargo.toml` change goes through CRATES-CI (§10)."
     },
@@ -1936,7 +2076,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "invariant",
-      "line": 130,
+      "line": 132,
       "obj_id": "INV-PANEL-8",
       "text": "`examples/esp32s3-st7789/` MUST be:"
     },
@@ -1954,7 +2094,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "invariant",
-      "line": 140,
+      "line": 143,
       "obj_id": "INV-PANEL-9",
       "text": "PANEL MUST NOT take the fork's `Esp32s3Input` no-op, and MUST NOT add an `InputDevice` implementation. Input belongs to the INPUT family."
     },
@@ -1972,7 +2112,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "invariant",
-      "line": 161,
+      "line": 164,
       "obj_id": "INV-PANEL-10",
       "text": "Code adapted from the fork MUST be attributed to its author in two places (`PCDN-PANEL-00-001`):"
     },
@@ -1991,7 +2131,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "invariant",
-      "line": 168,
+      "line": 171,
       "obj_id": "INV-PANEL-11",
       "text": "A host wire test is evidence of byte framing only. PANEL documents, errata entries, BACKEND-ARCHITECTURE §G rows and TEST-STRATEGY rows MUST NOT record a panel as lit, a color as correct on glass, or a throughput figure unless a bench round on a named physical board and panel recorded it. An Xtensa build result MUST come from an actual build. An ESP32-S3 bench round does not satisfy TEST-STRATEGY T-06, which stays STM32H7-scoped (NUCLEO). An ESP32-S3 ST7789 hardware result belongs in a separate smoke row, proposed to TEST-STRATEGY (`GATE-015`). BACKEND-ARCHITECTURE §G row 1 MUST NOT be ticked on PANEL evidence before `GATE-011` passes (`PCDN-PANEL-00-009`). This revision of PANEL edits neither document. *Added 0.5.0, ratified 2026-12-22, §15 0.6.0:* the same limit binds release notes for a release that carries PANEL work: they MUST NOT record a panel as lit, a color as correct on glass, a throughput figure or a supported board unless a bench round recorded it."
     },
@@ -2000,7 +2140,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "nongoal",
-      "line": 188,
+      "line": 191,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:nongoal:1",
       "text": "NONGOAL-001 — DMA flush path. BACKEND-ARCHITECTURE §G row 2, async or double-buffered transfer, belongs to a future PANEL phase with its own concepts doc. The fork's blocking `SpiDmaBus` use does not close it."
     },
@@ -2009,7 +2149,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "nongoal",
-      "line": 189,
+      "line": 192,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:nongoal:2",
       "text": "NONGOAL-002 — Other panel controllers. Further SPI controllers need their own phase admission under this family."
     },
@@ -2018,7 +2158,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "nongoal",
-      "line": 190,
+      "line": 193,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:nongoal:3",
       "text": "NONGOAL-003 — Touch and input. Owned by INPUT. The fork's input stub is dropped (INV-PANEL-9)."
     },
@@ -2027,7 +2167,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "nongoal",
-      "line": 191,
+      "line": 194,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:nongoal:4",
       "text": "NONGOAL-004 — Closing T-06 on STM32H7. T-06 stays owned by TEST-STRATEGY and needs STM32H7 hardware. PANEL does not claim it (INV-PANEL-11, `PCDN-PANEL-00-009`)."
     },
@@ -2036,7 +2176,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "nongoal",
-      "line": 192,
+      "line": 195,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:nongoal:5",
       "text": "NONGOAL-005 — A chipdb board YAML now. It waits until the physical board is identified. That is CHIPS-ESP's change, made once the board is in hand (INV-PANEL-8)."
     },
@@ -2045,7 +2185,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "nongoal",
-      "line": 193,
+      "line": 196,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:nongoal:6",
       "text": "NONGOAL-006 — Fork CI/CD. The fork's workflows and build configuration are not taken. By the owner's framing, CI/CD from forks stays out of intake."
     },
@@ -2054,7 +2194,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "nongoal",
-      "line": 194,
+      "line": 197,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:nongoal:7",
       "text": "NONGOAL-007 — Editing the 0.3.0 candidate. PANEL does not edit the unreleased 0.3.0 candidate, its release record, or the CRATES-CI amendments on it. The fix lands on `main` through the v0.2.10 patch release (`GATE-012`), and the candidate receives it when it rebases onto `main` (owner direction 2026-12-22). *Superseded 0.2.0 text, titled \"Riding 0.3.0\":* \"Nothing here changes the 0.3.0 candidate,"
     },
@@ -2063,7 +2203,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "nongoal",
-      "line": 195,
+      "line": 198,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:nongoal:8",
       "text": "NONGOAL-008 — Rotation, panel offsets, backlight and hardware reset. These stay caller-owned until a later phase admits them."
     },
@@ -2072,7 +2212,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "nongoal",
-      "line": 196,
+      "line": 199,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:nongoal:9",
       "text": "NONGOAL-009 — The `examples/esp32-devkits-r` workspace defect. It is noted, but it is not fixed under PANEL. It is filed in CRATES-CI's errata log, which owns the workspace and manifest boundary (`PCDN-PANEL-00-007`, `GATE-014`)."
     },
@@ -2084,45 +2224,9 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 202,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:202",
-      "text": "`GATE-001` — The PANEL prefix is registered in `docs/spec-index/PREFIX-REGISTRY.md` with a family row in `docs/spec-index/SBC-COMPATIBILITY.md`, in the same change as this document, by owner direction of 2026-12-21. The prefix collides with no registered prefix or historical alias."
-    },
-    {
-      "attrs": {
-        "checked": true,
-        "cited_ids": []
-      },
-      "doc": "docs/panel/PANEL-00-CONCEPTS.md",
-      "family": "panel",
-      "kind": "gate",
-      "line": 203,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:203",
-      "text": "`GATE-002` — The family errata log is activated from the pinned SBC template before any PANEL behavior change; ERRATA-001 through ERRATA-005 are diagnosed (🟡)."
-    },
-    {
-      "attrs": {
-        "checked": true,
-        "cited_ids": []
-      },
-      "doc": "docs/panel/PANEL-00-CONCEPTS.md",
-      "family": "panel",
-      "kind": "gate",
-      "line": 204,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:204",
-      "text": "`GATE-003` — §0, §3/§4, §10 and §15 assign authority, map sources, reconcile adjacent authorities and record the draft."
-    },
-    {
-      "attrs": {
-        "checked": true,
-        "cited_ids": []
-      },
-      "doc": "docs/panel/PANEL-00-CONCEPTS.md",
-      "family": "panel",
-      "kind": "gate",
       "line": 205,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:205",
-      "text": "`GATE-004` — Owner ratification recorded as a dated §15 entry. Met 2026-12-22: owner \"Ratify\" for revision 0.3.0, recorded in §15 0.4.0."
+      "text": "`GATE-001` — The PANEL prefix is registered in `docs/spec-index/PREFIX-REGISTRY.md` with a family row in `docs/spec-index/SBC-COMPATIBILITY.md`, in the same change as this document, by owner direction of 2026-12-21. The prefix collides with no registered prefix or historical alias."
     },
     {
       "attrs": {
@@ -2134,6 +2238,42 @@
       "kind": "gate",
       "line": 206,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:206",
+      "text": "`GATE-002` — The family errata log is activated from the pinned SBC template before any PANEL behavior change; ERRATA-001 through ERRATA-005 are diagnosed (🟡)."
+    },
+    {
+      "attrs": {
+        "checked": true,
+        "cited_ids": []
+      },
+      "doc": "docs/panel/PANEL-00-CONCEPTS.md",
+      "family": "panel",
+      "kind": "gate",
+      "line": 207,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:207",
+      "text": "`GATE-003` — §0, §3/§4, §10 and §15 assign authority, map sources, reconcile adjacent authorities and record the draft."
+    },
+    {
+      "attrs": {
+        "checked": true,
+        "cited_ids": []
+      },
+      "doc": "docs/panel/PANEL-00-CONCEPTS.md",
+      "family": "panel",
+      "kind": "gate",
+      "line": 208,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:208",
+      "text": "`GATE-004` — Owner ratification recorded as a dated §15 entry. Met 2026-12-22: owner \"Ratify\" for revision 0.3.0, recorded in §15 0.4.0."
+    },
+    {
+      "attrs": {
+        "checked": true,
+        "cited_ids": []
+      },
+      "doc": "docs/panel/PANEL-00-CONCEPTS.md",
+      "family": "panel",
+      "kind": "gate",
+      "line": 209,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:209",
       "text": "`GATE-005` — Each `PCDN-PANEL-00-NNN` below is resolved or explicitly deferred by the owner. Status 2026-12-21: `-001` to `-010` are resolved (owner: \"Accept all\"). `-011` has owner direction (crate `rlvgl-maxi-tools`) but three sub-points are open, so this gate stays open. Status 2026-12-22: met. `-011`'s three sub-points are resolved by the owner's answers (§12). `-005` stays resolved and is sup"
     },
     {
@@ -2151,8 +2291,8 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 210,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:210",
+      "line": 213,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:213",
       "text": "`GATE-006` — A host wire test for `St7789Display` asserts the exact D/C-tagged stream for INV-PANEL-1, the INV-PANEL-2 reference vectors, the INV-PANEL-3 transaction count and stop-on-error, empty output for every INV-PANEL-4 rejection, and the INV-PANEL-5 init stream with its delay requests. It needs a recorded negative control: neutralize each fix, see the test go red, restore, see it go green, "
     },
     {
@@ -2163,8 +2303,8 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 211,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:211",
+      "line": 214,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:214",
       "text": "`GATE-007` — An explicit CI step, `cargo test -p rlvgl-platform --features st7789 --test <name>` (the test name is a PANEL-01 choice, e.g. `st7789_wire`), added to `.github/workflows/ci.yml` through a CRATES-CI §15 amendment (`PCDN-PANEL-00-003`). Main has no `scripts/ci_lanes.json` lane registry and no CRATES-CI §5 item 7; both exist only on the unreleased 0.3.0 candidate, where this gate was fir"
     },
     {
@@ -2175,8 +2315,8 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 212,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:212",
+      "line": 215,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:215",
       "text": "`GATE-008` — A CRATES-CI §15 amendment for the v0.2.10 patch release, landed first in CRATES-CI-00 under an owner-accepted PCDN there, that allocates the release's versions, including `rlvgl-platform`'s. PANEL names this obligation; CRATES-CI allocates. The expected `rlvgl-platform` number is 0.2.8 (bug fixes plus additive API, compatible within 0.2), pending that amendment; it is the lead's worki"
     },
     {
@@ -2187,22 +2327,23 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 218,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:218",
+      "line": 221,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:221",
       "text": "`GATE-009` — The init sequence, its default delays and the framing are checked against a pinned ST7789 datasheet revision. The check cites section numbers, and the datasheet is filed."
     },
     {
       "attrs": {
         "checked": false,
         "cited_ids": [
-          "INV-PANEL-11"
+          "INV-PANEL-11",
+          "INV-PANEL-8"
         ]
       },
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 219,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:219",
+      "line": 222,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:222",
       "text": "`GATE-010` — *Obligation replaced 0.5.0, ratified 2026-12-22, §15 0.6.0. The superseded text at the end of this item is kept for the record and is no longer normative.* `examples/esp32s3-st7789/` builds in CI. The build is a job in `.github/workflows/ci.yml` on a GitHub-hosted runner, not in the `docker.io/iraa/rlvgl` container image. The job installs the toolchain with the `esp-rs/xtensa-toolchai"
     },
     {
@@ -2215,8 +2356,8 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 220,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:220",
+      "line": 223,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:223",
       "text": "`GATE-011` — A bench round on a named physical board and panel before any hardware claim (INV-PANEL-11). Its result goes into the errata verification and §15."
     },
     {
@@ -2229,8 +2370,8 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 221,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:221",
+      "line": 224,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:224",
       "text": "`GATE-012` — PANEL-01 lands through the v0.2.10 patch-branch route, the procedure v0.2.9 used: a `v0.2.10` branch cut from `main`; the `GATE-008` amendment, the `GATE-007` CI step and the PANEL-01 change committed on it; and a pull request from `v0.2.10` into `main`, on which CI gates the change. Tagging and publication follow CRATES-CI's existing route (§10). No PANEL-01 change reaches `main` or "
     },
     {
@@ -2241,8 +2382,8 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 222,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:222",
+      "line": 225,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:225",
       "text": "`GATE-013` — `scripts/pre-commit.sh` passes for the PANEL-01 and PANEL-02 changes. Status 2026-12-22: open. It has not been run for PANEL-01: the WSL environment lacks `libudev-dev` and `arm-none-eabi-gcc`, which its workspace and embedded steps need. Status 2026-12-22 (0.5.0): met for PANEL-01 on hosted evidence; open for PANEL-02. In `.github/workflows/gate-p-shards.yml`, the `precommit` job che"
     },
     {
@@ -2253,8 +2394,8 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 223,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:223",
+      "line": 226,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:226",
       "text": "`GATE-014` — The `examples/esp32-devkits-r` workspace defect (no `[workspace]` table, not in `members` or `exclude`; it cannot build as shipped) is filed as an entry in CRATES-CI's errata log (`docs/crates-ci/ERRATA.md`), in a separate CRATES-CI change (`PCDN-PANEL-00-007`). PANEL writes no entry there and no PANEL errata for it."
     },
     {
@@ -2267,8 +2408,8 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 224,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:224",
+      "line": 227,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:227",
       "text": "`GATE-015` — A separate ESP32-S3 ST7789 smoke row is proposed to TEST-STRATEGY in a change of its own, leaving T-06 STM32H7-scoped, and BACKEND-ARCHITECTURE §G row 1 is ticked only after `GATE-011` passes (`PCDN-PANEL-00-009`, INV-PANEL-11)."
     },
     {
@@ -2279,8 +2420,8 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 225,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:225",
+      "line": 228,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:228",
       "text": "`GATE-016` — A short community crates page in rlvgl's docs lists endorsed crates named `rlvgl-…` that live outside this repository (`PCDN-PANEL-00-011`). It lists `rlvgl-maxi-tools` first and links to it, but only once a version of it is published on crates.io: no placeholder entry, and rlvgl does not register or reserve the name. The page states that each listed crate declares the `rlvgl-platform"
     },
     {
@@ -2293,8 +2434,8 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 226,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:226",
+      "line": 229,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:229",
       "text": "`GATE-017` — *Added 0.5.0, ratified 2026-12-22, §15 0.6.0.* PANEL-02 lands through the v0.2.11 patch-branch route, the procedure of `GATE-012`: a `v0.2.11` branch cut from `main`; on it, the CRATES-CI amendment or amendments that allocate root `rlvgl` 0.2.11 and admit the CI steps of `GATE-010` and `GATE-018` (owed by CRATES-CI, expected as PCDN-50 and §15 amendment 0.1.43, and not written by PANE"
     },
     {
@@ -2309,8 +2450,8 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "gate",
-      "line": 227,
-      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:227",
+      "line": 230,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:230",
       "text": "`GATE-018` — *Added 0.5.0, ratified 2026-12-22, §15 0.6.0.* A host test covers the example's scene module (INV-PANEL-8). It renders the scene through rlvgl's renderer and widgets, flushes it through `St7789Display` over a mock bus, and asserts the window framing for the full panel (CASET 0 to width − 1, RASET 0 to height − 1, then RAMWR, under INV-PANEL-1) and a pixel byte count of width × height "
     },
     {
@@ -2347,7 +2488,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "amendment",
-      "line": 287,
+      "line": 291,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md#0.1.0",
       "text": "Drafts the PANEL family root for SPI panel drivers. Admits the scope of the ST7789 driver fixes and an ESP32-S3 example from the maxi-tools/rlvgl fork, and freezes framing, packing, chunking, guards, init, API preservation, crate boundary, provenance and evidence rules. Records ten open owner decisions. Activates the family errata log with five diagnosed defects, and registers the prefix by owner direction (\"New family PANEL (Recommended)\", 2026-12-21). Unratified."
     },
@@ -2370,7 +2511,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "rationale",
-      "line": 287,
+      "line": 291,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md#0.1.0-rationale",
       "text": "The candidate's `st7789` driver is wrong on the wire (ERRATA-001, ERRATA-002), unusable on a cold panel (ERRATA-005), and unguarded (ERRATA-003, ERRATA-004). The fork's generic driver demonstrates the corrected framing. The owner treats display and device support as the highest-priority intake from forks, and chose a new PANEL family (not CRATES-CI or BACKEND-ARCHITECTURE) and landing after 0.3.0.\n\nAlternatives considered and rejected:\n\n- **Taking the fork crate as is.** It would add a second, ESP-named copy of a HAL-agnostic driver, a `log` dependency and an input stub, and leave the shared driver broken.\n- **A CRATES-CI-only home.** CRATES-CI owns versions, receipts and lanes, not panel behavior, so the wire contract would have had no owning concepts doc.\n- **Riding 0.3.0.** The owner chose to land after 0.3.0 so the release candidate and its receipts stay unchanged.\n\nFive driver-shape choices are fixed here, not left to the PCDNs. Each departs from the fork where the fork was weaker:\n\n- all guards run before window programming;\n- `OutOfBoundsError` is the bounds error;\n- inversion is an explicit parameter instead of an unconditional INVON;\n- no `log` dependency;\n- the existing `St7789Display` name and `new() -> Result` are kept.\n\nNothing is fixed or verified by this revision. The five errata stay diagnosed until resolving commits and real evidence are recorded.\n\n### 0.1.1 — 2026-12-21 — provenance and PCDN-PANEL-00-011 recorded\n\n**Author:** RLVGL Maintainer (Claude), recording I. Abbott's direction\n**Change kind:** semantic\n**Touches:** §9 provenance; INV-PANEL-8 (amendment note only); `PCDN-PANEL-00-011` (new)\n**Summary:** Records changes that landed in commits `4a66575`, `7c0f52d` and `c9b2a11` without their own change-log entry or revision bump; this block records them after the fact and rewrites no earlier entry. `4a66575` lists all seven fork commits in §9 with their SHAs, from a read-only fetch of maxi-tools/rlvgl. It adds `PCDN-PANEL-00-011`, on offering the fork author an externally maintained crate for their device support, and notes that INV-PANEL-8 would be amended if the owner chooses it. `7c0f52d` records the owner's direction that the author's device support goes in one crate named for their organization, maintained in their own repository. `c9b2a11` records the owner's \"under rlvgl ...\" and names the crate `rlvgl-maxi-tools`. Name registration, the `rlvgl-` prefix policy and the compatibility promise stay open. Unratified.\n\n\nA per-device crate name such as `rlvgl-platform-esp32s3`, a crate inside this workspace under CRATES-CI, and the in-tree example alone were considered and rejected in `PCDN-PANEL-00-011`. The owner preferred an organization-named crate as an organizational boundary that also gives the author a branding opportunity. The revision number was not bumped by those commits, so this entry takes 0.1.1."
     },
@@ -2413,7 +2554,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "amendment",
-      "line": 325,
+      "line": 329,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md#0.2.0",
       "text": "The lead asked the owner \"Take the other ten PANEL-00 decisions on my recommended answers?\" and the owner answered \"Accept all\". This revision writes the leans of `PCDN-PANEL-00-001` to `-010` into the normative text and marks those rows resolved:"
     },
@@ -2441,7 +2582,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "rationale",
-      "line": 325,
+      "line": 329,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md#0.2.0-rationale",
       "text": "Considered and rejected, per decision:\n\n- `-001`: committing with `--author` set to the fork author, which would credit them with rlvgl's adaptation; a header line alone, which leaves the history silent.\n- `-002`: blocking PANEL-01 on the author's reply, which the dual license makes unnecessary.\n- `-003`: relying on `host-test`, which does not enable `st7789` and would pass vacuously; a feature-enabled call hidden inside an existing unit.\n- `-004`: a new esp-toolchain lane, which needs builder images that do not exist and a schema category `ci_lanes.json` lacks; deferring the example.\n- `-005`: 0.4.0, which would force requirement bumps and receipts across dependents for a change that removes nothing.\n- `-006`: committing now to the ESP-SparkBot or to identifying the fork's \"aibi\" device; a chipdb YAML before a board is in hand.\n- `-007`: PANEL errata (out of scope) and an unfiled `fix:`.\n- `-008`: no fallible API (silent failures); logging, which needs a dependency INV-PANEL-7 forbids.\n- `-009`: widening T-06 to any MCU; leaving both documents untouched.\n- `-010`: positional `init` arguments, which would break the signature when offsets or rotation arrive.\n\nWhat did not change: this is not ratification. `GATE-004` stays open and the document stays a draft that authorizes no code, manifest, CI or release change. `GATE-005` stays open because `PCDN-PANEL-00-011` keeps three open sub-points: the `rlvgl-` prefix policy, who registers the crate name, and the compatibility promise. No frozen value changed: the 640-byte chunk bound, the init order and the default delays and parameters are as in 0.1.0. PANEL edits no CRATES-CI, TEST-STRATEGY or BACKEND-ARCHITECTURE document. The five errata stay diagnosed."
     },
@@ -2472,7 +2613,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "amendment",
-      "line": 362,
+      "line": 366,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md#0.2.1",
       "text": "The draft was written against the unreleased candidate `4dd9029` and is now carried onto `main` at `7cd4875` (tag v0.2.9). Every `path:line` citation was re-checked there. `platform/src/st7789.rs`, `platform/src/display.rs`, `core/src/widget.rs`, `examples/esp32-devkits-r/Cargo.toml`, `NOTICES.md` and the cited planning docs are identical, so their citations stand, and evidence pins now name main with that identity noted. Shifted line numbers were corrected: `platform/Cargo.toml:19-21,76` → `:18-20,68`; `platform/src/lib.rs:158-159,263-264` → `:155-156,260-261`; `CLAUDE.md:289-295` → `:286-292`; `CLAUDE.md:628-676` → `:625-673`. Items that exist only on the candidate were reworded to what main has: `scripts/ci_lanes.json`, its `host-test` lane, `scripts/test_ci_lanes.py`, CRATES-CI §5 item 7, INV-C8 and INV-C9 (main's CRATES-CI-00 has §5 items 1–6 and INV-C1 to INV-C7; CI is the steps in `.github/workflows/ci.yml`); the `rust-version` floor rule at `AGENTS.md:393-401`, PCDN-48 and `scripts/msrv_floor_pending.json` (main's `platform/Cargo.toml` declares no `rust-version`). Unratified."
     },
@@ -2488,7 +2629,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "rationale",
-      "line": 362,
+      "line": 366,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md#0.2.1-rationale",
       "text": "A citation that names a file or rule absent from the branch the document lives on cannot be checked by a reviewer. The PCDN rows keep their original text, with a dated annotation, because rows are never rewritten. No decision, frozen value, gate obligation or errata status changed: `GATE-007` still requires an explicit feature-enabled test step outside the workspace test, and `GATE-008` still names a CRATES-CI amendment. Rejected: leaving the candidate citations in place with a note, which would leave unverifiable `path:line` cites in normative text."
     },
@@ -2521,7 +2662,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "amendment",
-      "line": 373,
+      "line": 377,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md#0.3.0",
       "text": "Records two owner actions of 2026-12-22."
     },
@@ -2539,7 +2680,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "rationale",
-      "line": 373,
+      "line": 377,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md#0.3.0-rationale",
       "text": "The published `rlvgl-platform` 0.2.7 carries all five defects, and the 0.3.0 candidate is not yet released. The owner chose to fix the published line now rather than wait. Shipping on the 0.2 line as a patch fits because the fix removes nothing public (INV-PANEL-6). The reasoning that chose 0.3.1 over 0.4.0 in `-005` carries over to the 0.2 line. The owner named v0.2.10, and the branch-and-pull-request procedure is the route the last patch release, v0.2.9, took.\n\nAlternatives considered and rejected:\n\n- **Keeping \"after 0.3.0\".** Superseded by the owner. It would leave the known-broken driver as the only published one for as long as 0.3.0 takes.\n- **Landing the fix on the 0.3.0 candidate as well.** NONGOAL-007 keeps the candidate untouched. It picks the fix up when it rebases onto `main`, so there is one fix commit, not two.\n- **Fixing the version numbers in PANEL.** Versions belong to CRATES-CI (§10). PANEL records only the expected `rlvgl-platform` number, pending CRATES-CI's PCDN.\n- **Renumbering `GATE-012` or dropping the `-005` row.** Ids never re-bind and rows are never removed, so the old text stays, marked superseded.\n- **Shrinking PANEL-02 now.** The three `-011` answers concern the outside crate's name, listing and promise. They do not decide that PANEL-02 shrinks, so INV-PANEL-8 keeps its scope, and its earlier amend-first rule still applies to any later shrink.\n- **Folding the community crates page into an existing gate.** It is a new deliverable with its own condition (list only once published), so it gets the next id, `GATE-016`.\n\nWhat did not change: this is not ratification. `GATE-004` stays open and the document stays a draft that authorizes no code, manifest, CI or release change. No frozen value changed: the framing, packing, 640-byte chunk bound, guards, init order, default delays and parameters, and API surface are as in 0.2.0. INV-PANEL-1 to 7 and 9 to 11 are unchanged, and INV-PANEL-8's scope is unchanged. PANEL edits no CRATES-CI, TEST-STRATEGY or BACKEND-ARCHITECTURE document and writes no CRATES-CI amendment. The five errata stay diagnosed (🟡); nothing is fixed or verified."
     },
@@ -2582,7 +2723,7 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "amendment",
-      "line": 399,
+      "line": 403,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md#0.4.0",
       "text": "On 2026-12-22 the lead asked \"Do you ratify PANEL-00 at revision 0.3.0?\" and the owner, Ira Abbott, answered \"Ratify\". Ratification is the owner's act; this entry records it and does not perform it. `GATE-004` is met. Revision 0.3.0's content is ratified unchanged; this revision changes only the wording that ratification made false (draft status, the §0 authorization clause and the cross-document status rows) and registers the family's commit-subject prefix."
     },
@@ -2610,9 +2751,9 @@
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
       "family": "panel",
       "kind": "rationale",
-      "line": 399,
+      "line": 403,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md#0.4.0-rationale",
-      "text": "With every PCDN resolved (`GATE-005`), the owner made the normative text authoritative so PANEL-01 can proceed on the v0.2.10 route. The revision number follows the convention of ratified families here, WLD-00 and CPY-00: ratification takes the next minor revision (0.2.0 in both) with an entry titled \"ratified\". Rejected: recording ratification in place at 0.3.0, which would make the ratified text and its record share a revision and hide which entry is the act.\n\nWhat did not change: ratification authorizes PANEL-01 and PANEL-02 only under their gates. It allocates no version and changes no manifest, receipt, CI step or release record. PANEL-01 still waits on `GATE-008`, the CRATES-CI amendment for v0.2.10 under an owner-accepted PCDN there, and on `GATE-012`, the v0.2.10 patch-branch route; `GATE-006`, `GATE-007`, `GATE-009` to `GATE-011` and `GATE-013` to `GATE-016` stay open. No frozen value or invariant changed. The five errata stay diagnosed (🟡). Earlier change-log entries are unchanged.\n\n### 0.4.1 — 2026-12-22 — PANEL-01 verification recorded\n\n**Author:** RLVGL Maintainer (Claude)\n**Change kind:** editorial\n**Touches:** header Revision; §0 authorization clause (`GATE-008` status only); `GATE-006`, `GATE-007`, `GATE-008` (met); `GATE-012`, `GATE-013` (status notes); ERRATA intro, Index and ERRATA-001 to ERRATA-005 status, Fix, Verification and Tracking\n**Summary:** Records the gates that PANEL-01 met on the v0.2.10 release-preparation branch and the errata it resolves. `GATE-006` is met by the host wire test in `052bdaa` (PANEL-01a) with nine recorded negative controls. `GATE-007` and `GATE-008` are met by CRATES-CI §15 amendment 0.1.42 (PCDN-49), recorded on that branch before the version, receipt and CI changes. ERRATA-001 to ERRATA-005 are resolved (🟢) by `052bdaa` on host wire evidence only.\n\n\nA gate is ticked only when its evidence exists. `GATE-012` stays open because the pull request from `v0.2.10` into `main` has not been opened or merged, so CI has not yet gated the change. `GATE-013` stays open because `scripts/pre-commit.sh` was not run: the WSL environment lacks `libudev-dev` and `arm-none-eabi-gcc`. `GATE-009` (datasheet check of the init sequence and delays), `GATE-010` (Xtensa example build), `GATE-011` (bench round) and `GATE-014` to `GATE-016` are untouched and stay open. Rejected: ticking `GATE-012` on the local branch, which would claim a CI result that does not exist.\n\nWhat did not change: no normative text, frozen value, invariant or PCDN row changed; the gate obligations are as ratified in 0.4.0, with status notes added. Nothing is claimed on hardware (INV-PANEL-11): no panel is recorded as lit and no throughput figure is given. BACKEND-ARCHITECTURE §G row 1 stays unchecked. Earlier change-log entries are unchanged.\n\n### 0.5.0 — 2026-12-22 — drafted (unratified): PANEL-02 in v0.2.11\n\n**Author:** RLVGL Maintainer (Claude), drafting I. Abbott's direction and decisions\n**Change kind:** semantic (normative changes, unratified) plus editorial (status records)\n**Touches:** header Status and Revision; §0 (`GATE-012` status, new owner-direction paragraph); §1 item 2; INV-PANEL-8 (scene/wiring split bullet, board-neutral record, root-manifest clarification, `PCDN-PANEL-00-011` note); INV-PANEL-10 (example commit); INV-PANEL-11 (release notes); §10 esp-hal row and a new toolchain row; `GATE-010` (obligation replaced, id kept), `GATE-012` (met), `GATE-013` (status), `GATE-017` (new), `GATE-018` (new); §12 toolchain precondition (new), owner-decision text and the `PCDN-PANEL-00-004` and `-011` rows (annotations only); §13; §14 PANEL-02\n**Summary:** Drafts PANEL-02 into the v0.2.11 patch release on the owner's decisions of 2026-12-22, and records the v0.2.10 outcome. This entry is unratified until the owner ratifies it. Until then the ratified text that it marks as superseded stays normative, and the drafted text authorizes no code, manifest, CI or release change.\n\nOwner words recorded, all of 2026-12-22:\n\n- Change of plan: \"let's carve out the maxi-tools S3 support into v0.2.11 similarly.  We then base out v0.3.0 on the last v0.2.x one we exhaust the useful external incorporations, retaining contribution via merge commit.\"\n- Form of the S3 support: \"Example, as ratified (Recommended)\".\n- Toolchain: \"Install in WSL (Recommended)\".\n- Board: \"No board yet\".\n- Version: \"Bump root rlvgl only (Recommended)\".\n- CI: \"we will also need the extensa chain in the pipeline for this, right?  Along with some tests?\" and \"or at least compile proof ...\", then, on ordering against a wider CI image refresh, \"S3 first, refresh second (Recommended)\".\n\nNormative changes (drafted, unratified):\n\n- §1: item 2 ships in v0.2.11 instead of being tied to no release.\n- INV-PANEL-8: the example is split into a scene module that depends only on rlvgl crates and builds for the host, and the esp-hal wiring. \"MUST NOT change the root manifest\" is clarified to mean the workspace `members` and `exclude` lists; the root version bump is CRATES-CI's allocation. The board-neutral v0.2.11 shipment is recorded; the Waveshare binding before `GATE-011` is unchanged.\n- INV-PANEL-10: the commit adding the example counts as landing adapted code (the fork's pin and bus values), carries the `Co-authored-by:` trailer, and reaches `main` through a merge commit.\n- INV-PANEL-11: the evidence limit extends to release notes.\n- `GATE-010`: the runbook-only `--manifest-path` build is replaced by a CI compile-proof job on a GitHub-hosted runner, toolchain from `esp-rs/xtensa-toolchain` pinned to a release tag, Xtensa Rust pinned to `1.100.0.0`, release mode, run in the example directory. It needs a CRATES-CI admission. `examples/esp32-devkits-r` is out of the job for v0.2.11 (`GATE-014`). The old text stays visible as superseded.\n- `GATE-017` (new): the v0.2.11 patch-branch route, landing by merge commit.\n- `GATE-018` (new): a host test of the scene through `St7789Display` over a mock bus, with window framing and full-panel byte count asserted, run in CI's host job with a recorded negative control; host byte evidence only.\n- §10: a compose row for the Xtensa toolchain and its action.\n- §14: PANEL-02's v0.2.11 gates, the gates that stay open, and what the release notes may claim.\n- `PCDN-PANEL-00-004` and `-011`: annotated with the owner's 2026-12-22 words. Rows are not rewritten.\n\nStatus records (editorial; they record facts and need no ratification):\n\n- `GATE-012` met: SoftOboros/rlvgl#233 passed CI run 51090881379, creator-e2e run 51090881369 and Gate P runs 51090881459 (pull_request) and 51090530386 (push), all `success`, on head `b448359`, and was merged as merge commit `5cb05cc1086ea01cb190caa99df52b5695345fd7` at 2026-12-22T21:09:03Z. The GitHub release's tag as published is `v.0.2.10`, at `5cb05cc`. Publication to crates.io is not recorded.\n- `GATE-013`: met for PANEL-01 on Gate P's `precommit` job, which runs `scripts/pre-commit.sh` (`.github/workflows/gate-p-shards.yml:59-63`) and must succeed for Gate P to succeed (`:372-379`). It stays open for PANEL-02.\n- The `esp` toolchain install in WSL, with its versions and logs, is recorded as a precondition. It meets no gate.\n\n\nThe owner chose to take the remaining maxi-tools S3 support as its own patch release, like v0.2.10, and to keep the contributor's credit on `main` through merge commits. After v0.2.10 the fork has no driver code left to take; what remains is the demo, which PANEL-02 rewrites, and the input stub, which INV-PANEL-9 excludes. `PCDN-PANEL-00-004` was resolved runbook-only with a stated revisit condition, a second Xtensa example; this example is that second one, and the owner asked for compile proof in the pipeline. A plain hosted runner with the esp-rs action needs no new builder image, so the compile proof does not wait for the image refresh. Pinning the Xtensa Rust version to the local install keeps local and CI results comparable. The working-directory requirement follows from how Cargo finds configuration, which a `--manifest-path` build from the root would bypass. A compile proof alone shows nothing about what the example draws, so `GATE-018` adds a host test of the scene's bytes, which needs the scene separated from esp-hal. With no board in hand, nothing about glass can be claimed, so the release notes are held to the same evidence limit as PANEL's own documents.\n\nAlternatives considered and rejected:\n\n- **An in-tree board or device-support crate** for the S3 support in v0.2.11. Rejected by the owner's \"Example, as ratified (Recommended)\": device support goes to `rlvgl-maxi-tools` outside this repository (`PCDN-PANEL-00-011`), and a crate in this workspace would need a members change and a CRATES-CI publication.\n- **Refresh first:** move the CI builder image to a newer base with the Xtensa toolchain, then add the compile proof inside it. Rejected by \"S3 first, refresh second (Recommended)\"; the refresh is a later, separate change outside PANEL's scope, which may move the job into the image.\n- **All in one release:** fold PANEL-02 into v0.3.0, or into one release together with the CI refresh. Rejected by the change of plan, which carves the S3 support out into v0.2.11 and bases v0.3.0 on the last v0.2.x release, and by \"S3 first, refresh second\".\n- **Keeping runbook-only verification.** Its revisit condition is met, and the owner asked for the chain in the pipeline.\n- **Building from the repository root with `--manifest-path`,** as the superseded text said. Cargo would not read the example's `.cargo/config.toml`, so the build would miss its Xtensa target and `build-std` settings.\n- **Including `examples/esp32-devkits-r` in the job.** It cannot build as shipped (`GATE-014`); including it would make the job fail on a defect PANEL does not own. It is excluded, and the exclusion is stated.\n- **Binding the example to the Waveshare board now.** The owner has no board yet; INV-PANEL-8 keeps the binding as a precondition of `GATE-011`.\n- **Bumping other crates.** The owner chose to bump the root `rlvgl` crate only; no crate packages the example.\n\nWhat did not change: INV-PANEL-1 to INV-PANEL-7 and INV-PANEL-9, every frozen value (framing, packing, the 640-byte chunk bound, guards, init order, default delays and parameters, API surface), `GATE-009`, `GATE-011`, `GATE-014`, `GATE-015` and `GATE-016`, and every earlier change-log entry. No new PCDN is opened. PANEL writes no CRATES-CI amendment: the v0.2.11 version allocation and the CI admissions are owed by CRATES-CI (expected PCDN-50, §15 amendment 0.1.43). Nothing is claimed on hardware (INV-PANEL-11), and no example has been built yet. The five errata are unchanged.\n\n### 0.6.0 — 2026-12-22 — ratified: revision 0.5.0\n\n**Author:** Ira Abbott (ratifier); recorded by RLVGL Maintainer (Claude)\n**Change kind:** semantic\n**Touches:** §1 item 2; INV-PANEL-8, INV-PANEL-10, INV-PANEL-11 (the 0.5.0 additions); §10 esp-hal and toolchain rows; `GATE-010`, `GATE-017`, `GATE-018`; `PCDN-PANEL-00-004` and `-011` (annotations); §14 PANEL-02; header Status and Revision; §0 (authorization clause and a new owner-act paragraph); the \"drafted, unratified\" markers on the 0.5.0 text; the PANEL rows in `docs/spec-index/SBC-COMPATIBILITY.md`\n**Summary:** On 2026-12-22 the lead asked \"Do you ratify PANEL-00 revision 0.5.0 for v0.2.11: ratify, or not yet?\" and the owner, Ira Abbott, answered \"Ratify\". Ratification is the owner's act; this entry records it and does not perform it. The ratified content is revision 0.5.0 as it stands at commit `9867f12`, unchanged. Its drafted text is now normative, and the ratified text it marked as superseded (the runbook-only `GATE-010`, `PCDN-PANEL-00-004` resolution (b), and §1's \"not tied to a release\") is no longer normative. This revision changes only the wording that ratification made false: each \"drafted, unratified\" marker on the 0.5.0 text now reads \"ratified 2026-12-22, §15 0.6.0\"; the `GATE-010` lead-in and the `PCDN-PANEL-00-004` row say which text governs; the header, §0 and the cross-document status rows record the act. Superseded text stays visible with its dates.\n\n\nThe owner made the v0.2.11 plan authoritative so PANEL-02 can proceed on its route. The revision number follows this document's own convention from 0.4.0: ratification takes the next minor revision, with an entry titled \"ratified\", so the ratified content (0.5.0) and the record of the act (0.6.0) do not share a revision. The drafted markers are rewritten rather than left in place because a reader must be able to tell from the clause itself which text is normative; the 0.5.0 annotations in the `PCDN-PANEL-00-004` and `-011` rows and in §0 are kept as written, with a dated ratification note appended, because rows and recorded owner words are never rewritten. Rejected: recording the ratification inside the 0.5.0 entry, which would hide the act; deleting the superseded `GATE-010` text, which would lose the record of what was ratified at 0.3.0.\n\nWhat did not change: no normative meaning. Ratification authorizes PANEL-02 only under its gates. It allocates no version and changes no manifest, receipt, CI step or release record: root `rlvgl` 0.2.11 and the CI admissions of `GATE-010` and `GATE-018` are still owed by CRATES-CI (expected PCDN-50, §15 amendment 0.1.43). `GATE-010`, `GATE-013` (PANEL-02 half), `GATE-017` and `GATE-018` stay open until their evidence exists; `GATE-009`, `GATE-011` and `GATE-014` to `GATE-016` stay open. No frozen value or invariant other than the 0.5.0 additions changed, and those are as drafted. Nothing is claimed on hardware (INV-PANEL-11), and no example had been built when this was recorded. The five errata are unchanged. Earlier change-log entries are unchanged."
+      "text": "With every PCDN resolved (`GATE-005`), the owner made the normative text authoritative so PANEL-01 can proceed on the v0.2.10 route. The revision number follows the convention of ratified families here, WLD-00 and CPY-00: ratification takes the next minor revision (0.2.0 in both) with an entry titled \"ratified\". Rejected: recording ratification in place at 0.3.0, which would make the ratified text and its record share a revision and hide which entry is the act.\n\nWhat did not change: ratification authorizes PANEL-01 and PANEL-02 only under their gates. It allocates no version and changes no manifest, receipt, CI step or release record. PANEL-01 still waits on `GATE-008`, the CRATES-CI amendment for v0.2.10 under an owner-accepted PCDN there, and on `GATE-012`, the v0.2.10 patch-branch route; `GATE-006`, `GATE-007`, `GATE-009` to `GATE-011` and `GATE-013` to `GATE-016` stay open. No frozen value or invariant changed. The five errata stay diagnosed (🟡). Earlier change-log entries are unchanged.\n\n### 0.4.1 — 2026-12-22 — PANEL-01 verification recorded\n\n**Author:** RLVGL Maintainer (Claude)\n**Change kind:** editorial\n**Touches:** header Revision; §0 authorization clause (`GATE-008` status only); `GATE-006`, `GATE-007`, `GATE-008` (met); `GATE-012`, `GATE-013` (status notes); ERRATA intro, Index and ERRATA-001 to ERRATA-005 status, Fix, Verification and Tracking\n**Summary:** Records the gates that PANEL-01 met on the v0.2.10 release-preparation branch and the errata it resolves. `GATE-006` is met by the host wire test in `052bdaa` (PANEL-01a) with nine recorded negative controls. `GATE-007` and `GATE-008` are met by CRATES-CI §15 amendment 0.1.42 (PCDN-49), recorded on that branch before the version, receipt and CI changes. ERRATA-001 to ERRATA-005 are resolved (🟢) by `052bdaa` on host wire evidence only.\n\n\nA gate is ticked only when its evidence exists. `GATE-012` stays open because the pull request from `v0.2.10` into `main` has not been opened or merged, so CI has not yet gated the change. `GATE-013` stays open because `scripts/pre-commit.sh` was not run: the WSL environment lacks `libudev-dev` and `arm-none-eabi-gcc`. `GATE-009` (datasheet check of the init sequence and delays), `GATE-010` (Xtensa example build), `GATE-011` (bench round) and `GATE-014` to `GATE-016` are untouched and stay open. Rejected: ticking `GATE-012` on the local branch, which would claim a CI result that does not exist.\n\nWhat did not change: no normative text, frozen value, invariant or PCDN row changed; the gate obligations are as ratified in 0.4.0, with status notes added. Nothing is claimed on hardware (INV-PANEL-11): no panel is recorded as lit and no throughput figure is given. BACKEND-ARCHITECTURE §G row 1 stays unchecked. Earlier change-log entries are unchanged.\n\n### 0.5.0 — 2026-12-22 — drafted (unratified): PANEL-02 in v0.2.11\n\n**Author:** RLVGL Maintainer (Claude), drafting I. Abbott's direction and decisions\n**Change kind:** semantic (normative changes, unratified) plus editorial (status records)\n**Touches:** header Status and Revision; §0 (`GATE-012` status, new owner-direction paragraph); §1 item 2; INV-PANEL-8 (scene/wiring split bullet, board-neutral record, root-manifest clarification, `PCDN-PANEL-00-011` note); INV-PANEL-10 (example commit); INV-PANEL-11 (release notes); §10 esp-hal row and a new toolchain row; `GATE-010` (obligation replaced, id kept), `GATE-012` (met), `GATE-013` (status), `GATE-017` (new), `GATE-018` (new); §12 toolchain precondition (new), owner-decision text and the `PCDN-PANEL-00-004` and `-011` rows (annotations only); §13; §14 PANEL-02\n**Summary:** Drafts PANEL-02 into the v0.2.11 patch release on the owner's decisions of 2026-12-22, and records the v0.2.10 outcome. This entry is unratified until the owner ratifies it. Until then the ratified text that it marks as superseded stays normative, and the drafted text authorizes no code, manifest, CI or release change.\n\nOwner words recorded, all of 2026-12-22:\n\n- Change of plan: \"let's carve out the maxi-tools S3 support into v0.2.11 similarly.  We then base out v0.3.0 on the last v0.2.x one we exhaust the useful external incorporations, retaining contribution via merge commit.\"\n- Form of the S3 support: \"Example, as ratified (Recommended)\".\n- Toolchain: \"Install in WSL (Recommended)\".\n- Board: \"No board yet\".\n- Version: \"Bump root rlvgl only (Recommended)\".\n- CI: \"we will also need the extensa chain in the pipeline for this, right?  Along with some tests?\" and \"or at least compile proof ...\", then, on ordering against a wider CI image refresh, \"S3 first, refresh second (Recommended)\".\n\nNormative changes (drafted, unratified):\n\n- §1: item 2 ships in v0.2.11 instead of being tied to no release.\n- INV-PANEL-8: the example is split into a scene module that depends only on rlvgl crates and builds for the host, and the esp-hal wiring. \"MUST NOT change the root manifest\" is clarified to mean the workspace `members` and `exclude` lists; the root version bump is CRATES-CI's allocation. The board-neutral v0.2.11 shipment is recorded; the Waveshare binding before `GATE-011` is unchanged.\n- INV-PANEL-10: the commit adding the example counts as landing adapted code (the fork's pin and bus values), carries the `Co-authored-by:` trailer, and reaches `main` through a merge commit.\n- INV-PANEL-11: the evidence limit extends to release notes.\n- `GATE-010`: the runbook-only `--manifest-path` build is replaced by a CI compile-proof job on a GitHub-hosted runner, toolchain from `esp-rs/xtensa-toolchain` pinned to a release tag, Xtensa Rust pinned to `1.100.0.0`, release mode, run in the example directory. It needs a CRATES-CI admission. `examples/esp32-devkits-r` is out of the job for v0.2.11 (`GATE-014`). The old text stays visible as superseded.\n- `GATE-017` (new): the v0.2.11 patch-branch route, landing by merge commit.\n- `GATE-018` (new): a host test of the scene through `St7789Display` over a mock bus, with window framing and full-panel byte count asserted, run in CI's host job with a recorded negative control; host byte evidence only.\n- §10: a compose row for the Xtensa toolchain and its action.\n- §14: PANEL-02's v0.2.11 gates, the gates that stay open, and what the release notes may claim.\n- `PCDN-PANEL-00-004` and `-011`: annotated with the owner's 2026-12-22 words. Rows are not rewritten.\n\nStatus records (editorial; they record facts and need no ratification):\n\n- `GATE-012` met: SoftOboros/rlvgl#233 passed CI run 51090881379, creator-e2e run 51090881369 and Gate P runs 51090881459 (pull_request) and 51090530386 (push), all `success`, on head `b448359`, and was merged as merge commit `5cb05cc1086ea01cb190caa99df52b5695345fd7` at 2026-12-22T21:09:03Z. The GitHub release's tag as published is `v.0.2.10`, at `5cb05cc`. Publication to crates.io is not recorded.\n- `GATE-013`: met for PANEL-01 on Gate P's `precommit` job, which runs `scripts/pre-commit.sh` (`.github/workflows/gate-p-shards.yml:59-63`) and must succeed for Gate P to succeed (`:372-379`). It stays open for PANEL-02.\n- The `esp` toolchain install in WSL, with its versions and logs, is recorded as a precondition. It meets no gate.\n\n\nThe owner chose to take the remaining maxi-tools S3 support as its own patch release, like v0.2.10, and to keep the contributor's credit on `main` through merge commits. After v0.2.10 the fork has no driver code left to take; what remains is the demo, which PANEL-02 rewrites, and the input stub, which INV-PANEL-9 excludes. `PCDN-PANEL-00-004` was resolved runbook-only with a stated revisit condition, a second Xtensa example; this example is that second one, and the owner asked for compile proof in the pipeline. A plain hosted runner with the esp-rs action needs no new builder image, so the compile proof does not wait for the image refresh. Pinning the Xtensa Rust version to the local install keeps local and CI results comparable. The working-directory requirement follows from how Cargo finds configuration, which a `--manifest-path` build from the root would bypass. A compile proof alone shows nothing about what the example draws, so `GATE-018` adds a host test of the scene's bytes, which needs the scene separated from esp-hal. With no board in hand, nothing about glass can be claimed, so the release notes are held to the same evidence limit as PANEL's own documents.\n\nAlternatives considered and rejected:\n\n- **An in-tree board or device-support crate** for the S3 support in v0.2.11. Rejected by the owner's \"Example, as ratified (Recommended)\": device support goes to `rlvgl-maxi-tools` outside this repository (`PCDN-PANEL-00-011`), and a crate in this workspace would need a members change and a CRATES-CI publication.\n- **Refresh first:** move the CI builder image to a newer base with the Xtensa toolchain, then add the compile proof inside it. Rejected by \"S3 first, refresh second (Recommended)\"; the refresh is a later, separate change outside PANEL's scope, which may move the job into the image.\n- **All in one release:** fold PANEL-02 into v0.3.0, or into one release together with the CI refresh. Rejected by the change of plan, which carves the S3 support out into v0.2.11 and bases v0.3.0 on the last v0.2.x release, and by \"S3 first, refresh second\".\n- **Keeping runbook-only verification.** Its revisit condition is met, and the owner asked for the chain in the pipeline.\n- **Building from the repository root with `--manifest-path`,** as the superseded text said. Cargo would not read the example's `.cargo/config.toml`, so the build would miss its Xtensa target and `build-std` settings.\n- **Including `examples/esp32-devkits-r` in the job.** It cannot build as shipped (`GATE-014`); including it would make the job fail on a defect PANEL does not own. It is excluded, and the exclusion is stated.\n- **Binding the example to the Waveshare board now.** The owner has no board yet; INV-PANEL-8 keeps the binding as a precondition of `GATE-011`.\n- **Bumping other crates.** The owner chose to bump the root `rlvgl` crate only; no crate packages the example.\n\nWhat did not change: INV-PANEL-1 to INV-PANEL-7 and INV-PANEL-9, every frozen value (framing, packing, the 640-byte chunk bound, guards, init order, default delays and parameters, API surface), `GATE-009`, `GATE-011`, `GATE-014`, `GATE-015` and `GATE-016`, and every earlier change-log entry. No new PCDN is opened. PANEL writes no CRATES-CI amendment: the v0.2.11 version allocation and the CI admissions are owed by CRATES-CI (expected PCDN-50, §15 amendment 0.1.43). Nothing is claimed on hardware (INV-PANEL-11), and no example has been built yet. The five errata are unchanged.\n\n### 0.6.0 — 2026-12-22 — ratified: revision 0.5.0\n\n**Author:** Ira Abbott (ratifier); recorded by RLVGL Maintainer (Claude)\n**Change kind:** semantic\n**Touches:** §1 item 2; INV-PANEL-8, INV-PANEL-10, INV-PANEL-11 (the 0.5.0 additions); §10 esp-hal and toolchain rows; `GATE-010`, `GATE-017`, `GATE-018`; `PCDN-PANEL-00-004` and `-011` (annotations); §14 PANEL-02; header Status and Revision; §0 (authorization clause and a new owner-act paragraph); the \"drafted, unratified\" markers on the 0.5.0 text; the PANEL rows in `docs/spec-index/SBC-COMPATIBILITY.md`\n**Summary:** On 2026-12-22 the lead asked \"Do you ratify PANEL-00 revision 0.5.0 for v0.2.11: ratify, or not yet?\" and the owner, Ira Abbott, answered \"Ratify\". Ratification is the owner's act; this entry records it and does not perform it. The ratified content is revision 0.5.0 as it stands at commit `9867f12`, unchanged. Its drafted text is now normative, and the ratified text it marked as superseded (the runbook-only `GATE-010`, `PCDN-PANEL-00-004` resolution (b), and §1's \"not tied to a release\") is no longer normative. This revision changes only the wording that ratification made false: each \"drafted, unratified\" marker on the 0.5.0 text now reads \"ratified 2026-12-22, §15 0.6.0\"; the `GATE-010` lead-in and the `PCDN-PANEL-00-004` row say which text governs; the header, §0 and the cross-document status rows record the act. Superseded text stays visible with its dates.\n\n\nThe owner made the v0.2.11 plan authoritative so PANEL-02 can proceed on its route. The revision number follows this document's own convention from 0.4.0: ratification takes the next minor revision, with an entry titled \"ratified\", so the ratified content (0.5.0) and the record of the act (0.6.0) do not share a revision. The drafted markers are rewritten rather than left in place because a reader must be able to tell from the clause itself which text is normative; the 0.5.0 annotations in the `PCDN-PANEL-00-004` and `-011` rows and in §0 are kept as written, with a dated ratification note appended, because rows and recorded owner words are never rewritten. Rejected: recording the ratification inside the 0.5.0 entry, which would hide the act; deleting the superseded `GATE-010` text, which would lose the record of what was ratified at 0.3.0.\n\nWhat did not change: no normative meaning. Ratification authorizes PANEL-02 only under its gates. It allocates no version and changes no manifest, receipt, CI step or release record: root `rlvgl` 0.2.11 and the CI admissions of `GATE-010` and `GATE-018` are still owed by CRATES-CI (expected PCDN-50, §15 amendment 0.1.43). `GATE-010`, `GATE-013` (PANEL-02 half), `GATE-017` and `GATE-018` stay open until their evidence exists; `GATE-009`, `GATE-011` and `GATE-014` to `GATE-016` stay open. No frozen value or invariant other than the 0.5.0 additions changed, and those are as drafted. Nothing is claimed on hardware (INV-PANEL-11), and no example had been built when this was recorded. The five errata are unchanged. Earlier change-log entries are unchanged.\n\n### 0.7.0 — 2026-12-22 — amended and ratified by the owner's answers: esp-hal 1.3 pins and a committed lockfile\n\n**Author:** Ira Abbott (ratifier, by answering the lead's questions); recorded by RLVGL Maintainer (Claude)\n**Change kind:** semantic\n**Touches:** header Status and Revision; §0 (new owner-decision paragraph); INV-PANEL-8 (dependency-pin bullet amended, lockfile bullet added); §9 disposition of `examples/aibi_face_demo.rs`; §10 esp-hal row; `GATE-010` and `GATE-018` (`--locked` sentence added); §13; the PANEL row in `docs/spec-index/SBC-COMPATIBILITY.md`\n**Summary:** Two ratified clauses could not both hold for the ESP32-S3 example. INV-PANEL-8 pinned the example to the dependency versions of `examples/esp32-devkits-r/Cargo.toml:36-40` (esp-hal \"1.0\", esp-bootloader-esp-idf \"0.4\", esp-backtrace \"0.18\", esp-println \"0.16\", esp-alloc \"0.7\"), which resolve to esp-hal 1.0.0 to 1.2.0 at most; `GATE-010` pins Xtensa Rust `1.100.0.0`. With those esp-hal versions the firmware compiles and then fails to link on that compiler. On 2026-12-22 the lead asked the owner which clause should change, stating \"Your choice is recorded as ratifying that amendment.\" The owner, Ira Abbott, answered \"Move to esp-hal 1.3 (Recommended)\". The lead then asked whether the example should commit its own `Cargo.lock`, and the owner answered \"Commit a lockfile (Recommended)\". This revision writes both answers into INV-PANEL-8 and is ratified by them. The superseded pin bullet, §9 wording and §10 policy stay visible with their dates.\n\nOwner answers recorded verbatim, both of 2026-12-22:\n\n- Pin conflict. Chosen option, \"Move to esp-hal 1.3 (Recommended)\", whose text was: \"Amend INV-PANEL-8: the example pins esp-hal 1.3, esp-bootloader-esp-idf 0.7, esp-backtrace 0.21, esp-println 0.19, esp-alloc 0.12 and rust-version 1.100. This is the current esp-hal line and is what built and linked locally. The example no longer matches esp32-devkits-r, which already cannot build as shipped.\" Rejected option: \"Older Xtensa compiler\", which would have kept the devkits pins and amended `GATE-010`'s Xtensa Rust version instead.\n- Lockfile. Chosen option, \"Commit a lockfile (Recommended)\", whose text was: \"The example carries the Cargo.lock that built locally, and CI builds with --locked, so CI proves exactly what was built here. The release tooling does not track this file, so it needs no receipt entry.\" Rejected option: \"No lockfile\".\n\nEvidence for the conflict (local builds with Xtensa Rust `1.100.0.0`, `rustc 1.100.0-nightly (860c29730 2026-11-16)`, in WSL; logs under `outputs/rlvgl-v0211-prep/panel02/logs/` in the parent workspace):\n\n- With esp-hal 1.0.0 (`xt-build4-esphal100.log`), 1.1.2 (`xt-build2.log`) and 1.2.0 (`xt-build6-esphal120.log`) the firmware compiles and the link fails in `__pre_init` in `.rwtext`: \"dangerous relocation: l32r: literal placed after use\". The devkits pin on esp-bootloader-esp-idf 0.4 holds `esp-rom-sys` at 0.1.4, which esp-hal 1.3.0 cannot compile against, so the devkits pins cannot reach esp-hal 1.3.\n- Cause, as read from the sources and the emitted assembly: esp-hal up to 1.2 emits the `.rwtext` section switch and the `.literal` lines for `__pre_init` as two separate `global_asm!` blocks, and this compiler emits them in the opposite order, so the literals land in flash after their use in IRAM. esp-hal 1.3.0 puts the section in one `.pushsection .rwtext` … `.popsection` block.\n- The esp-hal 1.3 family (esp-hal 1.3.0, esp-bootloader-esp-idf 0.7.0, esp-backtrace 0.21.0, esp-println 0.19.0, esp-alloc 0.12.0, xtensa-lx-rt 0.24.0) links: `xt-build8-esphal13x.log`, `xt-build-final.log`.\n\nNormative changes (ratified by the owner's answers):\n\n- INV-PANEL-8: the example is pinned to esp-hal 1.3, esp-bootloader-esp-idf 0.7, esp-backtrace 0.21, esp-println 0.19 and esp-alloc 0.12, with `rust-version` 1.100, and no longer matches `examples/esp32-devkits-r`.\n- INV-PANEL-8: the example commits the `Cargo.lock` that built locally; the CI compile-proof job (`GATE-010`) and the host test step (`GATE-018`) build with `--locked`. The release tooling does not track this file, so it needs no receipt entry.\n- `GATE-010` and `GATE-018`: one sentence each requiring `--locked`. The rest of both gates is unchanged; in particular `GATE-010` keeps Xtensa Rust `1.100.0.0` and the `v1.7.0` action tag.\n- §9 and §10: the disposition of `aibi_face_demo` and the esp-hal row name the 1.3 family; the §10 divergence policy now says a pin move is a PANEL amendment and moves the lockfile with it.\n\n\nThe owner chose to move the example forward rather than the compiler back. esp-hal 1.3 is the current line, it is what built and linked locally, and an older Xtensa Rust would need another toolchain install and a new CI pin while the devkits example it would match cannot build as shipped anyway (`GATE-014`). The lockfile makes the CI compile proof a proof of the local build: without it, the CI job would resolve dependency versions fresh on every run, so a new esp-hal patch release could change or break the build with no change in this repository. The release tooling reads only the workspace contexts it lists, so the detached example's lockfile needs no receipt admission.\n\nThe revision takes one number for both the amendment and its ratification, unlike 0.5.0 and 0.6.0, because here they are one act: the question stated that the owner's choice would be recorded as ratifying the amendment, and the chosen option's text is the amendment. A separate drafted revision would record a state, amended but unratified, that never existed. Rejected: a drafted 0.7.0 followed by a ratifying 0.8.0, for that reason; marking the clause unratified, which would contradict the owner's answer; deleting the superseded pin bullet, which would lose the record of what was ratified at 0.3.0.\n\nWhat did not change: INV-PANEL-1 to INV-PANEL-7, INV-PANEL-9 to INV-PANEL-11, every frozen value, the other INV-PANEL-8 bullets (detached crate, path dependency on `rlvgl-platform` with `st7789`, esp-hal wiring inside the example, rlvgl widgets, scene/wiring split, board-neutral pins), the Waveshare binding before `GATE-011`, and every earlier change-log entry. No gate is ticked. This revision allocates no version and changes no CI step or receipt: root `rlvgl` 0.2.11 and the CI admissions of `GATE-010` and `GATE-018` are still owed by CRATES-CI (expected PCDN-50, §15 amendment 0.1.43). Nothing is claimed on hardware (INV-PANEL-11). The five errata are unchanged."
     }
   ],
   "schema_version": 2
