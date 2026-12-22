@@ -66,6 +66,25 @@ The `uefi-disco` example (`examples/uefi-disco/`) demonstrates the full
 pipeline: disco-demo controller running on GOP with serial-based playit
 test driving.
 
+## ST7789 SPI panel driver
+
+The optional `st7789` feature provides `St7789Display`, a `DisplayDriver` for
+ST7789 LCD controllers over any `embedded-hal` 1.0 `SpiDevice` plus a D/C
+`OutputPin`. It needs no HAL of its own and no target gate.
+
+- `St7789Display::new` sends nothing. Call `init` with an `St7789Config` and a
+  millisecond delay callback before the first flush; `St7789Config::default()`
+  selects inversion on, MADCTL `0x00` and 150/120/10/10 ms delays.
+- `DisplayDriver::flush` discards errors. Call `try_flush` to get an error for
+  an empty or off-panel window, a pixel count that does not match the window,
+  or the first SPI or D/C failure; nothing is sent when a check fails.
+- The caller owns the hardware reset pin, the backlight and any panel offsets.
+
+Since 0.2.8 the driver frames parameter bytes as data, packs RGB565 green
+correctly and streams pixels in chunks of up to 640 bytes. That behavior is
+covered by a host wire test (`tests/st7789_wire.rs`); no hardware result is
+claimed yet.
+
 ## stm32h747i_disco backend
 
 The optional `stm32h747i_disco` feature enables the embedded board support used

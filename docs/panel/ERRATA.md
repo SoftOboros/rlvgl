@@ -22,21 +22,21 @@
 | --- | --- | --- |
 | *(none)* | — | — |
 
-All five entries below are diagnosed. All five defects are present on `main` at `7cd4875` (tag v0.2.9) and in the published `rlvgl-platform` 0.2.7, whose driver is that file. Their fix prescriptions sit in PANEL-00, ratified 2026-12-22; the fix is to ship in the v0.2.10 patch release (PANEL-00 §0, owner direction 2026-12-22). The owner decisions that gate the fix (`PCDN-PANEL-00-001` through `PCDN-PANEL-00-011`) are tracked in PANEL-00 §12, not here. Ratifying PANEL-00 does not change any entry's status. An entry turns 🟢 only once a resolving commit and real verification are recorded.
+All five entries below are resolved by `052bdaa` (PANEL-01a) on host wire evidence. All five defects are present on `main` at `7cd4875` (tag v0.2.9) and in the published `rlvgl-platform` 0.2.7, whose driver is that file; the fix ships in the v0.2.10 patch release as `rlvgl-platform` 0.2.8 (PANEL-00 §0, owner direction 2026-12-22). The owner decisions that gated the fix (`PCDN-PANEL-00-001` through `PCDN-PANEL-00-011`) are tracked in PANEL-00 §12, not here. The verification is a host wire test, which is evidence of the bytes the driver sends and nothing more (PANEL-00 INV-PANEL-11). No panel has been driven: the bench round (`GATE-011`) and the datasheet check (`GATE-009`) are still open.
 
 ## Index
 
 | Id | Title | Status | Phase | First seen |
 | --- | --- | --- | --- | --- |
-| `ERRATA-001` | ST7789 window address bytes are sent as commands (D/C low) | 🟡 | PANEL-00 §5 (executes in PANEL-01) | 2026-12-21 |
-| `ERRATA-002` | RGB565 green channel packed with the wrong mask | 🟡 | PANEL-00 §5 (executes in PANEL-01) | 2026-12-21 |
-| `ERRATA-003` | Flush sends one SPI transaction per pixel and discards transport errors | 🟡 | PANEL-00 §6 (executes in PANEL-01) | 2026-12-21 |
-| `ERRATA-004` | Flush has no window-bounds or pixel-count guard | 🟡 | PANEL-00 §6 (executes in PANEL-01) | 2026-12-21 |
-| `ERRATA-005` | Driver offers no way to initialize the panel | 🟡 | PANEL-00 §7 (executes in PANEL-01) | 2026-12-21 |
+| `ERRATA-001` | ST7789 window address bytes are sent as commands (D/C low) | 🟢 | PANEL-00 §5 (executes in PANEL-01) | 2026-12-21 |
+| `ERRATA-002` | RGB565 green channel packed with the wrong mask | 🟢 | PANEL-00 §5 (executes in PANEL-01) | 2026-12-21 |
+| `ERRATA-003` | Flush sends one SPI transaction per pixel and discards transport errors | 🟢 | PANEL-00 §6 (executes in PANEL-01) | 2026-12-21 |
+| `ERRATA-004` | Flush has no window-bounds or pixel-count guard | 🟢 | PANEL-00 §6 (executes in PANEL-01) | 2026-12-21 |
+| `ERRATA-005` | Driver offers no way to initialize the panel | 🟢 | PANEL-00 §7 (executes in PANEL-01) | 2026-12-21 |
 
 ## ERRATA-001 — ST7789 window address bytes are sent as commands (D/C low)
 
-**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-1 (ratified 2026-12-22); no resolving commit
+**Status:** 🟢 resolved — `052bdaa` (PANEL-01a) implements PANEL-00 INV-PANEL-1; verified by host wire test only (INV-PANEL-11)
 **First seen:** 2026-12-21
 **Owning phase:** PANEL-00, [concepts](PANEL-00-CONCEPTS.md) §5; executes in PANEL-01
 
@@ -50,19 +50,21 @@ Pinned to `main` at `7cd4875`; the file is byte-identical at `4dd9029`, where th
 
 ### Fix
 
-Prescribed by PANEL-00 §5 INV-PANEL-1. Send each command byte alone through `send_commands`, then send its parameter bytes through `send_data` (D/C high). The fork's `set_window` already has this shape (PANEL-00 §9). It lands in PANEL-01, in the v0.2.10 patch release (PANEL-00 §0 and `GATE-012`, revision 0.3.0; the earlier text said after the 0.3.0 release, which the owner's 2026-12-22 timing direction superseded). No resolving commit exists.
+Prescribed by PANEL-00 §5 INV-PANEL-1. Send each command byte alone through `send_commands`, then send its parameter bytes through `send_data` (D/C high). The fork's `set_window` already has this shape (PANEL-00 §9). It lands in PANEL-01, in the v0.2.10 patch release (PANEL-00 §0 and `GATE-012`, revision 0.3.0; the earlier text said after the 0.3.0 release, which the owner's 2026-12-22 timing direction superseded). Resolved by `052bdaa` (PANEL-01a, "Fix the ST7789 driver framing and add a host wire test"), adapted from the fork driver by Maxi Boch, who is credited as co-author. It ships in the v0.2.10 patch release as `rlvgl-platform` 0.2.8 (CRATES-CI §15 amendment 0.1.42). `set_window` now sends each command byte alone through `send_commands` and its four address bytes through `send_data`.
 
 ### Verification
 
 PANEL-00 `GATE-006`: a host wire test asserts the exact D/C-tagged byte stream for a reference window. It needs a recorded negative control: neutralize the fix, see the test go red, restore it, see it go green. The evaluation's harness already fails on `4dd9029`, whose driver file is byte-identical to main's at `7cd4875`. That shows the test can fail. It is not yet evidence for the fix. Hardware behavior stays unclaimed until `GATE-011`.
 
+Verified 2026-12-22: `cargo +nightly-2026-12-21 test -p rlvgl-platform --features st7789 --test st7789_wire` runs 12 tests, all passing, on the PANEL-01a change (first committed as `8b62c6e`, cherry-picked unchanged as `052bdaa`) and again on the v0.2.10 release-preparation tree; without the feature the same command runs 0. Evidence: `outputs/rlvgl-panel01/logs/` in the parent workspace (`checks3-summary.txt`, `negctl-summary.txt`). Negative control `E001-params-as-commands` (parameter bytes sent through `send_commands` again) turns 6 of the 12 tests red, including `window_framing_matches_inv_panel_1`; restored, all 12 pass. This is host wire evidence only (INV-PANEL-11): it shows the D/C framing of the bytes, not that a panel shows the right window.
+
 ### Tracking
 
-PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0. Related: ERRATA-002, ERRATA-004. BACKEND-ARCHITECTURE §G row 1 (`docs/rendering/BACKEND-ARCHITECTURE.md:89`) stays unchecked.
+PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0; resolution recorded in §15 0.4.1. Related: ERRATA-002, ERRATA-004. BACKEND-ARCHITECTURE §G row 1 (`docs/rendering/BACKEND-ARCHITECTURE.md:89`) stays unchecked.
 
 ## ERRATA-002 — RGB565 green channel packed with the wrong mask
 
-**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-2 (ratified 2026-12-22); no resolving commit
+**Status:** 🟢 resolved — `052bdaa` (PANEL-01a) implements PANEL-00 INV-PANEL-2; verified by host wire test only (INV-PANEL-11)
 **First seen:** 2026-12-21
 **Owning phase:** PANEL-00, [concepts](PANEL-00-CONCEPTS.md) §5; executes in PANEL-01
 
@@ -76,19 +78,21 @@ The low three bits of the 6-bit green field are bits 4..2 of the 8-bit channel, 
 
 ### Fix
 
-Prescribed by PANEL-00 §5 INV-PANEL-2: compute `(r >> 3) << 11 | (g >> 2) << 5 | (b >> 3)` and send it most significant byte first. No resolving commit exists.
+Prescribed by PANEL-00 §5 INV-PANEL-2: compute `(r >> 3) << 11 | (g >> 2) << 5 | (b >> 3)` and send it most significant byte first. Resolved by `052bdaa` (PANEL-01a, "Fix the ST7789 driver framing and add a host wire test"), adapted from the fork driver by Maxi Boch, who is credited as co-author. It ships in the v0.2.10 patch release as `rlvgl-platform` 0.2.8 (CRATES-CI §15 amendment 0.1.42).
 
 ### Verification
 
 PANEL-00 `GATE-006`. The reference vectors in INV-PANEL-2 cover full green (`07 E0`) and a mid green that sets only bits 4..2 (`(0, 28, 0)` → `00 E0`). The negative control is the same as in ERRATA-001.
 
+Verified 2026-12-22: `cargo +nightly-2026-12-21 test -p rlvgl-platform --features st7789 --test st7789_wire` runs 12 tests, all passing, on the PANEL-01a change (first committed as `8b62c6e`, cherry-picked unchanged as `052bdaa`) and again on the v0.2.10 release-preparation tree; without the feature the same command runs 0. Evidence: `outputs/rlvgl-panel01/logs/` in the parent workspace (`checks3-summary.txt`, `negctl-summary.txt`). Negative control `E002-green-mask` (the pre-fix `0b111_000` mask) turns 3 tests red, including `rgb565_reference_vectors_inv_panel_2`; restored, all pass. Host wire evidence only (INV-PANEL-11): no color is claimed correct on glass.
+
 ### Tracking
 
-PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0. Related: ERRATA-001.
+PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0; resolution recorded in §15 0.4.1. Related: ERRATA-001.
 
 ## ERRATA-003 — Flush sends one SPI transaction per pixel and discards transport errors
 
-**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-3 (ratified 2026-12-22); no resolving commit
+**Status:** 🟢 resolved — `052bdaa` (PANEL-01a) implements PANEL-00 INV-PANEL-3; verified by host wire test only (INV-PANEL-11)
 **First seen:** 2026-12-21
 **Owning phase:** PANEL-00, [concepts](PANEL-00-CONCEPTS.md) §6; executes in PANEL-01
 
@@ -102,19 +106,21 @@ The driver has no staging buffer, and its loop ignores errors. Each transaction 
 
 ### Fix
 
-Prescribed by PANEL-00 §6 INV-PANEL-3: a fixed stack buffer of at most 640 bytes, one `send_data` per full chunk plus one for the tail, and a stop at the first interface error. The error is reported through the additive `try_flush` (INV-PANEL-4; `PCDN-PANEL-00-008`, resolved 2026-12-21). No resolving commit exists.
+Prescribed by PANEL-00 §6 INV-PANEL-3: a fixed stack buffer of at most 640 bytes, one `send_data` per full chunk plus one for the tail, and a stop at the first interface error. The error is reported through the additive `try_flush` (INV-PANEL-4; `PCDN-PANEL-00-008`, resolved 2026-12-21). Resolved by `052bdaa` (PANEL-01a, "Fix the ST7789 driver framing and add a host wire test"), adapted from the fork driver by Maxi Boch, who is credited as co-author. It ships in the v0.2.10 patch release as `rlvgl-platform` 0.2.8 (CRATES-CI §15 amendment 0.1.42).
 
 ### Verification
 
 PANEL-00 `GATE-006` asserts the number of data transactions for a reference window that is larger than one chunk. It also asserts that nothing is sent after an injected interface error. This entry treats the per-pixel framing as a defect, not as a performance preference. The driver shipped as the BACKEND-ARCHITECTURE §G row 1 portability example, and at one transaction per pixel it cannot serve a full frame at any useful rate. Throughput on hardware is not claimed until `GATE-011`.
 
+Verified 2026-12-22: `cargo +nightly-2026-12-21 test -p rlvgl-platform --features st7789 --test st7789_wire` runs 12 tests, all passing, on the PANEL-01a change (first committed as `8b62c6e`, cherry-picked unchanged as `052bdaa`) and again on the v0.2.10 release-preparation tree; without the feature the same command runs 0. Evidence: `outputs/rlvgl-panel01/logs/` in the parent workspace (`checks3-summary.txt`, `negctl-summary.txt`). Negative controls: `E003a-per-pixel-transactions` (a one-pixel staging buffer) turns `chunked_transaction_count_inv_panel_3` and one other test red, and `E003b-errors-discarded` (chunk send errors ignored) turns `stops_at_first_error_inv_panel_3` red; restored, all pass. Host wire evidence only (INV-PANEL-11): it counts transactions, and no throughput figure is claimed.
+
 ### Tracking
 
-PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0. The DMA flush path (BACKEND-ARCHITECTURE §G row 2) is a separate future phase (PANEL-00 §11 NONGOAL-001), not this fix.
+PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0; resolution recorded in §15 0.4.1. The DMA flush path (BACKEND-ARCHITECTURE §G row 2) is a separate future phase (PANEL-00 §11 NONGOAL-001), not this fix.
 
 ## ERRATA-004 — Flush has no window-bounds or pixel-count guard
 
-**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-4 (ratified 2026-12-22); no resolving commit
+**Status:** 🟢 resolved — `052bdaa` (PANEL-01a) implements PANEL-00 INV-PANEL-4; verified by host wire test only (INV-PANEL-11)
 **First seen:** 2026-12-21
 **Owning phase:** PANEL-00, [concepts](PANEL-00-CONCEPTS.md) §6; executes in PANEL-01
 
@@ -134,19 +140,21 @@ The driver validates nothing before it touches the bus. The panel size held in `
 
 ### Fix
 
-Prescribed by PANEL-00 §6 INV-PANEL-4. Check every condition before the first byte of a flush is sent. Compute without overflow. On any failure send no bytes. This differs from the fork, which programs the window before it checks the pixel count (PANEL-00 §9). No resolving commit exists.
+Prescribed by PANEL-00 §6 INV-PANEL-4. Check every condition before the first byte of a flush is sent. Compute without overflow. On any failure send no bytes. This differs from the fork, which programs the window before it checks the pixel count (PANEL-00 §9). Resolved by `052bdaa` (PANEL-01a, "Fix the ST7789 driver framing and add a host wire test"), adapted from the fork driver by Maxi Boch, who is credited as co-author. It ships in the v0.2.10 patch release as `rlvgl-platform` 0.2.8 (CRATES-CI §15 amendment 0.1.42). The checks are widened to `i64`/`u64`, and `DisplayDriver::flush` calls `try_flush` and discards its result.
 
 ### Verification
 
 PANEL-00 `GATE-006`: off-panel, empty, negative and wrong-count cases each produce an empty wire log, and the boundary window that exactly fills the panel is accepted.
 
+Verified 2026-12-22: `cargo +nightly-2026-12-21 test -p rlvgl-platform --features st7789 --test st7789_wire` runs 12 tests, all passing, on the PANEL-01a change (first committed as `8b62c6e`, cherry-picked unchanged as `052bdaa`) and again on the v0.2.10 release-preparation tree; without the feature the same command runs 0. Evidence: `outputs/rlvgl-panel01/logs/` in the parent workspace (`checks3-summary.txt`, `negctl-summary.txt`). Negative controls: `E004a-no-bounds-guard` and `E004b-no-count-guard` each turn `guards_reject_before_the_bus_inv_panel_4` red, and `E004c-flush-not-via-try_flush` turns `flush_and_try_flush_send_identical_bytes_inv_panel_4` red; restored, all pass. The guard cases include `i32` extremes. Host wire evidence only (INV-PANEL-11).
+
 ### Tracking
 
-PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0; `PCDN-PANEL-00-008` (how errors are reported).
+PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0; resolution recorded in §15 0.4.1; `PCDN-PANEL-00-008` (how errors are reported).
 
 ## ERRATA-005 — Driver offers no way to initialize the panel
 
-**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-5 (ratified 2026-12-22); no resolving commit
+**Status:** 🟢 resolved — `052bdaa` (PANEL-01a) implements PANEL-00 INV-PANEL-5; verified by host wire test only (INV-PANEL-11)
 **First seen:** 2026-12-21
 **Owning phase:** PANEL-00, [concepts](PANEL-00-CONCEPTS.md) §7; executes in PANEL-01
 
@@ -160,15 +168,17 @@ The driver was written as a flush-only sketch. `docs/releases/roadmap-pre-v0.2.m
 
 ### Fix
 
-Prescribed by PANEL-00 §7 INV-PANEL-5: an additive `init` that takes a delay callback and a `Copy` config struct for inversion, MADCTL and the delays (`PCDN-PANEL-00-010`, resolved 2026-12-21). `new` keeps its signature and still sends nothing (INV-PANEL-6). No resolving commit exists.
+Prescribed by PANEL-00 §7 INV-PANEL-5: an additive `init` that takes a delay callback and a `Copy` config struct for inversion, MADCTL and the delays (`PCDN-PANEL-00-010`, resolved 2026-12-21). `new` keeps its signature and still sends nothing (INV-PANEL-6). Resolved by `052bdaa` (PANEL-01a, "Fix the ST7789 driver framing and add a host wire test"), adapted from the fork driver by Maxi Boch, who is credited as co-author. It ships in the v0.2.10 patch release as `rlvgl-platform` 0.2.8 (CRATES-CI §15 amendment 0.1.42). The API is `St7789Display::init(config, delay_ms)` with `St7789Config`, re-exported beside `St7789Display`.
 
 ### Verification
 
 PANEL-00 `GATE-006` asserts the init byte stream and the delay requests. `GATE-009` checks the sequence and delays against the datasheet. `GATE-011` is the bench round. A host check does not show that a panel lights.
 
+Verified 2026-12-22: `cargo +nightly-2026-12-21 test -p rlvgl-platform --features st7789 --test st7789_wire` runs 12 tests, all passing, on the PANEL-01a change (first committed as `8b62c6e`, cherry-picked unchanged as `052bdaa`) and again on the v0.2.10 release-preparation tree; without the feature the same command runs 0. Evidence: `outputs/rlvgl-panel01/logs/` in the parent workspace (`checks3-summary.txt`, `negctl-summary.txt`). Negative controls: `E005a-no-init` (init stubbed to send nothing) turns the three init tests red, and `E005b-inversion-ignored` (always INVON, as in the fork) turns `init_custom_stream_inv_panel_5` red; restored, all pass. This is host wire evidence only (INV-PANEL-11). The datasheet check of the init sequence and its default delays (`GATE-009`) is still open, so the 150, 120, 10 and 10 ms defaults are still the fork's values, not checked minimums, and no panel has been initialized on a bench (`GATE-011`).
+
 ### Tracking
 
-PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0.
+PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0; resolution recorded in §15 0.4.1.
 
 ## How to add an entry
 

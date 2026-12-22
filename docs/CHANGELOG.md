@@ -7,12 +7,32 @@ CHANGELOG.md - Notes on chip & board database releases.
 
 # Changelog
 
-## v0.2.9 (Unreleased)
+## v0.2.10 (Unreleased)
 
-Status as of **2026-12-21**: patch-release source on top of released v0.2.8.
-It allocates `rlvgl-core` 0.2.9, `rlvgl-widgets` 0.2.7 and `rlvgl` 0.2.9;
-every other package keeps its released version. This entry does not announce
-registry availability or select a new tag.
+Status as of **2026-12-22**: patch-release source on top of released v0.2.9.
+It allocates `rlvgl-platform` 0.2.8 and `rlvgl` 0.2.10; every other package
+keeps its released version. This entry does not announce registry
+availability or select a new tag.
+
+- Fix the optional ST7789 driver (`rlvgl-platform` feature `st7789`): window
+  address bytes go out as data, not commands; RGB565 green uses the right
+  mask; pixels stream in chunks of up to 640 bytes and a flush stops at the
+  first error; the window and pixel count are checked before any byte is
+  sent (PANEL ERRATA-001 to ERRATA-005).
+- Add `St7789Config`, `St7789Display::init` and `St7789Display::try_flush`.
+  Nothing public is removed or renamed.
+- Add the host wire test `platform/tests/st7789_wire.rs` and a CI step that
+  runs it with the `st7789` feature. No hardware bench round has been run.
+
+Thanks to [Maxi Boch](https://github.com/maxiboch), whose driver in the
+maxi-tools fork the fixes are adapted from. See the
+[v0.2.10 release notes](releases/v0.2.10.md).
+
+## v0.2.9 (2026-12-22)
+
+Released v0.2.8 is preserved. Tag `v0.2.9` (commit `7cd4875`) published
+`rlvgl-core` 0.2.9, `rlvgl-widgets` 0.2.7 and `rlvgl` 0.2.9; every other
+package kept its released version.
 
 - Fix the default `Renderer::stroke_line_aa`, whose clip ended at x = -1 and
   y = -1, so renderers that override only `blend_row` drew no on-screen
