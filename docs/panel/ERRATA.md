@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | *(none)* | — | — |
 
-All five entries below are diagnosed. All five defects are present on `main` at `7cd4875` (tag v0.2.9) and in the published `rlvgl-platform` 0.2.7, whose driver is that file. Their fix prescriptions sit in PANEL-00, which is a draft; the fix is to ship in the v0.2.10 patch release (PANEL-00 §0, owner direction 2026-12-22). The owner decisions that gate the fix (`PCDN-PANEL-00-001` through `PCDN-PANEL-00-011`) are tracked in PANEL-00 §12, not here. Ratifying PANEL-00 does not change any entry's status. An entry turns 🟢 only once a resolving commit and real verification are recorded.
+All five entries below are diagnosed. All five defects are present on `main` at `7cd4875` (tag v0.2.9) and in the published `rlvgl-platform` 0.2.7, whose driver is that file. Their fix prescriptions sit in PANEL-00, ratified 2026-12-22; the fix is to ship in the v0.2.10 patch release (PANEL-00 §0, owner direction 2026-12-22). The owner decisions that gate the fix (`PCDN-PANEL-00-001` through `PCDN-PANEL-00-011`) are tracked in PANEL-00 §12, not here. Ratifying PANEL-00 does not change any entry's status. An entry turns 🟢 only once a resolving commit and real verification are recorded.
 
 ## Index
 
@@ -36,7 +36,7 @@ All five entries below are diagnosed. All five defects are present on `main` at 
 
 ## ERRATA-001 — ST7789 window address bytes are sent as commands (D/C low)
 
-**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-1 (draft); no resolving commit
+**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-1 (ratified 2026-12-22); no resolving commit
 **First seen:** 2026-12-21
 **Owning phase:** PANEL-00, [concepts](PANEL-00-CONCEPTS.md) §5; executes in PANEL-01
 
@@ -62,7 +62,7 @@ PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0. Related: ERRATA
 
 ## ERRATA-002 — RGB565 green channel packed with the wrong mask
 
-**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-2 (draft); no resolving commit
+**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-2 (ratified 2026-12-22); no resolving commit
 **First seen:** 2026-12-21
 **Owning phase:** PANEL-00, [concepts](PANEL-00-CONCEPTS.md) §5; executes in PANEL-01
 
@@ -88,7 +88,7 @@ PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0. Related: ERRATA
 
 ## ERRATA-003 — Flush sends one SPI transaction per pixel and discards transport errors
 
-**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-3 (draft); no resolving commit
+**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-3 (ratified 2026-12-22); no resolving commit
 **First seen:** 2026-12-21
 **Owning phase:** PANEL-00, [concepts](PANEL-00-CONCEPTS.md) §6; executes in PANEL-01
 
@@ -114,7 +114,7 @@ PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0. The DMA flush p
 
 ## ERRATA-004 — Flush has no window-bounds or pixel-count guard
 
-**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-4 (draft); no resolving commit
+**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-4 (ratified 2026-12-22); no resolving commit
 **First seen:** 2026-12-21
 **Owning phase:** PANEL-00, [concepts](PANEL-00-CONCEPTS.md) §6; executes in PANEL-01
 
@@ -146,7 +146,7 @@ PANEL-00 §15 0.1.0 (draft); timing and baseline per §15 0.3.0; `PCDN-PANEL-00-
 
 ## ERRATA-005 — Driver offers no way to initialize the panel
 
-**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-5 (draft); no resolving commit
+**Status:** 🟡 diagnosed — fix prescribed by PANEL-00 INV-PANEL-5 (ratified 2026-12-22); no resolving commit
 **First seen:** 2026-12-21
 **Owning phase:** PANEL-00, [concepts](PANEL-00-CONCEPTS.md) §7; executes in PANEL-01
 

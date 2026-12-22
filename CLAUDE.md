@@ -659,7 +659,8 @@ Once a concepts doc is ratified (dated change-log entry), execution PRs:
   `CRATES-CI-NN[a-z]:` for the crates-built headed-surface CI
   initiative (`docs/crates-ci/`),
   `FONT-NN[a-z]:` for the font-selection + anti-aliased-text initiative
-  (`docs/concepts/FONT-*`).
+  (`docs/concepts/FONT-*`),
+  `PANEL-NN[a-z]:` for the SPI panel driver family (`docs/panel/`).
 - Name in the PR description which invariants (from the concepts doc's
   frozen-decisions sections) the change touches, and how each is
   preserved.
@@ -807,6 +808,10 @@ This discipline applies to:
   Concepts doc ratified 2026-07-17 (RATATUI-00). Builds on the FONT-00
   `PackedFont`/`WidgetFont` model and SCTD-04's shipped backend; amends
   SCTD-04 §7's redraw-invariant for blink-phase advance.
+- `docs/panel/` (SPI panel drivers — ST7789 framing, chunked flush, guards and
+  init, plus the ESP32-S3 example taken in from the maxi-tools/rlvgl fork).
+  Commit-subject prefix `PANEL-NN[a-z]:`. Concepts doc ratified 2026-12-22
+  (PANEL-00).
 - Any future multi-chapter initiative with ≥3 phases.
 
 Single-doc TODOs, phase-1 prototypes, and one-off explorations MAY use

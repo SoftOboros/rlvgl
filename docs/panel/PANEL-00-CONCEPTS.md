@@ -1,18 +1,18 @@
-<!-- PANEL-00-CONCEPTS.md — Draft root concepts for the PANEL (SPI panel drivers) family: ST7789 driver fixes and an ESP32-S3 example taken in from the maxi-tools/rlvgl fork. -->
+<!-- PANEL-00-CONCEPTS.md — Ratified root concepts for the PANEL (SPI panel drivers) family: ST7789 driver fixes and an ESP32-S3 example taken in from the maxi-tools/rlvgl fork. -->
 # PANEL-00-CONCEPTS — SPI Panel Drivers: ST7789 Fixes and ESP32-S3 Example Intake
 
 **Document ID:** PANEL-00-CONCEPTS
-**Status:** DRAFT — unratified; owner ratification pending (`PCDN-PANEL-00-001` to `-010` owner-accepted 2026-12-21; `-011` owner-resolved 2026-12-22; timing: v0.2.10 patch release, owner direction 2026-12-22)
-**Revision:** 0.3.0
+**Status:** Ratified 2026-12-22 at revision 0.3.0 (owner: "Ratify"). All PCDNs are owner-resolved. Normative for PANEL scope, driver behavior, crate boundary and intake rules; PANEL-01 and PANEL-02 stay gated by their obligations (§12). Target release line: rlvgl v0.2.10 (patch).
+**Revision:** 0.4.0
 **Date:** 2026-12-22
 **Owner / ratifier:** Ira Abbott
 **Canonical path:** `docs/panel/PANEL-00-CONCEPTS.md`
 
 ## §0 Authority Policy
 
-The discipline is owned by the current parent [SBC-00 concepts document](https://github.com/iraabbott/softoboros.com/blob/ddafeb3ffb20ab4ff924b925d88ca47577f2bafb/docs/spec-before-code/docs/SBC-00-CONCEPTS.md) and Addenda [B](https://github.com/iraabbott/softoboros.com/blob/ddafeb3ffb20ab4ff924b925d88ca47577f2bafb/docs/spec-before-code/docs/SBC-00-ADDENDUM-B.md), [C](https://github.com/iraabbott/softoboros.com/blob/ddafeb3ffb20ab4ff924b925d88ca47577f2bafb/docs/spec-before-code/docs/SBC-00-ADDENDUM-C.md) and [D](https://github.com/iraabbott/softoboros.com/blob/ddafeb3ffb20ab4ff924b925d88ca47577f2bafb/docs/spec-before-code/docs/SBC-00-ADDENDUM-D.md) at `ddafeb3ffb20ab4ff924b925d88ca47577f2bafb`, used without modification. This document is a **draft**. It authorizes no code, manifest, CI or release change until the owner, Ira Abbott, ratifies it with a dated §15 entry. Ratification is the owner's own act. Drafting it does not perform it, and this document grants no roles.
+The discipline is owned by the current parent [SBC-00 concepts document](https://github.com/iraabbott/softoboros.com/blob/ddafeb3ffb20ab4ff924b925d88ca47577f2bafb/docs/spec-before-code/docs/SBC-00-CONCEPTS.md) and Addenda [B](https://github.com/iraabbott/softoboros.com/blob/ddafeb3ffb20ab4ff924b925d88ca47577f2bafb/docs/spec-before-code/docs/SBC-00-ADDENDUM-B.md), [C](https://github.com/iraabbott/softoboros.com/blob/ddafeb3ffb20ab4ff924b925d88ca47577f2bafb/docs/spec-before-code/docs/SBC-00-ADDENDUM-C.md) and [D](https://github.com/iraabbott/softoboros.com/blob/ddafeb3ffb20ab4ff924b925d88ca47577f2bafb/docs/spec-before-code/docs/SBC-00-ADDENDUM-D.md) at `ddafeb3ffb20ab4ff924b925d88ca47577f2bafb`, used without modification. The owner, Ira Abbott, ratified this document on 2026-12-22 (§15 0.4.0). Ratification was the owner's own act; recording it does not perform it, and this document grants no roles. Ratification makes §1–§12 normative and opens PANEL-01 and PANEL-02 to execution under their gates. It does not by itself authorize a manifest, version, receipt, CI or release change: PANEL-01 still waits on `GATE-008`, the CRATES-CI amendment for v0.2.10 under an owner-accepted PCDN there, and on `GATE-012`, the v0.2.10 patch-branch route. Ratification allocates no version. Every other obligation in §12 stays open until met.
 
-When ratified, this document will own only the following:
+This document owns only the following:
 
 - the PANEL family's scope (§1–§2);
 - the ST7789 driver behavior in §5–§7;
@@ -27,7 +27,9 @@ Owner decision recorded after drafting, 2026-12-21: asked "Take the other ten PA
 
 Owner direction on timing, 2026-12-22, superseding "After 0.3.0 (Recommended)": asked "Should the ST7789 fix ship as a 0.2.x patch instead of waiting for 0.3.0?", the owner answered "Ship as 0.2.x patch", then named the release: "v0.2.10 to be exact". PANEL-01 therefore lands on the 0.2 line in the v0.2.10 patch release, by the procedure v0.2.9 used: a `v0.2.10` patch branch cut from `main`, then a pull request into `main` (`GATE-012`). PANEL still does not edit the unreleased 0.3.0 candidate, which receives the fix when it rebases onto `main` (NONGOAL-007). PANEL names the version obligation and CRATES-CI allocates it (`GATE-008`). The lead's working assumption, which is not an owner-accepted allocation, is `rlvgl-platform` 0.2.8 and the root `rlvgl` crate 0.2.10.
 
-Owner decisions recorded 2026-12-22: the owner answered the lead's three questions on `PCDN-PANEL-00-011` (§12). The fork author publishes `rlvgl-maxi-tools`; rlvgl's docs gain a community crates page that lists it once published (`GATE-016`); and rlvgl promises nothing about it beyond semver and links to it once published. Revision 0.3.0 records these decisions and the timing direction. They are not ratification. This document stays a draft until `GATE-004`.
+Owner decisions recorded 2026-12-22: the owner answered the lead's three questions on `PCDN-PANEL-00-011` (§12). The fork author publishes `rlvgl-maxi-tools`; rlvgl's docs gain a community crates page that lists it once published (`GATE-016`); and rlvgl promises nothing about it beyond semver and links to it once published. Revision 0.3.0 records these decisions and the timing direction. They are not ratification. This document stays a draft until `GATE-004`. *Ratified 2026-12-22; see below.*
+
+Owner act recorded 2026-12-22: asked "Do you ratify PANEL-00 at revision 0.3.0?", the owner, Ira Abbott, answered "Ratify". `GATE-004` is met (§15 0.4.0).
 
 ## §1 Purpose
 
@@ -132,7 +134,7 @@ The `TERM-NNN` labels below, like the `GATE-NNN` and `NONGOAL-NNN` labels in §1
   Before `GATE-011`, the example MUST be bound to the Waveshare ESP32-S3-LCD-1.54, a buyable 240×240 ST7789 board, with its pin constants taken from that board's own documentation, not from the fork. That pinout has not yet been compared with GPIO 8–12. Adding the example MUST NOT change the root manifest. `PCDN-PANEL-00-011` may replace or supplement this example with the device-support crate `rlvgl-maxi-tools`, which the fork author maintains outside this repository. The owner has given that direction and, on 2026-12-22, resolved its sub-points: the fork author publishes the crate; rlvgl promises nothing about it beyond semver; and rlvgl's docs list and link to it once it is published (`GATE-016`). Those answers do not by themselves shrink PANEL-02, so this invariant stands as written. If a later decision shrinks PANEL-02 to a board-neutral example or a pointer to `rlvgl-maxi-tools`, this invariant is amended before PANEL-02 starts.
 - **INV-PANEL-9 — Input stub excluded.** PANEL MUST NOT take the fork's `Esp32s3Input` no-op, and MUST NOT add an `InputDevice` implementation. Input belongs to the INPUT family.
 
-**Traceability.** Implementation is MANUAL against this contract once ratified. These terms are as defined by SBC §7, used without modification. No existing code is declared VALIDATED.
+**Traceability.** Implementation is MANUAL against this contract, which is ratified. These terms are as defined by SBC §7, used without modification. No existing code is declared VALIDATED.
 
 ## §9 Intake Provenance and Evidence Boundary [Normative]
 
@@ -192,7 +194,7 @@ The `TERM-NNN` labels below, like the `GATE-NNN` and `NONGOAL-NNN` labels in §1
 - [x] `GATE-001` — The PANEL prefix is registered in `docs/spec-index/PREFIX-REGISTRY.md` with a family row in `docs/spec-index/SBC-COMPATIBILITY.md`, in the same change as this document, by owner direction of 2026-12-21. The prefix collides with no registered prefix or historical alias.
 - [x] `GATE-002` — The family errata log is activated from the pinned SBC template before any PANEL behavior change; ERRATA-001 through ERRATA-005 are diagnosed (🟡).
 - [x] `GATE-003` — §0, §3/§4, §10 and §15 assign authority, map sources, reconcile adjacent authorities and record the draft.
-- [ ] `GATE-004` — Owner ratification recorded as a dated §15 entry.
+- [x] `GATE-004` — Owner ratification recorded as a dated §15 entry. Met 2026-12-22: owner "Ratify" for revision 0.3.0, recorded in §15 0.4.0.
 - [x] `GATE-005` — Each `PCDN-PANEL-00-NNN` below is resolved or explicitly deferred by the owner. Status 2026-12-21: `-001` to `-010` are resolved (owner: "Accept all"). `-011` has owner direction (crate `rlvgl-maxi-tools`) but three sub-points are open, so this gate stays open. Status 2026-12-22: met. `-011`'s three sub-points are resolved by the owner's answers (§12). `-005` stays resolved and is superseded by the owner's timing decision; the v0.2.10 version number it leaves behind is CRATES-CI's to allocate under its own PCDN (`GATE-008`), not a PANEL PCDN. No PANEL PCDN row is open.
 
 ### Implementation obligations — open at ratification
@@ -242,14 +244,14 @@ On 2026-12-22 the owner resolved `PCDN-PANEL-00-011`'s three open sub-points by 
 - `docs/crates-ci/CRATES-CI-00-CONCEPTS.md` (§5, §15), `docs/crates-ci/ERRATA.md`;
 - `docs/rendering/BACKEND-ARCHITECTURE.md:85-90`, `docs/TEST-STRATEGY.md:17`, `docs/releases/roadmap-pre-v0.2.md:34`;
 - `docs/spec-index/PREFIX-REGISTRY.md`, `docs/spec-index/SBC-COMPATIBILITY.md`;
-- `AGENTS.md:89`, `CLAUDE.md:286-292,625-673`, `NOTICES.md:102-118`;
+- `AGENTS.md:89`, `CLAUDE.md:286-292,625-674`, `NOTICES.md:102-118`;
 - [ERRATA.md](ERRATA.md);
 - the pinned parent SBC and Addenda;
 - the intake evaluation `outputs/rlvgl-esp32s3-eval/REPORT.md` in the parent workspace (not in this repository).
 
 ## §14 Unblocks
 
-Once this document is ratified and its PCDNs are resolved:
+This document is ratified and its PCDNs are resolved (2026-12-22). That unblocks the following, each still under the gates it names:
 
 - **PANEL-01 — Driver fix and host test.** Implements INV-PANEL-1 through INV-PANEL-7 and INV-PANEL-10 in `platform/src/st7789.rs`. Adds the host wire test (`GATE-006`) and its CI unit (`GATE-007`), after the CRATES-CI amendment (`GATE-008`), on the `v0.2.10` patch branch and through its pull request into `main` (`GATE-012`); it ships in the v0.2.10 patch release. The 0.2.0 text said "after 0.3.0 (`GATE-012`)", which the owner's 2026-12-22 timing direction superseded. Resolves ERRATA-001 through ERRATA-005 on actual verification.
 - **PANEL-02 — ESP32-S3 example.** Adds `examples/esp32s3-st7789/` under INV-PANEL-8: board-neutral first, then bound to the Waveshare ESP32-S3-LCD-1.54 before `GATE-011`. `GATE-010` waits on the owner's toolchain approval and `GATE-011` on a board in hand. PANEL-02 also owns the community crates page (`GATE-016`), whose `rlvgl-maxi-tools` entry waits on that crate's first publication. `PCDN-PANEL-00-011` is resolved without shrinking PANEL-02; a later decision could still shrink it to a pointer to `rlvgl-maxi-tools`, through an INV-PANEL-8 amendment first.
@@ -371,3 +373,16 @@ Alternatives considered and rejected:
 - **Folding the community crates page into an existing gate.** It is a new deliverable with its own condition (list only once published), so it gets the next id, `GATE-016`.
 
 What did not change: this is not ratification. `GATE-004` stays open and the document stays a draft that authorizes no code, manifest, CI or release change. No frozen value changed: the framing, packing, 640-byte chunk bound, guards, init order, default delays and parameters, and API surface are as in 0.2.0. INV-PANEL-1 to 7 and 9 to 11 are unchanged, and INV-PANEL-8's scope is unchanged. PANEL edits no CRATES-CI, TEST-STRATEGY or BACKEND-ARCHITECTURE document and writes no CRATES-CI amendment. The five errata stay diagnosed (🟡); nothing is fixed or verified.
+
+### 0.4.0 — 2026-12-22 — ratified
+
+**Author:** Ira Abbott (ratifier); recorded by RLVGL Maintainer (Claude)
+**Change kind:** semantic
+**Touches:** INV-PANEL-1, INV-PANEL-2, INV-PANEL-3, INV-PANEL-4, INV-PANEL-5, INV-PANEL-6, INV-PANEL-7, INV-PANEL-8, INV-PANEL-9, INV-PANEL-10, INV-PANEL-11, `PCDN-PANEL-00-001` to `-011`, `GATE-004`; header, §0, §8 traceability note, §14 lead-in; ERRATA status lines; the PANEL rows in `docs/spec-index/PREFIX-REGISTRY.md` and `docs/spec-index/SBC-COMPATIBILITY.md`; the `PANEL-NN[a-z]:` commit-subject prefix in `CLAUDE.md`
+**Summary:** On 2026-12-22 the lead asked "Do you ratify PANEL-00 at revision 0.3.0?" and the owner, Ira Abbott, answered "Ratify". Ratification is the owner's act; this entry records it and does not perform it. `GATE-004` is met. Revision 0.3.0's content is ratified unchanged; this revision changes only the wording that ratification made false (draft status, the §0 authorization clause and the cross-document status rows) and registers the family's commit-subject prefix.
+
+#### Rationale
+
+With every PCDN resolved (`GATE-005`), the owner made the normative text authoritative so PANEL-01 can proceed on the v0.2.10 route. The revision number follows the convention of ratified families here, WLD-00 and CPY-00: ratification takes the next minor revision (0.2.0 in both) with an entry titled "ratified". Rejected: recording ratification in place at 0.3.0, which would make the ratified text and its record share a revision and hide which entry is the act.
+
+What did not change: ratification authorizes PANEL-01 and PANEL-02 only under their gates. It allocates no version and changes no manifest, receipt, CI step or release record. PANEL-01 still waits on `GATE-008`, the CRATES-CI amendment for v0.2.10 under an owner-accepted PCDN there, and on `GATE-012`, the v0.2.10 patch-branch route; `GATE-006`, `GATE-007`, `GATE-009` to `GATE-011` and `GATE-013` to `GATE-016` stay open. No frozen value or invariant changed. The five errata stay diagnosed (🟡). Earlier change-log entries are unchanged.
