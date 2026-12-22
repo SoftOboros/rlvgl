@@ -326,13 +326,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 50,
+    "amendment": 51,
     "errata": 2,
     "gate": 13,
     "invariant": 7,
-    "rationale": 22
+    "rationale": 23
   },
-  "object_count": 94,
+  "object_count": 96,
   "objects": [
     {
       "attrs": {
@@ -1849,6 +1849,49 @@
       "line": 2011,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.26-rationale",
       "text": "Four squash merges landed after v0.2.8: #228 fixes a newest-nightly Clippy\nfailure (`clippy::new_instead_of_clear`) in `rlvgl-widgets`; #229, #230 and\n#231, contributed by thouters (Thomas Langewouters), fix the default\n`Renderer::stroke_line_aa` clip and speed up arc rasterization and fontdue text\nrendering in `rlvgl-core`. Publishing them needs new versions for the two\nchanged crates and an umbrella release that requires them. #229 and #231 add\n`core/tests/renderer_defaults.rs` and `core/tests/fontdue_cache.rs`, which Gate\nP's `P-WORKSPACE-TARGETS` guard rejects until the receipt lists them. The\nversion bumps change three manifest fingerprints, and root `Cargo.toml` is\nalso the workspace descriptor, so its one new hash appears at both receipt\npositions. The README update changes its admitted shared-file fingerprint.\nTag `v0.2.8` and its five packages are published, but the README, CHANGELOG,\nmaintenance guide and tutorial recipe still described them as an unreleased\ncandidate. Hosted Gate P on the first postimage reported version drift for\n`ratatui-rlvgl` v0.1.2 because the bridge README is part of that published\npackage, so the owner withdrew that one edit rather than bump the bridge."
+    },
+    {
+      "attrs": {
+        "author": "Claude, recording I. Abbott's accepted PCDN-49",
+        "change_kind": "semantic",
+        "chronological_rank": 44,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-12-22",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": true,
+        "rev": "0.1.42",
+        "shape": "block",
+        "status": "amended",
+        "summary": "Allocate the v0.2.10 patch-release versions for the ST7789 driver",
+        "touches": [
+          "§5 v0.2.10 version allocations",
+          "receipt descriptor/manifest/target"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2127,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.42",
+      "text": "Allocate the v0.2.10 patch-release versions for the ST7789 driver"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "§5 v0.2.10 version allocations",
+          "receipt descriptor/manifest/target"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 2127,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.42-rationale",
+      "text": "The published `rlvgl-platform` 0.2.7 carries the five ST7789 defects that\nPANEL ERRATA-001 to ERRATA-005 record, and the owner chose to fix the\npublished line now as v0.2.10 rather than wait for 0.3.0. The fix removes\nnothing public and adds `St7789Config`, `init` and `try_flush`, so a\ncompatible 0.2 patch version suffices for `rlvgl-platform`, and the umbrella\ncrate advances to require it. Raising only the root requirement keeps every\nother dependent untouched, which keeps their published packages byte-stable\nunder Gate P's version-drift check. The version bumps change two manifest\nfingerprints, and root `Cargo.toml` is also the workspace descriptor, so its\none new hash appears at both positions. The new wire test adds a target that\nGate P's `P-WORKSPACE-TARGETS` guard rejects until the receipt lists it. The\nREADME updates change the two admitted shared-file fingerprints. Tag `v0.2.9`\nand its three packages were published on 2026-12-22, but the release notes,\nCHANGELOG and README still called v0.2.9 unreleased.\n\nAlternatives considered and rejected:\n\n- **Numbering this 0.1.27 and PCDN-46 on `main`.** Those numbers already mean\n  something else on the 0.3.0 candidate, which would add a second clash on top\n  of the v0.2.9 one. The owner chose the first numbers free on both lines.\n- **Reconciling PCDN-45 and 0.1.26 here.** That needs the candidate's history\n  and belongs to its rebase onto `main`; doing it on a patch release would\n  rewrite earlier entries.\n- **Bumping `rlvgl-widgets` and the demo apps to require 0.2.8.** They do not\n  need the fix, their requirements are already satisfied by 0.2.8, and a bump\n  would add packages, receipt admissions and drift exposure for no change in\n  behavior.\n- **Relying on the workspace test step.** It compiles the wire test to nothing\n  and would pass with zero assertions.\n- **Declaring a `rust-version` for `rlvgl-platform` now.** `main` has no\n  declared-floor rule; that belongs with the candidate's floor work, not a\n  patch release.\n- **Leaving `platform/README.md` unchanged.** It is the crate's published\n  front page, and it did not mention the driver, which now needs `init`\n  before the first flush."
     },
     {
       "attrs": {

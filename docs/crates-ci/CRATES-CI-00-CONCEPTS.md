@@ -2123,3 +2123,185 @@ maintenance guide and tutorial recipe still described them as an unreleased
 candidate. Hosted Gate P on the first postimage reported version drift for
 `ratatui-rlvgl` v0.1.2 because the bridge README is part of that published
 package, so the owner withdrew that one edit rather than bump the bridge.
+
+### 0.1.42 — 2026-12-22 — amended
+
+**Author:** Claude, recording I. Abbott's accepted PCDN-49
+**Change kind:** semantic
+**Touches:** §5 v0.2.10 version allocations, receipt descriptor/manifest/target
+and root and platform README admissions, one `.github/workflows/ci.yml` build
+step, released-v0.2.9 and current release guidance
+**Summary:** Allocate the v0.2.10 patch-release versions for the ST7789 driver
+fix in `rlvgl-platform`, admit the CI step that runs its feature-gated wire
+test, admit only the resulting receipt fingerprints and the new
+`rlvgl-platform` test target, and correct release wording that still
+described v0.2.9 as unreleased.
+
+Numbering. This entry follows 0.1.26 on `main` and is numbered 0.1.42 with
+PCDN-49, not 0.1.27 with PCDN-46. The unreleased 0.3.0 candidate already uses
+PCDN-45 to PCDN-48 and amendments 0.1.26 to 0.1.41 for other decisions, and
+v0.2.9's PCDN-45 and amendment 0.1.26 on `main` already clash with it. Asked
+which numbers the v0.2.10 allocation should take, the owner answered
+"PCDN-49, amendment 0.1.42 (Recommended)" (2026-12-22). The numbers 0.1.27 to
+0.1.41 and PCDN-46 to PCDN-48 are not used on `main` by this entry; they stay
+with the candidate. The v0.2.9 pair (PCDN-45, amendment 0.1.26) still has to
+be reconciled with the candidate's PCDN-45 and 0.1.26 when the candidate
+rebases onto `main`. This entry does not reconcile it and rewrites no earlier
+entry.
+
+Timing. Asked whether the ST7789 fix should ship as a 0.2.x patch instead of
+waiting for 0.3.0, the owner answered "Ship as 0.2.x patch", then "v0.2.10 to
+be exact" (2026-12-22). PANEL-00, ratified at revision 0.4.0, specifies the
+fix and names this amendment as its `GATE-008` and the CI step as its
+`GATE-007`.
+
+Allocations. Asked "For the v0.2.10 release, do you accept these version
+numbers: rlvgl-platform 0.2.7 to 0.2.8 (the ST7789 fix), and root rlvgl 0.2.9
+to 0.2.10 with its rlvgl-platform requirement raised to 0.2.8? No other crate
+changes version.", the owner answered "Accept as proposed (Recommended)"
+(2026-12-22). Allocate `rlvgl-platform` 0.2.7 → 0.2.8 and root `rlvgl`
+0.2.9 → 0.2.10. Raise only the root manifest's `rlvgl-platform` requirement,
+"0.2.6" → "0.2.8". No other package version or dependency requirement
+changes: `rlvgl-widgets` keeps `rlvgl-platform` "0.2.6",
+`rlvgl-app-disco-demo` and `rlvgl-app-sctd-demo` keep "0.2.4", and
+`rlvgl-platform` keeps `rlvgl-core` "0.2.7"; 0.2.8 satisfies each of them.
+`platform/Cargo.toml` declares no `rust-version`, and this entry adds none. In
+`/Cargo.lock` change only the version fields of the `rlvgl` and
+`rlvgl-platform` nodes; in
+`examples/beetle-esp32p4-idf/components/rlvgl_app/rust/Cargo.lock` change
+only the `rlvgl-platform` node. `micropython/staticlib/Cargo.lock` names
+neither crate and stays unchanged. Both changed lockfiles must still resolve
+under `--locked`.
+
+In `scripts/crates_ci_workspace_contexts.json`, admit exactly these values,
+computed as SHA-256 of the committed file bytes:
+
+- `/workspaces/0/descriptor_sha256` and
+  `/workspaces/0/members/0/manifest_sha256` (both fingerprint root
+  `Cargo.toml`): replace
+  `fadb612dbbfca517851880a546f0cfa427b2bef2e5fa77dbd132d324a4b01b5e` with
+  `81bfe751263e57af0973e92fde21050c815a4832c11cac76d7f91cea060f760a`. As in
+  0.1.26, it is one file and one hash at two positions.
+- `/workspaces/0/members/41/manifest_sha256` (`platform/Cargo.toml`): replace
+  `27ac01c83570036e437abd7f9b60eb74f1bba0358c568f06a634a4918ff07e61` with
+  `35a13de42d0d35d4c8b0b047a93ecbc9a7420a72ef772d7d7de5b7af2183d23b`.
+- `/workspaces/0/members/41/targets`: insert
+  `platform/tests/st7789_wire.rs` in sorted position, after
+  `platform/tests/size_regression.rs`, giving 16 targets.
+- `/workspaces/0/members/0/shared_files/0/sha256` (root `README.md`): replace
+  `b58e583ed6cca1265750647dad3faefdc54cf9334e7f83728e5eec51e96ba3a2` with
+  `48d7336113d82a20278c15bc3d56da736ca1d0644444c1be6ddb187b443dad1c`.
+- `/workspaces/0/members/41/shared_files/0/sha256` (`platform/README.md`):
+  replace
+  `43de0078bbf2f37751df06cbe83fe12737c662b2b6fbdf5c1f8c945d64759a50` with
+  `33407a0e263cf30841ee94ee9f0f4877123c506d9ddf7ddab0f7b0bae43576c2`.
+
+Every other policy byte and structural value remains exact. Preserve the
+finite root48/native42 contexts, every other descriptor/member/target/shared-
+file identity and the strict raw drift guards. These are exact admissions, not
+automatic checksum maintenance; a later manifest, target or README change
+still needs its own owning admission.
+
+CI step. In the `build` job of `.github/workflows/ci.yml`, add exactly one
+step directly after the workspace test step
+(`cargo test --workspace --target x86_64-unknown-linux-gnu --verbose`):
+a step named "ST7789 host wire test (st7789 feature)" that runs
+`cargo test -p rlvgl-platform --features st7789 --test st7789_wire --target x86_64-unknown-linux-gnu --verbose`.
+The workspace test step does not enable `st7789`, because no workspace member
+turns it on, and the test file compiles to nothing without the feature, so the
+workspace step would pass it vacuously. `main` has no lane registry
+(`scripts/ci_lanes.json`) and no CRATES-CI §5 item 7; this step is admitted as
+an exact path and command, not as a registered lane. No other workflow, job,
+step, toolchain or cohort input changes.
+
+The driver change is PANEL-00's (PANEL-01a, `platform/src/st7789.rs`,
+`platform/src/lib.rs` and the new `platform/tests/st7789_wire.rs`), carried
+onto the release branch unchanged; this entry admits its package-identity
+consequences and does not restate its behavior.
+
+Update only release statements. In `README.md`, the current-status section
+records released v0.2.9 (2026-12-22) beside v0.2.7/A2 and v0.2.8 and scopes
+the candidate disclaimer to the v0.2.10 allocations. `platform/README.md`
+gains a short ST7789 section (feature `st7789`, `init` before the first
+flush, `try_flush` for errors, caller-owned reset pin, backlight and
+offsets). Add `docs/releases/v0.2.10.md` (Unreleased) and index it in
+`docs/releases/README.md`. In `docs/releases/v0.2.9.md` and
+`docs/CHANGELOG.md`, record v0.2.9 as released on 2026-12-22 at tag `v0.2.9`
+(`7cd4875`), with tense corrections only, and add a v0.2.10 CHANGELOG entry.
+The PANEL family records its own gate and errata status in
+`docs/panel/PANEL-00-CONCEPTS.md` and `docs/panel/ERRATA.md`. Earlier
+amendment entries, dated snapshots, other release notes and receipts remain
+byte-for-byte as they are.
+
+Record this owning amendment and its AGENTS mirror before adopting the driver,
+manifest, lock, receipt, workflow and documentation postimages. Regenerate the
+spec index only with `make spec-index` and the unchanged generator: this
+entry's commit changes `docs/spec-index/index/crates-ci.json` and
+`docs/spec-index/index/_manifest.json`, and the PANEL documentation commit
+changes `docs/spec-index/index/panel.json` and `_manifest.json`. The complete
+boundary of this release, measured against tag `v0.2.9` (`7cd4875`) and not
+counting the PANEL-00 commits already on the branch, is these twenty-two
+paths:
+
+- governance: `docs/crates-ci/CRATES-CI-00-CONCEPTS.md`, `AGENTS.md`,
+  `docs/spec-index/index/crates-ci.json`,
+  `docs/spec-index/index/_manifest.json`;
+- driver (PANEL-01a): `platform/src/st7789.rs`, `platform/src/lib.rs`,
+  `platform/tests/st7789_wire.rs`;
+- source: `platform/Cargo.toml`, `Cargo.toml`, `Cargo.lock`,
+  `examples/beetle-esp32p4-idf/components/rlvgl_app/rust/Cargo.lock`,
+  `scripts/crates_ci_workspace_contexts.json`, `.github/workflows/ci.yml`;
+- documentation: `README.md`, `platform/README.md`, `docs/CHANGELOG.md`,
+  `docs/releases/README.md`, `docs/releases/v0.2.9.md`,
+  `docs/releases/v0.2.10.md`, `docs/panel/ERRATA.md`,
+  `docs/panel/PANEL-00-CONCEPTS.md`, `docs/spec-index/index/panel.json`.
+
+No checker, compiler profile, Ratatui or vendor/parent pin change follows. No
+file packaged by a published crate that this release does not bump may change:
+every path above lies outside the package directories of the unbumped crates,
+and the only shared files admitted belong to the two bumped crates.
+
+The changed manifests, the driver sources and test, and both READMEs are
+package inputs: their new bytes still require fresh exact-source Gate P
+qualification, including newest-nightly checks, full pre-commit/pre-publish,
+Stage31 and all three consumers, before publication through the existing
+protected route. No tag, registry publication, parent gitlink change, hardware
+result or phase closure is claimed here. Stop for any new PCDN.
+
+#### Rationale
+
+The published `rlvgl-platform` 0.2.7 carries the five ST7789 defects that
+PANEL ERRATA-001 to ERRATA-005 record, and the owner chose to fix the
+published line now as v0.2.10 rather than wait for 0.3.0. The fix removes
+nothing public and adds `St7789Config`, `init` and `try_flush`, so a
+compatible 0.2 patch version suffices for `rlvgl-platform`, and the umbrella
+crate advances to require it. Raising only the root requirement keeps every
+other dependent untouched, which keeps their published packages byte-stable
+under Gate P's version-drift check. The version bumps change two manifest
+fingerprints, and root `Cargo.toml` is also the workspace descriptor, so its
+one new hash appears at both positions. The new wire test adds a target that
+Gate P's `P-WORKSPACE-TARGETS` guard rejects until the receipt lists it. The
+README updates change the two admitted shared-file fingerprints. Tag `v0.2.9`
+and its three packages were published on 2026-12-22, but the release notes,
+CHANGELOG and README still called v0.2.9 unreleased.
+
+Alternatives considered and rejected:
+
+- **Numbering this 0.1.27 and PCDN-46 on `main`.** Those numbers already mean
+  something else on the 0.3.0 candidate, which would add a second clash on top
+  of the v0.2.9 one. The owner chose the first numbers free on both lines.
+- **Reconciling PCDN-45 and 0.1.26 here.** That needs the candidate's history
+  and belongs to its rebase onto `main`; doing it on a patch release would
+  rewrite earlier entries.
+- **Bumping `rlvgl-widgets` and the demo apps to require 0.2.8.** They do not
+  need the fix, their requirements are already satisfied by 0.2.8, and a bump
+  would add packages, receipt admissions and drift exposure for no change in
+  behavior.
+- **Relying on the workspace test step.** It compiles the wire test to nothing
+  and would pass with zero assertions.
+- **Declaring a `rust-version` for `rlvgl-platform` now.** `main` has no
+  declared-floor rule; that belongs with the candidate's floor work, not a
+  patch release.
+- **Leaving `platform/README.md` unchanged.** It is the crate's published
+  front page, and it did not mention the driver, which now needs `init`
+  before the first flush.

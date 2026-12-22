@@ -393,6 +393,30 @@ exact-source newest-nightly, full precommit/prepublish,
 Stage31 and all-three-consumer Gate P proof through existing protected gates.
 No tag, publication, parent gitlink, hardware or phase claim; stop for new PCDN.
 
+Owner-accepted PCDN-49 admits only [CRATES-CI §15 amendment 0.1.42](docs/crates-ci/CRATES-CI-00-CONCEPTS.md).
+Numbered 0.1.42/PCDN-49 by owner choice because the 0.3.0 candidate already uses
+0.1.26-0.1.41 and PCDN-45-48; the v0.2.9 pair (PCDN-45, 0.1.26) still needs
+reconciling when the candidate rebases onto main, not here. Allocate v0.2.10:
+platform0.2.7→0.2.8, root0.2.9→0.2.10; raise only the root rlvgl-platform
+requirement "0.2.6"→"0.2.8". No other version or requirement changes (widgets
+"0.2.6" and demo "0.2.4" stay); no rust-version is declared. Edit only those
+nodes' version fields in /Cargo.lock and the platform node in the
+beetle-esp32p4-idf rust lock; both resolve --locked. Admit only: root
+Cargo.toml fadb→81bf at descriptor_sha256 and member0, member41 platform
+27ac→35a1, member41 target platform/tests/st7789_wire.rs in sorted position,
+member0 README b58e→48d7 and member41 platform/README.md 43de→3340. Add exactly
+one ci.yml build step after the workspace test:
+`cargo test -p rlvgl-platform --features st7789 --test st7789_wire --target x86_64-unknown-linux-gnu --verbose`
+(PANEL GATE-007; the workspace step would pass it vacuously). Carry PANEL-01a
+unchanged. Docs: README status, platform README ST7789 section, v0.2.10 notes
+and index, v0.2.9 recorded released (tag v0.2.9 at 7cd4875), CHANGELOG, PANEL
+gate/errata status; credit Maxi Boch. Record amendment/mirror first; regenerate
+the index only with make spec-index: exactly twenty-two paths against
+7cd4875, not counting the PANEL-00 commits. Change no file packaged by an
+unbumped crate. Changed manifests, driver and READMEs still need fresh Gate P
+proof through existing protected gates. No tag, publication, parent gitlink,
+hardware or phase claim; stop for new PCDN.
+
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
 clippy, doc tests, `no_std` cross-compilation, and `cargo package` dry runs all
