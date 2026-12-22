@@ -3,12 +3,12 @@
   "workspaces": [
     {
       "descriptor": "Cargo.toml",
-      "descriptor_sha256": "fadb612dbbfca517851880a546f0cfa427b2bef2e5fa77dbd132d324a4b01b5e",
+      "descriptor_sha256": "81bfe751263e57af0973e92fde21050c815a4832c11cac76d7f91cea060f760a",
       "members": [
         {
           "name": "rlvgl",
           "manifest": "Cargo.toml",
-          "manifest_sha256": "fadb612dbbfca517851880a546f0cfa427b2bef2e5fa77dbd132d324a4b01b5e",
+          "manifest_sha256": "81bfe751263e57af0973e92fde21050c815a4832c11cac76d7f91cea060f760a",
           "targets": [
             "src/bin/rlvgl_creator/main.rs",
             "src/lib.rs",
@@ -681,7 +681,7 @@
         {
           "name": "rlvgl-platform",
           "manifest": "platform/Cargo.toml",
-          "manifest_sha256": "27ac01c83570036e437abd7f9b60eb74f1bba0358c568f06a634a4918ff07e61",
+          "manifest_sha256": "35a13de42d0d35d4c8b0b047a93ecbc9a7420a72ef772d7d7de5b7af2183d23b",
           "targets": [
             "platform/examples/leak.rs",
             "platform/src/lib.rs",
@@ -696,6 +696,7 @@
             "platform/tests/leak_detection.rs",
             "platform/tests/simulator_window.rs",
             "platform/tests/size_regression.rs",
+            "platform/tests/st7789_wire.rs",
             "platform/tests/wayland_model_vectors.rs",
             "platform/tests/wayland_smoke.rs"
           ],
