@@ -348,14 +348,18 @@ pub trait Renderer {
         width: f32,
         color: Color,
     ) {
-        // Conservative AABB: full canvas span — `rasterize_line` clips
-        // internally to the OBB AABB anyway, so passing a permissive clip
-        // here only costs a single rect-intersect inside the kernel.
+        // `rasterize_line` intersects the clip with the line's own OBB
+        // AABB, so this clip only has to be unbounded: [-2^30, 2^30) on
+        // both axes, with `x + width` still inside i32. It used to be
+        // `x: i32::MIN / 2, width: i32::MAX / 2`, which ends at x = -1:
+        // every on-screen line was clipped away. Deriving the clip from
+        // the endpoints instead overflows i32 for extreme or non-finite
+        // inputs (e.g. `width = -inf`) in builds with overflow checks.
         let clip = Rect {
             x: i32::MIN / 2,
             y: i32::MIN / 2,
-            width: i32::MAX / 2,
-            height: i32::MAX / 2,
+            width: i32::MAX,
+            height: i32::MAX,
         };
         let mut sink = RowBlendSink { r: self, color };
         raster::rasterize_line(a, b, width, clip, &mut sink);

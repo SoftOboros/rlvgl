@@ -366,6 +366,33 @@ allocations, profiles, A2, Ratatui and parent/vendor pins. The changed README
 still needs fresh exact-source full qualification and package/consumer proof
 through existing protected gates. Stop for new PCDN; no release or gate waiver.
 
+Owner-accepted PCDN-45 admits only [CRATES-CI §15 amendment 0.1.26](docs/crates-ci/CRATES-CI-00-CONCEPTS.md).
+Allocate v0.2.9: core0.2.8→0.2.9, widgets0.2.6→0.2.7, root0.2.8→0.2.9; raise
+only the root requirements to core "0.2.9"/widgets "0.2.7". No other version or
+requirement changes; core's path-only widgets dev-dependency stays. Edit only
+those nodes' version fields in /Cargo.lock and the beetle-esp32p4-idf rust lock;
+micropython/staticlib/Cargo.lock stays; both changed locks resolve --locked.
+Admit only the receipt values the amendment lists: root Cargo.toml ddb1→fadb at
+descriptor_sha256 and member0 (one file, two positions, both owner-accepted),
+member13 core 1585→fe55, member47 widgets e90d→64d7, member13 targets
+core/tests/fontdue_cache.rs and core/tests/renderer_defaults.rs in sorted
+position, and member0 README 48d1→b58e (intermediate 1f8d is not admitted).
+Member14 bridge README stays abaa: it is packaged in published ratatui-rlvgl
+0.1.2, so editing it trips Gate P version drift; its stale tense waits for the
+bridge's next release (f737 withdrawn). Every other byte/value, root48/native42
+and strict raw guard remains exact; no automatic refresh. Fix only stale release
+wording: README status/install line, CHANGELOG (v0.2.9 entry; released v0.2.8
+entry), owned-bridge guide reframed as released v0.2.8 (supersedes 0.1.12's
+Unreleased label for it), new v0.2.8 and v0.2.9 notes plus index, and the
+present-tense published recipe in the unpackaged Ratatui tutorial; credit
+thouters for #229/#230/#231. Keep dated snapshots and history exact. Change no
+file packaged by an unbumped crate. Record amendment/mirror first and
+regenerate only the unchanged-generator canonical two indexes: exactly
+seventeen paths. Changed manifests and root README still need fresh
+exact-source newest-nightly, full precommit/prepublish,
+Stage31 and all-three-consumer Gate P proof through existing protected gates.
+No tag, publication, parent gitlink, hardware or phase claim; stop for new PCDN.
+
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
 clippy, doc tests, `no_std` cross-compilation, and `cargo package` dry runs all

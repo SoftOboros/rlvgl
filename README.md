@@ -11,24 +11,28 @@ rlvgl preserves the widget-based UI paradigm of LVGL while eliminating unsafe C-
 
 The C version of LVGL is included as a git submodule for reference and test vector extraction, but not linked or compiled into this library.
 
-## Current release status — 2026-10-17
+## Current release status — 2026-12-21
 
-Released **v0.2.7 / A2** remains the immutable source release. The next owned-bridge
-maintenance candidate is **Unreleased**: package allocations are `rlvgl` 0.2.8,
-`rlvgl-api` 0.2.2, `rlvgl-core` 0.2.8, `rlvgl-platform` 0.2.7 and
-`ratatui-rlvgl` 0.1.2. These retain the accepted selective allocations; published
+Released **v0.2.7 / A2** and **v0.2.8** remain immutable source releases. The
+v0.2.8 owned-bridge maintenance release allocated `rlvgl` 0.2.8, `rlvgl-api` 0.2.2,
+`rlvgl-core` 0.2.8, `rlvgl-platform` 0.2.7 and `ratatui-rlvgl` 0.1.2; published
 core 0.2.7 remains part of the unchanged A2 release.
-These are candidate allocations, not a registry installation promise or a new
-release tag. Source release, package publication and family/hardware qualification
-have separate gates.
+The **v0.2.9** patch-release source is **Unreleased**: package allocations are
+`rlvgl` 0.2.9, `rlvgl-core` 0.2.9 and `rlvgl-widgets` 0.2.7, and every other
+package keeps its released version. It carries a line-stroke fix and arc and
+fontdue speedups contributed by [thouters](https://github.com/thouters); see the
+[v0.2.9 release notes](docs/releases/v0.2.9.md).
+The v0.2.9 allocations are candidate allocations, not a registry installation
+promise or a new release tag. Source release, package publication and
+family/hardware qualification have separate gates.
 
-The candidate uses unmodified official Ratatui 0.30.2, its `ratatui-core` 0.1.2
+The current source uses unmodified official Ratatui 0.30.2, its `ratatui-core` 0.1.2
 primitives and the RLVGL-owned bridge at `crates/ratatui-rlvgl`. Start with the
-[Unreleased maintenance guide](docs/releases/owned-bridge-maintenance.md) for the
+[v0.2.8 owned-bridge maintenance guide](docs/releases/owned-bridge-maintenance.md) for the
 package matrix, bounded compatibility APIs, native snapshot flow and release
 checks. The [October 13 family snapshot](docs/releases/v0.2.7-successor-family-state-20261013.md)
-retains its historical allocations and evidence; use the current guide and
-owning amendments for subsequent changes and remaining gates. Existing versioned examples and the
+retains its historical allocations and evidence; use the maintenance guide, the
+release notes and owning amendments for subsequent changes and remaining gates. Existing versioned examples and the
 “What's New in 0.2.5” section below retain their historical context.
 
 ## Goals
@@ -352,7 +356,7 @@ cargo add rlvgl
 ```
 Or add the following line to your Cargo.toml:
 ```toml
-rlvgl = "0.2.5"
+rlvgl = "0.2"
 ```
 
 ## Community

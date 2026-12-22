@@ -3,12 +3,12 @@
   "workspaces": [
     {
       "descriptor": "Cargo.toml",
-      "descriptor_sha256": "ddb1ee0b32907519e0bf804b158e2494090e1b14b634868b0efb4f63776a2c3e",
+      "descriptor_sha256": "fadb612dbbfca517851880a546f0cfa427b2bef2e5fa77dbd132d324a4b01b5e",
       "members": [
         {
           "name": "rlvgl",
           "manifest": "Cargo.toml",
-          "manifest_sha256": "ddb1ee0b32907519e0bf804b158e2494090e1b14b634868b0efb4f63776a2c3e",
+          "manifest_sha256": "fadb612dbbfca517851880a546f0cfa427b2bef2e5fa77dbd132d324a4b01b5e",
           "targets": [
             "src/bin/rlvgl_creator/main.rs",
             "src/lib.rs",
@@ -100,7 +100,7 @@
           "shared_files": [
             {
               "path": "README.md",
-              "sha256": "48d1ccf7e63162a23ccd73c29d54aff5cb6c28592cd178846637122ce7763974"
+              "sha256": "b58e583ed6cca1265750647dad3faefdc54cf9334e7f83728e5eec51e96ba3a2"
             }
           ]
         },
@@ -284,7 +284,7 @@
         {
           "name": "rlvgl-core",
           "manifest": "core/Cargo.toml",
-          "manifest_sha256": "158570fcf65dc9e9058835c6a7eaa8fd867a07833bfcaad89117a71ce1d514b4",
+          "manifest_sha256": "fe55da6c80342e061e7509ea215807e2161b884a96d8ed9a02646cb1ffceffb5",
           "targets": [
             "core/src/lib.rs",
             "core/tests/anim_slide.rs",
@@ -293,6 +293,7 @@
             "core/tests/cmd.rs",
             "core/tests/font_metrics.rs",
             "core/tests/font_registry.rs",
+            "core/tests/fontdue_cache.rs",
             "core/tests/image_blit.rs",
             "core/tests/image_descriptor.rs",
             "core/tests/lpar16_asset_cache.rs",
@@ -311,6 +312,7 @@
             "core/tests/mpy_style_storage.rs",
             "core/tests/mpy_subscriptions.rs",
             "core/tests/raster.rs",
+            "core/tests/renderer_defaults.rs",
             "core/tests/renderer_dirty.rs",
             "core/tests/style_builder.rs",
             "core/tests/theme.rs",
@@ -776,7 +778,7 @@
         {
           "name": "rlvgl-widgets",
           "manifest": "widgets/Cargo.toml",
-          "manifest_sha256": "e90d1cf024333b4e25ed8ace714ee7126efa506640781a418aa270db7a5fbfab",
+          "manifest_sha256": "64d7ca39de613de7b5ebd8d255c5bdbb324d3b69a4ce762d04f2ffe9c20390ca",
           "targets": [
             "widgets/examples/audio_meters_console.rs",
             "widgets/src/lib.rs",
