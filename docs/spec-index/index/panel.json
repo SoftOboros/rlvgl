@@ -1,5 +1,5 @@
 {
-  "edge_count": 138,
+  "edge_count": 143,
   "edges": [
     {
       "edge_type": "cites",
@@ -697,20 +697,6 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 235,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-C8"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
-      "line": 235,
-      "source": "docs/panel/PANEL-00-CONCEPTS.md",
-      "target": "INV-C9"
-    },
-    {
-      "edge_type": "cites",
-      "kind_provenance": "inferred",
       "line": 247,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "INV-PANEL-1"
@@ -966,19 +952,68 @@
       "line": 329,
       "source": "docs/panel/PANEL-00-CONCEPTS.md",
       "target": "PCDN-PANEL-00-011"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 335,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-6"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 335,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 335,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "PCDN-PANEL-00-003"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 336,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-C1"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 336,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-C7"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 336,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-C8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 336,
+      "source": "docs/panel/PANEL-00-CONCEPTS.md",
+      "target": "INV-C9"
     }
   ],
   "family": "panel",
   "kind_counts": {
-    "amendment": 2,
+    "amendment": 3,
     "errata": 5,
     "gate": 15,
     "invariant": 11,
     "nongoal": 9,
-    "rationale": 2,
+    "rationale": 3,
     "term": 13
   },
-  "object_count": 57,
+  "object_count": 59,
   "objects": [
     {
       "attrs": {},
@@ -1147,7 +1182,7 @@
     },
     {
       "attrs": {
-        "relationship": "As used in `CLAUDE.md:289-295`; used without modification.",
+        "relationship": "As used in `CLAUDE.md:286-292`; used without modification.",
         "term": "Detached example"
       },
       "doc": "docs/panel/PANEL-00-CONCEPTS.md",
@@ -1555,7 +1590,7 @@
       "kind": "gate",
       "line": 197,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:197",
-      "text": "`GATE-007` — An explicit intersection unit in `scripts/ci_lanes.json`, `cargo test -p rlvgl-platform --features st7789 --test <name>` (the test name is a PANEL-01 choice, e.g. `st7789_wire`), admitted through CRATES-CI §5 item 7 by Expert Review, with `scripts/test_ci_lanes.py` passing (`PCDN-PANEL-00-003`). Relying on `host-test` is not allowed: it does not enable `st7789` (`scripts/ci_lanes.json"
+      "text": "`GATE-007` — An explicit CI step, `cargo test -p rlvgl-platform --features st7789 --test <name>` (the test name is a PANEL-01 choice, e.g. `st7789_wire`), added to `.github/workflows/ci.yml` through a CRATES-CI §15 amendment (`PCDN-PANEL-00-003`). Main has no `scripts/ci_lanes.json` lane registry and no CRATES-CI §5 item 7; both exist only on the unreleased 0.3.0 candidate, where this gate was fir"
     },
     {
       "attrs": {
@@ -1591,7 +1626,7 @@
       "kind": "gate",
       "line": 203,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md:gate:203",
-      "text": "`GATE-010` — `cargo +esp build --manifest-path examples/esp32s3-st7789/Cargo.toml` succeeds, with its output kept. It is verified runbook-only: the build is a step of the pre-publish runbook (the detached-example `--manifest-path` precedent, `CLAUDE.md:289-295`) and is recorded as an obligation, not as a `ci_lanes.json` lane (`PCDN-PANEL-00-004`). The choice is revisited if a second Xtensa example"
+      "text": "`GATE-010` — `cargo +esp build --manifest-path examples/esp32s3-st7789/Cargo.toml` succeeds, with its output kept. It is verified runbook-only: the build is a step of the pre-publish runbook (the detached-example `--manifest-path` precedent, `CLAUDE.md:286-292`) and is recorded as an obligation, not as a CI step (`PCDN-PANEL-00-004`). The choice is revisited if a second Xtensa example arrives. Thi"
     },
     {
       "attrs": {
@@ -1788,6 +1823,53 @@
       "line": 294,
       "obj_id": "docs/panel/PANEL-00-CONCEPTS.md#0.2.0-rationale",
       "text": "Considered and rejected, per decision:\n\n- `-001`: committing with `--author` set to the fork author, which would credit them with rlvgl's adaptation; a header line alone, which leaves the history silent.\n- `-002`: blocking PANEL-01 on the author's reply, which the dual license makes unnecessary.\n- `-003`: relying on `host-test`, which does not enable `st7789` and would pass vacuously; a feature-enabled call hidden inside an existing unit.\n- `-004`: a new esp-toolchain lane, which needs builder images that do not exist and a schema category `ci_lanes.json` lacks; deferring the example.\n- `-005`: 0.4.0, which would force requirement bumps and receipts across dependents for a change that removes nothing.\n- `-006`: committing now to the ESP-SparkBot or to identifying the fork's \"aibi\" device; a chipdb YAML before a board is in hand.\n- `-007`: PANEL errata (out of scope) and an unfiled `fix:`.\n- `-008`: no fallible API (silent failures); logging, which needs a dependency INV-PANEL-7 forbids.\n- `-009`: widening T-06 to any MCU; leaving both documents untouched.\n- `-010`: positional `init` arguments, which would break the signature when offsets or rotation arrive.\n\nWhat did not change: this is not ratification. `GATE-004` stays open and the document stays a draft that authorizes no code, manifest, CI or release change. `GATE-005` stays open because `PCDN-PANEL-00-011` keeps three open sub-points: the `rlvgl-` prefix policy, who registers the crate name, and the compatibility promise. No frozen value changed: the 640-byte chunk bound, the init order and the default delays and parameters are as in 0.1.0. PANEL edits no CRATES-CI, TEST-STRATEGY or BACKEND-ARCHITECTURE document. The five errata stay diagnosed."
+    },
+    {
+      "attrs": {
+        "author": "RLVGL Maintainer (Claude), at I. Abbott's direction",
+        "change_kind": "editorial",
+        "chronological_rank": 3,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": false,
+        "date": "2026-12-22",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": false,
+        "rev": "0.2.1",
+        "shape": "block",
+        "status": "citations re-verified against main",
+        "summary": "The draft was written against the unreleased candidate `4dd9029` and is now carried onto `main` at `7cd4875` (tag v0.2.9). Every `path:line` citation was re-checked there. `platform/src/st7789.rs`, `platform/src/display.rs`, `core/src/widget.rs`, `examples/esp32-devkits-r/Cargo.toml`, `NOTICES.md` and the cited planning docs are identical, so their citations stand, and evidence pins now name main with that identity noted. Shifted line numbers were corrected: `platform/Cargo.toml:19-21,76` → `:18-20,68`; `platform/src/lib.rs:158-159,263-264` → `:155-156,260-261`; `CLAUDE.md:289-295` → `:286-292`; `CLAUDE.md:628-676` → `:625-673`. Items that exist only on the candidate were reworded to what main has: `scripts/ci_lanes.json`, its `host-test` lane, `scripts/test_ci_lanes.py`, CRATES-CI §5 item 7, INV-C8 and INV-C9 (main's CRATES-CI-00 has §5 items 1–6 and INV-C1 to INV-C7; CI is the steps in `.github/workflows/ci.yml`); the `rust-version` floor rule at `AGENTS.md:393-401`, PCDN-48 and `scripts/msrv_floor_pending.json` (main's `platform/Cargo.toml` declares no `rust-version`). Unratified.",
+        "touches": [
+          "§2 evidence pin; §3 TERM-011; §4 transport and CRATES-CI rows; INV-PANEL-6 and INV-PANEL-8 citations; §10 CRATES-CI row; `GATE-006`",
+          "`GATE-007`",
+          "`GATE-008` (`rust-version` clause)",
+          "`GATE-010`; `PCDN-PANEL-00-003` and `-004` (annotations only); §13; ERRATA evidence pins"
+        ]
+      },
+      "doc": "docs/panel/PANEL-00-CONCEPTS.md",
+      "family": "panel",
+      "kind": "amendment",
+      "line": 331,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md#0.2.1",
+      "text": "The draft was written against the unreleased candidate `4dd9029` and is now carried onto `main` at `7cd4875` (tag v0.2.9). Every `path:line` citation was re-checked there. `platform/src/st7789.rs`, `platform/src/display.rs`, `core/src/widget.rs`, `examples/esp32-devkits-r/Cargo.toml`, `NOTICES.md` and the cited planning docs are identical, so their citations stand, and evidence pins now name main with that identity noted. Shifted line numbers were corrected: `platform/Cargo.toml:19-21,76` → `:18-20,68`; `platform/src/lib.rs:158-159,263-264` → `:155-156,260-261`; `CLAUDE.md:289-295` → `:286-292`; `CLAUDE.md:628-676` → `:625-673`. Items that exist only on the candidate were reworded to what main has: `scripts/ci_lanes.json`, its `host-test` lane, `scripts/test_ci_lanes.py`, CRATES-CI §5 item 7, INV-C8 and INV-C9 (main's CRATES-CI-00 has §5 items 1–6 and INV-C1 to INV-C7; CI is the steps in `.github/workflows/ci.yml`); the `rust-version` floor rule at `AGENTS.md:393-401`, PCDN-48 and `scripts/msrv_floor_pending.json` (main's `platform/Cargo.toml` declares no `rust-version`). Unratified."
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "§2 evidence pin; §3 TERM-011; §4 transport and CRATES-CI rows; INV-PANEL-6 and INV-PANEL-8 citations; §10 CRATES-CI row; `GATE-006`",
+          "`GATE-007`",
+          "`GATE-008` (`rust-version` clause)",
+          "`GATE-010`; `PCDN-PANEL-00-003` and `-004` (annotations only); §13; ERRATA evidence pins"
+        ]
+      },
+      "doc": "docs/panel/PANEL-00-CONCEPTS.md",
+      "family": "panel",
+      "kind": "rationale",
+      "line": 331,
+      "obj_id": "docs/panel/PANEL-00-CONCEPTS.md#0.2.1-rationale",
+      "text": "A citation that names a file or rule absent from the branch the document lives on cannot be checked by a reviewer. The PCDN rows keep their original text, with a dated annotation, because rows are never rewritten. No decision, frozen value, gate obligation or errata status changed: `GATE-007` still requires an explicit feature-enabled test step outside the workspace test, and `GATE-008` still names a CRATES-CI amendment. Rejected: leaving the candidate citations in place with a note, which would leave unverifiable `path:line` cites in normative text."
     }
   ],
   "schema_version": 2

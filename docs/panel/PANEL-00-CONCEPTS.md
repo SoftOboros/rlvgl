@@ -3,8 +3,8 @@
 
 **Document ID:** PANEL-00-CONCEPTS
 **Status:** DRAFT — unratified; owner ratification pending (`PCDN-PANEL-00-001` to `-010` owner-accepted 2026-12-21)
-**Revision:** 0.2.0
-**Date:** 2026-12-21
+**Revision:** 0.2.1
+**Date:** 2026-12-22
 **Owner / ratifier:** Ira Abbott
 **Canonical path:** `docs/panel/PANEL-00-CONCEPTS.md`
 
@@ -38,7 +38,7 @@ Both items come from the fork maxi-tools/rlvgl (§9). Future phases are named in
 
 The candidate driver at `4dd9029` (`release/v0.1.9`) has never had a host or hardware consumer. `docs/releases/roadmap-pre-v0.2.md:34` marks it done, but BACKEND-ARCHITECTURE §G row 1 (`docs/rendering/BACKEND-ARCHITECTURE.md:89`) and TEST-STRATEGY T-06 (`docs/TEST-STRATEGY.md:17`) are unchecked. A host wire capture in the intake evaluation shows the driver deviating from ST7789 framing. Five defects are diagnosed in [ERRATA.md](ERRATA.md):
 
-| Errata | Evidence at `4dd9029` |
+| Errata | Evidence on `main` at `7cd4875` (the file is byte-identical at `4dd9029`) |
 | --- | --- |
 | ERRATA-001 | `platform/src/st7789.rs:37-50`: CASET/RASET address bytes are sent with D/C low. |
 | ERRATA-002 | `platform/src/st7789.rs:69`: the green mask `0b111_000` sends `0x07E0` as `0x07C0`. |
@@ -64,7 +64,7 @@ The `TERM-NNN` labels below, like the `GATE-NNN` and `NONGOAL-NNN` labels in §1
 | **Chunk** | One `send_data` call that carries at most 640 pixel bytes. | Owned here (§6). | TERM-008 |
 | **Guard** | A check on the window and the pixel count made before any byte reaches the bus. | Owned here (§6). | TERM-009 |
 | **Init sequence** | The software commands that take the controller from reset to displaying. | Owned here (§7); adapted from the fork. | TERM-010 |
-| **Detached example** | An example crate with its own empty `[workspace]` table, built with `--manifest-path`. | As used in `CLAUDE.md:289-295`; used without modification. | TERM-011 |
+| **Detached example** | An example crate with its own empty `[workspace]` table, built with `--manifest-path`. | As used in `CLAUDE.md:286-292`; used without modification. | TERM-011 |
 | **Intake** | Taking code from an external fork into rlvgl under this family. | Owned here (§9). | TERM-012 |
 | **Bench round** | A recorded run on a physical, identified board and panel. | Owned here (§9, INV-PANEL-11). | TERM-013 |
 
@@ -74,10 +74,10 @@ The `TERM-NNN` labels below, like the `GATE-NNN` and `NONGOAL-NNN` labels in §1
 | --- | --- | --- |
 | ST7789 command codes, D/C framing, parameter order, COLMOD encoding, minimum init delays | Sitronix ST7789 controller datasheet (upstream). No copy is in the repository; the revision is pinned and filed at `GATE-009`. | `platform/src/st7789.rs`; host wire test (`GATE-006`) |
 | Flush contract and screen geometry | `DisplayDriver` trait, `platform/src/display.rs:9-26` (unchanged) | `St7789Display`'s `DisplayDriver` impl |
-| D/C transport semantics | `display-interface` 0.5 `WriteOnlyDataCommand`; `display-interface-spi` 0.5 `SPIInterface`; `embedded-hal` 1.0 `SpiDevice`/`OutputPin` | `platform/Cargo.toml:19-21,76` |
+| D/C transport semantics | `display-interface` 0.5 `WriteOnlyDataCommand`; `display-interface-spi` 0.5 `SPIInterface`; `embedded-hal` 1.0 `SpiDevice`/`OutputPin` | `platform/Cargo.toml:18-20,68` |
 | Driver framing, packing, chunking, guards, init, API surface | This document, §5–§8 | `platform/src/st7789.rs` (PANEL-01) |
 | Example HAL wiring | The example crate; esp-hal upstream | `examples/esp32s3-st7789/` (PANEL-02) |
-| Versions, `rust-version`, receipts, `ci_lanes.json` sets | CRATES-CI-00 (`docs/crates-ci/CRATES-CI-00-CONCEPTS.md` §5 item 7, §15) | `scripts/ci_lanes.json`, `scripts/msrv_floor_pending.json` |
+| Versions, `rust-version`, receipts, CI workflow steps | CRATES-CI-00 (`docs/crates-ci/CRATES-CI-00-CONCEPTS.md` §5, §15) | `scripts/crates_ci_workspace_contexts.json`, `.github/workflows/ci.yml` |
 | Board pins and chip data | CHIPS-ESP (`chipdb/rlvgl-chips-esp/`), once a board is identified | None yet. PANEL-02 starts board-neutral; the Waveshare ESP32-S3-LCD-1.54 is the board for `GATE-011` (INV-PANEL-8, `PCDN-PANEL-00-006`) |
 | Errata, amendment and identifier grammar | Pinned SBC and Addenda B/C/D | [ERRATA.md](ERRATA.md); generated spec index |
 
@@ -107,8 +107,8 @@ The `TERM-NNN` labels below, like the `GATE-NNN` and `NONGOAL-NNN` labels in §1
   - the name `St7789Display<SPI, DC>` and its generic bounds;
   - `new(spi, dc, width, height) -> Result<Self, DisplayError>`, which MUST still send no bytes;
   - the `DisplayDriver` impl, whose `screen()` returns `Screen::landscape(width, height)`;
-  - the `rlvgl_platform::St7789Display` re-export behind feature `st7789` (`platform/src/lib.rs:158-159,263-264`);
-  - the feature's composition (`platform/Cargo.toml:76`).
+  - the `rlvgl_platform::St7789Display` re-export behind feature `st7789` (`platform/src/lib.rs:155-156,260-261`);
+  - the feature's composition (`platform/Cargo.toml:68`).
 
   Changes MUST be additive: `init` and its configuration struct (INV-PANEL-5), and `try_flush` (INV-PANEL-4). Nothing public may be removed or renamed.
 
@@ -118,7 +118,7 @@ The `TERM-NNN` labels below, like the `GATE-NNN` and `NONGOAL-NNN` labels in §1
 
 - **INV-PANEL-7 — No HAL dependency in the shared driver.** `platform/src/st7789.rs` MUST depend only on the `embedded-hal` 1.0 traits, `display-interface`/`display-interface-spi` 0.5 and existing `rlvgl-core`/`rlvgl-platform` items. It MUST NOT depend on esp-hal or any other target HAL, MUST NOT be gated on target architecture, and MUST NOT bring a new dependency (such as `log`) into `rlvgl-platform`. Any `platform/Cargo.toml` change goes through CRATES-CI (§10).
 - **INV-PANEL-8 — Detached example.** `examples/esp32s3-st7789/` MUST be:
-  - a detached example: its own empty `[workspace]` table, `publish = false`, and absent from the root `members` (`CLAUDE.md:289-295` precedent);
+  - a detached example: its own empty `[workspace]` table, `publish = false`, and absent from the root `members` (`CLAUDE.md:286-292` precedent);
   - a consumer of `rlvgl-platform` by path with feature `st7789`;
   - built on esp-hal wiring that stays inside the example;
   - drawn through rlvgl's renderer and widgets rather than a hand-filled framebuffer;
@@ -163,7 +163,7 @@ The `TERM-NNN` labels below, like the `GATE-NNN` and `NONGOAL-NNN` labels in §1
 | `display-interface` / `display-interface-spi` 0.5, `embedded-hal` 1.0 | compose | Their crates' authors | Trait bounds and transport calls | None. Version pins belong to CRATES-CI | Upstream semantics win, notably `send_commands` driving D/C low for every byte (the root cause of ERRATA-001) | `St7789Display` | Upstream crates; PANEL tests only the driver's use |
 | `DisplayDriver` trait | compose | `rlvgl-platform` (`platform/src/display.rs`) | Implemented, not changed | None from PANEL | Trait unchanged; additions are inherent methods | Renderers and apps | Existing platform tests; PANEL `GATE-006` for this impl |
 | esp-hal 1.0 (`unstable`) and the Espressif stack | compose | Espressif esp-hal crates | Example-only wiring (INV-PANEL-7, INV-PANEL-8) | None | Example pins follow `examples/esp32-devkits-r`; moving off them is a separate decision | PANEL-02 example | PANEL (`GATE-010`, `GATE-011`) |
-| CRATES-CI publishing boundary | compose | CRATES-CI-00 §5 item 7, §15 (`docs/crates-ci/`) | PANEL names obligations only | None. PANEL writes no CRATES-CI §15 block and no `ci_lanes.json` entry | CRATES-CI wins; each platform version, receipt and lane change is its own CRATES-CI amendment | Release, Gate P, CI | CRATES-CI (`scripts/test_ci_lanes.py`, receipt checks) |
+| CRATES-CI publishing boundary | compose | CRATES-CI-00 §5, §15 (`docs/crates-ci/`) | PANEL names obligations only | None. PANEL writes no CRATES-CI §15 block and no `.github/workflows/ci.yml` step | CRATES-CI wins; each platform version, receipt and CI step change is its own CRATES-CI amendment | Release, Gate P, CI | CRATES-CI (Gate P; receipt checks in `scripts/crates_ci_package.py`) |
 | BACKEND-ARCHITECTURE §G and TEST-STRATEGY T-06 | derive | `docs/rendering/BACKEND-ARCHITECTURE.md:85-90`, `docs/TEST-STRATEGY.md:17` (legacy planning docs) | PANEL scope comes from §G rows 1–2 | PANEL MUST NOT tick either. §G row 1 is ticked only after `GATE-011`; an ESP32-S3 smoke row is proposed separately (`GATE-015`, INV-PANEL-11) | Those docs keep their own checkmarks; T-06 stays STM32H7-scoped | Roadmap readers | Owner (human-verified rows) |
 | INPUT family (`InputDevice`) | compose | INPUT-00 (`docs/concepts/INPUT-00-CONCEPTS.md`) | Nothing added | None | Not touched (INV-PANEL-9) | — | INPUT |
 | ESP board data (chipdb) | compose | CHIPS-ESP (`chipdb/rlvgl-chips-esp/`) | Nothing until a board is identified | None from PANEL | A board YAML is a CHIPS-ESP change, made only once the physical board is identified (INV-PANEL-8, `PCDN-PANEL-00-006`) | Creator/BSP users | CHIPS-ESP |
@@ -193,14 +193,14 @@ The `TERM-NNN` labels below, like the `GATE-NNN` and `NONGOAL-NNN` labels in §1
 
 ### Implementation obligations — open at ratification
 
-- [ ] `GATE-006` — A host wire test for `St7789Display` asserts the exact D/C-tagged stream for INV-PANEL-1, the INV-PANEL-2 reference vectors, the INV-PANEL-3 transaction count and stop-on-error, empty output for every INV-PANEL-4 rejection, and the INV-PANEL-5 init stream with its delay requests. It needs a recorded negative control: neutralize each fix, see the test go red, restore, see it go green, and report the split. It must also show that it runs with `st7789` enabled (more than zero assertions executed), since `host-test` runs without the feature and would pass vacuously.
-- [ ] `GATE-007` — An explicit intersection unit in `scripts/ci_lanes.json`, `cargo test -p rlvgl-platform --features st7789 --test <name>` (the test name is a PANEL-01 choice, e.g. `st7789_wire`), admitted through CRATES-CI §5 item 7 by Expert Review, with `scripts/test_ci_lanes.py` passing (`PCDN-PANEL-00-003`). Relying on `host-test` is not allowed: it does not enable `st7789` (`scripts/ci_lanes.json:30-44`), so the test would compile out and pass vacuously.
+- [ ] `GATE-006` — A host wire test for `St7789Display` asserts the exact D/C-tagged stream for INV-PANEL-1, the INV-PANEL-2 reference vectors, the INV-PANEL-3 transaction count and stop-on-error, empty output for every INV-PANEL-4 rejection, and the INV-PANEL-5 init stream with its delay requests. It needs a recorded negative control: neutralize each fix, see the test go red, restore, see it go green, and report the split. It must also show that it runs with `st7789` enabled (more than zero assertions executed), since the workspace test step (`.github/workflows/ci.yml:94`) runs without the feature and would pass vacuously.
+- [ ] `GATE-007` — An explicit CI step, `cargo test -p rlvgl-platform --features st7789 --test <name>` (the test name is a PANEL-01 choice, e.g. `st7789_wire`), added to `.github/workflows/ci.yml` through a CRATES-CI §15 amendment (`PCDN-PANEL-00-003`). Main has no `scripts/ci_lanes.json` lane registry and no CRATES-CI §5 item 7; both exist only on the unreleased 0.3.0 candidate, where this gate was first drafted. Relying on the workspace test step is not allowed: `cargo test --workspace` (`.github/workflows/ci.yml:94`) does not enable `st7789`, because no workspace member turns it on, so the test would compile out and pass vacuously.
 - [ ] `GATE-008` — A CRATES-CI §15 amendment, landed first in CRATES-CI-00, that allocates `rlvgl-platform` 0.3.1 as its post-0.3.0 version (bug fixes plus additive API, compatible within 0.3; `PCDN-PANEL-00-005`) and covers:
-  - the `rust-version` declaration in that same commit, at the declared floor (AGENTS.md:398-401, PCDN-48 (a)); `rlvgl-platform` already declares `1.88` and is not in `scripts/msrv_floor_pending.json`;
+  - any `rust-version` declaration. On main, `platform/Cargo.toml` declares no `rust-version` and no declared-floor rule exists; the `1.88` floor, its AGENTS.md rule, PCDN-48 and `scripts/msrv_floor_pending.json` exist only on the unreleased 0.3.0 candidate. Whether the new version declares a floor is that amendment's decision;
   - receipt-hash replacements computed by the repository's own tooling and never hand-written;
   - any targets-row change.
 - [ ] `GATE-009` — The init sequence, its default delays and the framing are checked against a pinned ST7789 datasheet revision. The check cites section numbers, and the datasheet is filed.
-- [ ] `GATE-010` — `cargo +esp build --manifest-path examples/esp32s3-st7789/Cargo.toml` succeeds, with its output kept. It is verified runbook-only: the build is a step of the pre-publish runbook (the detached-example `--manifest-path` precedent, `CLAUDE.md:289-295`) and is recorded as an obligation, not as a `ci_lanes.json` lane (`PCDN-PANEL-00-004`). The choice is revisited if a second Xtensa example arrives. This can only run after the owner approves an `esp` toolchain install. None exists in WSL or on docker-vm.
+- [ ] `GATE-010` — `cargo +esp build --manifest-path examples/esp32s3-st7789/Cargo.toml` succeeds, with its output kept. It is verified runbook-only: the build is a step of the pre-publish runbook (the detached-example `--manifest-path` precedent, `CLAUDE.md:286-292`) and is recorded as an obligation, not as a CI step (`PCDN-PANEL-00-004`). The choice is revisited if a second Xtensa example arrives. This can only run after the owner approves an `esp` toolchain install. None exists in WSL or on docker-vm.
 - [ ] `GATE-011` — A bench round on a named physical board and panel before any hardware claim (INV-PANEL-11). Its result goes into the errata verification and §15.
 - [ ] `GATE-012` — 0.3.0 is published before any PANEL-01 change lands on a release line.
 - [ ] `GATE-013` — `scripts/pre-commit.sh` passes for the PANEL-01 and PANEL-02 changes.
@@ -217,8 +217,8 @@ On 2026-12-21 the owner was asked "Take the other ten PANEL-00 decisions on my r
 | --- | --- | --- | --- |
 | `PCDN-PANEL-00-001` | How the fork author is attributed | (a) commit with `--author` set to the fork author; (b) an rlvgl-authored commit with a `Co-authored-by:` trailer for the fork author, plus a provenance line in the header; (c) header provenance line only; (d) any of these plus a NOTICES.md contributions entry | **Resolved 2026-12-21 (owner: "Accept all").** (b). The code is adapted rather than cherry-picked, so (a) would credit the author with the adaptation. A NOTICES entry is optional; NOTICES.md:102-118 covers vendor data only. |
 | `PCDN-PANEL-00-002` | Whether to ask the fork author to confirm MIT | (a) proceed on the declared `MIT OR Apache-2.0` and elect MIT; (b) the owner asks, and PANEL-01 is blocked until the author replies; (c) the owner asks as a courtesy without blocking | **Resolved 2026-12-21 (owner: "Accept all").** (c). The dual license already allows the MIT election. Any contact is the owner's to make. |
-| `PCDN-PANEL-00-003` | CI placement of the host wire test | (a) an explicit intersection unit, e.g. `cargo test -p rlvgl-platform --features st7789 --test st7789_wire` (Expert Review under §5 item 7); (b) rely on `host-test`; (c) a feature-enabled call inside an existing unit | **Resolved 2026-12-21 (owner: "Accept all").** (a). `host-test` does not enable `st7789` (`scripts/ci_lanes.json:30-44`; no workspace member turns it on), so (b) would compile the test out and pass vacuously. |
-| `PCDN-PANEL-00-004` | Verification lane for the Xtensa example | (a) a new esp-toolchain lane through a CRATES-CI §5 item 7 amendment; (b) runbook-only verification (`--manifest-path` build in the pre-publish runbook, the detached-example precedent), recorded as an obligation rather than a lane; (c) defer the example until a toolchain is approved | **Resolved 2026-12-21 (owner: "Accept all").** (b), revisited if a second Xtensa example arrives. The `ci_lanes.json` schema has no non-CI category, and an esp lane needs builder images that do not exist. |
+| `PCDN-PANEL-00-003` | CI placement of the host wire test | (a) an explicit intersection unit, e.g. `cargo test -p rlvgl-platform --features st7789 --test st7789_wire` (Expert Review under §5 item 7); (b) rely on `host-test`; (c) a feature-enabled call inside an existing unit | **Resolved 2026-12-21 (owner: "Accept all").** (a). `host-test` does not enable `st7789` (`scripts/ci_lanes.json:30-44`; no workspace member turns it on), so (b) would compile the test out and pass vacuously. *Citation corrected 2026-12-22 (§15 0.2.1): `scripts/ci_lanes.json` and §5 item 7 exist only on the 0.3.0 candidate; on main the equivalent is the workspace test step `cargo test --workspace` (`.github/workflows/ci.yml:94`), which also does not enable `st7789`, and (a) becomes a step added to `ci.yml` by CRATES-CI amendment.* |
+| `PCDN-PANEL-00-004` | Verification lane for the Xtensa example | (a) a new esp-toolchain lane through a CRATES-CI §5 item 7 amendment; (b) runbook-only verification (`--manifest-path` build in the pre-publish runbook, the detached-example precedent), recorded as an obligation rather than a lane; (c) defer the example until a toolchain is approved | **Resolved 2026-12-21 (owner: "Accept all").** (b), revisited if a second Xtensa example arrives. The `ci_lanes.json` schema has no non-CI category, and an esp lane needs builder images that do not exist. *Citation corrected 2026-12-22 (§15 0.2.1): `scripts/ci_lanes.json` exists only on the 0.3.0 candidate; on main, CI is the steps in `.github/workflows/ci.yml`, and the resolution (b) is unchanged.* |
 | `PCDN-PANEL-00-005` | Version for `rlvgl-platform` after 0.3.0 | (a) 0.3.1: bug fixes plus additive API, which Cargo treats as compatible within 0.3; (b) 0.4.0: signals the wire-behavior change but forces requirement bumps and receipts across dependents | **Resolved 2026-12-21 (owner: "Accept all").** (a). Nothing public is removed (INV-PANEL-6), and the old wire output never worked. The CRATES-CI amendment (`GATE-008`) makes the allocation. |
 | `PCDN-PANEL-00-006` | Target board for the example | (a) Espressif ESP-SparkBot; (b) Waveshare ESP32-S3-LCD-1.54; (c) identify the fork's "aibi" device with its author; (d) a board-neutral example, with pins as named constants marked unverified and no chipdb YAML yet | **Resolved 2026-12-21 (owner: "Accept all").** (d) for PANEL-02, then choose (b) before `GATE-011`: a buyable 240×240 ST7789 board. Neither candidate's pinout has been compared with GPIO 8–12. |
 | `PCDN-PANEL-00-007` | Where to file the `examples/esp32-devkits-r` workspace defect (no `[workspace]` table, not in `members` or `exclude`; it cannot build as shipped) | (a) PANEL errata; (b) CRATES-CI errata, which owns the workspace/manifest boundary; (c) a conventional `fix:` with no family | **Resolved 2026-12-21 (owner: "Accept all").** (b). It is an SSD1306 example on ESP32 and outside PANEL's scope. The fix has the same shape as INV-PANEL-8. |
@@ -231,11 +231,11 @@ On 2026-12-21 the owner was asked "Take the other ten PANEL-00 decisions on my r
 
 - `platform/src/st7789.rs`, `platform/src/display.rs`, `platform/src/lib.rs`, `platform/Cargo.toml`, `core/src/widget.rs`;
 - `examples/esp32-devkits-r/Cargo.toml`, root `Cargo.toml` (workspace `members`/`exclude`);
-- `scripts/ci_lanes.json`, `scripts/msrv_floor_pending.json`;
-- `docs/crates-ci/CRATES-CI-00-CONCEPTS.md` (§5 item 7, INV-C8, INV-C9, §15);
+- `.github/workflows/ci.yml`, `scripts/crates_ci_workspace_contexts.json`, `scripts/crates_ci_package.py`, `scripts/pre-commit.sh`;
+- `docs/crates-ci/CRATES-CI-00-CONCEPTS.md` (§5, §15), `docs/crates-ci/ERRATA.md`;
 - `docs/rendering/BACKEND-ARCHITECTURE.md:85-90`, `docs/TEST-STRATEGY.md:17`, `docs/releases/roadmap-pre-v0.2.md:34`;
 - `docs/spec-index/PREFIX-REGISTRY.md`, `docs/spec-index/SBC-COMPATIBILITY.md`;
-- `AGENTS.md:89,393-401`, `CLAUDE.md:289-295,628-676`, `NOTICES.md:102-118`;
+- `AGENTS.md:89`, `CLAUDE.md:286-292,625-673`, `NOTICES.md:102-118`;
 - [ERRATA.md](ERRATA.md);
 - the pinned parent SBC and Addenda;
 - the intake evaluation `outputs/rlvgl-esp32s3-eval/REPORT.md` in the parent workspace (not in this repository).
@@ -327,3 +327,14 @@ Considered and rejected, per decision:
 - `-010`: positional `init` arguments, which would break the signature when offsets or rotation arrive.
 
 What did not change: this is not ratification. `GATE-004` stays open and the document stays a draft that authorizes no code, manifest, CI or release change. `GATE-005` stays open because `PCDN-PANEL-00-011` keeps three open sub-points: the `rlvgl-` prefix policy, who registers the crate name, and the compatibility promise. No frozen value changed: the 640-byte chunk bound, the init order and the default delays and parameters are as in 0.1.0. PANEL edits no CRATES-CI, TEST-STRATEGY or BACKEND-ARCHITECTURE document. The five errata stay diagnosed.
+
+### 0.2.1 — 2026-12-22 — citations re-verified against main
+
+**Author:** RLVGL Maintainer (Claude), at I. Abbott's direction
+**Change kind:** editorial
+**Touches:** §2 evidence pin; §3 TERM-011; §4 transport and CRATES-CI rows; INV-PANEL-6 and INV-PANEL-8 citations; §10 CRATES-CI row; `GATE-006`, `GATE-007`, `GATE-008` (`rust-version` clause), `GATE-010`; `PCDN-PANEL-00-003` and `-004` (annotations only); §13; ERRATA evidence pins
+**Summary:** The draft was written against the unreleased candidate `4dd9029` and is now carried onto `main` at `7cd4875` (tag v0.2.9). Every `path:line` citation was re-checked there. `platform/src/st7789.rs`, `platform/src/display.rs`, `core/src/widget.rs`, `examples/esp32-devkits-r/Cargo.toml`, `NOTICES.md` and the cited planning docs are identical, so their citations stand, and evidence pins now name main with that identity noted. Shifted line numbers were corrected: `platform/Cargo.toml:19-21,76` → `:18-20,68`; `platform/src/lib.rs:158-159,263-264` → `:155-156,260-261`; `CLAUDE.md:289-295` → `:286-292`; `CLAUDE.md:628-676` → `:625-673`. Items that exist only on the candidate were reworded to what main has: `scripts/ci_lanes.json`, its `host-test` lane, `scripts/test_ci_lanes.py`, CRATES-CI §5 item 7, INV-C8 and INV-C9 (main's CRATES-CI-00 has §5 items 1–6 and INV-C1 to INV-C7; CI is the steps in `.github/workflows/ci.yml`); the `rust-version` floor rule at `AGENTS.md:393-401`, PCDN-48 and `scripts/msrv_floor_pending.json` (main's `platform/Cargo.toml` declares no `rust-version`). Unratified.
+
+#### Rationale
+
+A citation that names a file or rule absent from the branch the document lives on cannot be checked by a reviewer. The PCDN rows keep their original text, with a dated annotation, because rows are never rewritten. No decision, frozen value, gate obligation or errata status changed: `GATE-007` still requires an explicit feature-enabled test step outside the workspace test, and `GATE-008` still names a CRATES-CI amendment. Rejected: leaving the candidate citations in place with a note, which would leave unverifiable `path:line` cites in normative text.

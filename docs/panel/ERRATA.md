@@ -42,7 +42,7 @@ All five entries below are diagnosed. Their fix prescriptions sit in PANEL-00, w
 
 ### Symptom
 
-Pinned to `4dd9029`. `St7789Display::set_window` (`platform/src/st7789.rs:35-52`) passes each window command and its four address bytes to one `send_commands` call: CASET at `:37-43` and RASET at `:44-50`. A host wire capture of the `release/v0.1.9` candidate (evaluation `outputs/rlvgl-esp32s3-eval/REPORT.md`, "Host verification", in the parent workspace) records the stream as `[(Cmd,2A),(Cmd,00),(Cmd,0A)…]`. The column and row parameters go out with D/C low.
+Pinned to `main` at `7cd4875`; the file is byte-identical at `4dd9029`, where the entry was first diagnosed. `St7789Display::set_window` (`platform/src/st7789.rs:35-52`) passes each window command and its four address bytes to one `send_commands` call: CASET at `:37-43` and RASET at `:44-50`. A host wire capture of the `release/v0.1.9` candidate (evaluation `outputs/rlvgl-esp32s3-eval/REPORT.md`, "Host verification", in the parent workspace) records the stream as `[(Cmd,2A),(Cmd,00),(Cmd,0A)…]`. The column and row parameters go out with D/C low.
 
 ### Root cause
 
@@ -54,7 +54,7 @@ Prescribed by PANEL-00 §5 INV-PANEL-1. Send each command byte alone through `se
 
 ### Verification
 
-PANEL-00 `GATE-006`: a host wire test asserts the exact D/C-tagged byte stream for a reference window. It needs a recorded negative control: neutralize the fix, see the test go red, restore it, see it go green. The evaluation's harness already fails on `4dd9029`. That shows the test can fail. It is not yet evidence for the fix. Hardware behavior stays unclaimed until `GATE-011`.
+PANEL-00 `GATE-006`: a host wire test asserts the exact D/C-tagged byte stream for a reference window. It needs a recorded negative control: neutralize the fix, see the test go red, restore it, see it go green. The evaluation's harness already fails on `4dd9029`, whose driver file is byte-identical to main's at `7cd4875`. That shows the test can fail. It is not yet evidence for the fix. Hardware behavior stays unclaimed until `GATE-011`.
 
 ### Tracking
 
@@ -68,7 +68,7 @@ PANEL-00 §15 0.1.0 (draft). Related: ERRATA-002, ERRATA-004. BACKEND-ARCHITECTU
 
 ### Symptom
 
-Pinned to `4dd9029`. In `platform/src/st7789.rs:69` the low byte of each pixel is built as `((color.1 as u16 & 0b111_000) << 3 | (color.2 as u16 >> 3)) as u8`. Pure green `Color(0, 255, 0, _)` should go out as RGB565 `0x07E0`. It goes out as `0x07C0` (evaluation wire capture: `(Data,07),(Data,C0)`).
+Pinned to `main` at `7cd4875`; the file is byte-identical at `4dd9029`, where the entry was first diagnosed. In `platform/src/st7789.rs:69` the low byte of each pixel is built as `((color.1 as u16 & 0b111_000) << 3 | (color.2 as u16 >> 3)) as u8`. Pure green `Color(0, 255, 0, _)` should go out as RGB565 `0x07E0`. It goes out as `0x07C0` (evaluation wire capture: `(Data,07),(Data,C0)`).
 
 ### Root cause
 
@@ -94,7 +94,7 @@ PANEL-00 §15 0.1.0 (draft). Related: ERRATA-001.
 
 ### Symptom
 
-Pinned to `4dd9029`. `DisplayDriver::flush` (`platform/src/st7789.rs:64-73`) calls `send_data` once per pixel on a 2-byte buffer (`:66-71`). Each call is a separate `SpiDevice` transaction. A full 240×240 frame therefore takes 57,600 transactions, where 640-byte chunks would take 180 (evaluation "Overlap" table). The result of each call is dropped with `let _ =` (`:70`), so after a bus or D/C error the loop still sends every remaining pixel.
+Pinned to `main` at `7cd4875`; the file is byte-identical at `4dd9029`, where the entry was first diagnosed. `DisplayDriver::flush` (`platform/src/st7789.rs:64-73`) calls `send_data` once per pixel on a 2-byte buffer (`:66-71`). Each call is a separate `SpiDevice` transaction. A full 240×240 frame therefore takes 57,600 transactions, where 640-byte chunks would take 180 (evaluation "Overlap" table). The result of each call is dropped with `let _ =` (`:70`), so after a bus or D/C error the loop still sends every remaining pixel.
 
 ### Root cause
 
@@ -120,7 +120,7 @@ PANEL-00 §15 0.1.0 (draft). The DMA flush path (BACKEND-ARCHITECTURE §G row 2)
 
 ### Symptom
 
-Pinned to `4dd9029`. `set_window` (`platform/src/st7789.rs:35-52`) computes `area.x + area.width - 1` and `area.y + area.height - 1` on `i32` fields (`core/src/widget.rs:14-20`). It has no check for zero, negative or off-panel values. `flush` (`:64-73`) streams `colors.len()` pixels no matter what the window size is. Possible results:
+Pinned to `main` at `7cd4875`; the file is byte-identical at `4dd9029`, where the entry was first diagnosed. `set_window` (`platform/src/st7789.rs:35-52`) computes `area.x + area.width - 1` and `area.y + area.height - 1` on `i32` fields (`core/src/widget.rs:14-20`). It has no check for zero, negative or off-panel values. `flush` (`:64-73`) streams `colors.len()` pixels no matter what the window size is. Possible results:
 
 - an empty or negative rectangle programs a wrapped address;
 - an off-panel rectangle is sent to the controller as is;
@@ -152,7 +152,7 @@ PANEL-00 §15 0.1.0 (draft); `PCDN-PANEL-00-008` (how errors are reported).
 
 ### Symptom
 
-Pinned to `4dd9029`. `St7789Display` has `new` (`platform/src/st7789.rs:25-32`), which sends nothing, and the private `set_window`. The `interface` field is private (`:14`). A consumer cannot use the driver to take the controller out of sleep, select the 16-bit pixel format its packing assumes, set the scan direction or inversion, or turn the display on. Nothing in the repository supplies those commands for it either (the driver has no in-tree consumer; evaluation "Overlap").
+Pinned to `main` at `7cd4875`; the file is byte-identical at `4dd9029`, where the entry was first diagnosed. `St7789Display` has `new` (`platform/src/st7789.rs:25-32`), which sends nothing, and the private `set_window`. The `interface` field is private (`:14`). A consumer cannot use the driver to take the controller out of sleep, select the 16-bit pixel format its packing assumes, set the scan direction or inversion, or turn the display on. Nothing in the repository supplies those commands for it either (the driver has no in-tree consumer; evaluation "Overlap").
 
 ### Root cause
 
