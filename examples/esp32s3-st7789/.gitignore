@@ -1,0 +1,3 @@
+# .gitignore — build output of this detached example. Its Cargo.lock is committed
+# (PANEL-00 INV-PANEL-8, §15 0.7.0).
+/target/
