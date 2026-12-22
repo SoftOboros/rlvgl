@@ -94,9 +94,32 @@ jobs:
       - run: cargo test --workspace --target x86_64-unknown-linux-gnu --verbose
       - name: ST7789 host wire test (st7789 feature)
         run: cargo test -p rlvgl-platform --features st7789 --test st7789_wire --target x86_64-unknown-linux-gnu --verbose
+      - name: ESP32-S3 ST7789 example host scene test
+        run: cargo test --manifest-path examples/esp32s3-st7789/Cargo.toml --target x86_64-unknown-linux-gnu --locked --verbose
       - name: Strict hardware-abstraction discipline
         run: RLVGL_LINT_STRICT=1 RUSTFLAGS="" cargo test -p rlvgl-platform --test discipline
       - run: RUSTDOCFLAGS="--cfg docsrs --cfg nightly" cargo doc --all-features --no-deps --target x86_64-unknown-linux-gnu
+
+  esp32s3-st7789:
+    needs: nightly-cohort
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.nightly-cohort.outputs.source_sha }}
+          fetch-depth: 0
+          submodules: recursive
+      - uses: esp-rs/xtensa-toolchain@v1.7.0
+        with:
+          buildtargets: esp32s3
+          version: "1.100.0.0"
+          default: false
+          override: true
+          export: true
+          ldproxy: false
+      - name: ESP32-S3 ST7789 example (Xtensa compile proof)
+        working-directory: examples/esp32s3-st7789
+        run: cargo build --release --locked
 
   stm32h747i-disco:
     needs: nightly-cohort
