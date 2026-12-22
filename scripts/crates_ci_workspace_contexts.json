@@ -3,12 +3,12 @@
   "workspaces": [
     {
       "descriptor": "Cargo.toml",
-      "descriptor_sha256": "fadb612dbbfca517851880a546f0cfa427b2bef2e5fa77dbd132d324a4b01b5e",
+      "descriptor_sha256": "81bfe751263e57af0973e92fde21050c815a4832c11cac76d7f91cea060f760a",
       "members": [
         {
           "name": "rlvgl",
           "manifest": "Cargo.toml",
-          "manifest_sha256": "fadb612dbbfca517851880a546f0cfa427b2bef2e5fa77dbd132d324a4b01b5e",
+          "manifest_sha256": "81bfe751263e57af0973e92fde21050c815a4832c11cac76d7f91cea060f760a",
           "targets": [
             "src/bin/rlvgl_creator/main.rs",
             "src/lib.rs",
@@ -100,7 +100,7 @@
           "shared_files": [
             {
               "path": "README.md",
-              "sha256": "b58e583ed6cca1265750647dad3faefdc54cf9334e7f83728e5eec51e96ba3a2"
+              "sha256": "48d7336113d82a20278c15bc3d56da736ca1d0644444c1be6ddb187b443dad1c"
             }
           ]
         },
@@ -681,7 +681,7 @@
         {
           "name": "rlvgl-platform",
           "manifest": "platform/Cargo.toml",
-          "manifest_sha256": "27ac01c83570036e437abd7f9b60eb74f1bba0358c568f06a634a4918ff07e61",
+          "manifest_sha256": "35a13de42d0d35d4c8b0b047a93ecbc9a7420a72ef772d7d7de5b7af2183d23b",
           "targets": [
             "platform/examples/leak.rs",
             "platform/src/lib.rs",
@@ -696,13 +696,14 @@
             "platform/tests/leak_detection.rs",
             "platform/tests/simulator_window.rs",
             "platform/tests/size_regression.rs",
+            "platform/tests/st7789_wire.rs",
             "platform/tests/wayland_model_vectors.rs",
             "platform/tests/wayland_smoke.rs"
           ],
           "shared_files": [
             {
               "path": "platform/README.md",
-              "sha256": "43de0078bbf2f37751df06cbe83fe12737c662b2b6fbdf5c1f8c945d64759a50"
+              "sha256": "33407a0e263cf30841ee94ee9f0f4877123c506d9ddf7ddab0f7b0bae43576c2"
             }
           ]
         },

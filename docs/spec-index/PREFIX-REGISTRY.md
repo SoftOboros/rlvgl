@@ -36,12 +36,20 @@ not redefine identifier grammar or canonicalization.
 | KI2C | Ira Abbott | `docs/concepts/KI2C-00-CONCEPTS.md` | `docs/concepts/` |
 | LPAR | Ira Abbott | `docs/concepts/LPAR-00-CONCEPTS.md` | `docs/concepts/` |
 | MPY | Ira Abbott | `docs/concepts/MPY-00-CONCEPTS.md` | `docs/concepts/` |
+| PANEL | Ira Abbott | `docs/panel/PANEL-00-CONCEPTS.md` | `docs/panel/`; SPI panel drivers; root concepts ratified 2026-12-22 |
 | QT | Ira Abbott | `docs/qt-support/00-concepts.md` | `docs/qt-support/` |
 | RATATUI | Ira Abbott | `docs/concepts/RATATUI-00-CONCEPTS.md` | `docs/concepts/` |
 | REND | Ira Abbott | `docs/concepts/REND-00-CONCEPTS.md` | `docs/concepts/` |
 | SCTD | Ira Abbott | `docs/concepts/SCTD-00-CONCEPTS.md` | `docs/concepts/` |
 | WID | Ira Abbott | `docs/concepts/WID-00-CONCEPTS.md` | `docs/concepts/` |
 | WLD | Ira Abbott | `docs/wayland/WLD-00-CONCEPTS.md` | `docs/wayland/` |
+
+PANEL was registered on 2026-12-21 by owner direction. The owner's answer on
+the family home was "New family PANEL (Recommended)". Its
+[family errata log](../panel/ERRATA.md) was activated in the same change. The
+prefix collides with no registered prefix or historical alias below.
+Registration ratified no PANEL phase document. The owner ratified PANEL-00
+on 2026-12-22 (PANEL-00 §15 0.4.0).
 
 ## Historical Identifier Aliases
 

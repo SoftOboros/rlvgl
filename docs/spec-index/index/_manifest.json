@@ -24,6 +24,7 @@
     "ki2c",
     "lpar",
     "mpy",
+    "panel",
     "qt-support",
     "ratatui",
     "rend",
@@ -46,7 +47,7 @@
     "chips-ti": 31,
     "concepts": 7,
     "cpy": 334,
-    "crates-ci": 94,
+    "crates-ci": 96,
     "creator": 10,
     "dcb": 56,
     "disco-platform-guide": 1,
@@ -56,6 +57,7 @@
     "ki2c": 90,
     "lpar": 501,
     "mpy": 381,
+    "panel": 64,
     "qt-support": 64,
     "ratatui": 13,
     "rend": 14,
@@ -64,6 +66,6 @@
     "wld": 80
   },
   "schema_version": 2,
-  "total_edges": 1649,
-  "total_objects": 2326
+  "total_edges": 1832,
+  "total_objects": 2392
 }

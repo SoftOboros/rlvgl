@@ -5933,7 +5933,7 @@ dependencies = [
 
 [[package]]
 name = "rlvgl"
-version = "0.2.9"
+version = "0.2.10"
 dependencies = [
  "anyhow",
  "apng",
@@ -6416,7 +6416,7 @@ dependencies = [
 
 [[package]]
 name = "rlvgl-platform"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "base64 0.21.7",
  "bitflags 2.13.1",
