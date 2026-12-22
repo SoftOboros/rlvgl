@@ -57,6 +57,12 @@ esp-alloc 0.12. The older esp-hal 1.0 to 1.2 releases fail to link for the
 ESP32-S3 with Xtensa Rust 1.100.0.0. The exact versions that were built are in
 the committed `Cargo.lock`.
 
+The lockfile also records the versions of the rlvgl crates this example uses
+by path (`rlvgl-core`, `rlvgl-platform`, `rlvgl-widgets`, `rlvgl-api` and
+`rlvgl-audio-meters-core`). When a release changes one of those versions, the
+`--locked` builds below fail until this lockfile is refreshed in the same
+change.
+
 ## Build for the ESP32-S3
 
 You need Espressif's Xtensa Rust toolchain (`espup install`), which provides
