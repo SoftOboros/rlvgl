@@ -1,5 +1,5 @@
 {
-  "edge_count": 46,
+  "edge_count": 47,
   "edges": [
     {
       "edge_type": "cites",
@@ -214,6 +214,13 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
+      "line": 2343,
+      "source": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "target": "INV-PANEL-8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
       "line": 62,
       "source": "docs/crates-ci/CRATES-CI-01B-STAGING-ISOLATION.md",
       "target": "INV-C1"
@@ -326,13 +333,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 51,
+    "amendment": 52,
     "errata": 2,
     "gate": 13,
     "invariant": 7,
-    "rationale": 23
+    "rationale": 24
   },
-  "object_count": 96,
+  "object_count": 98,
   "objects": [
     {
       "attrs": {
@@ -1892,6 +1899,49 @@
       "line": 2127,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.42-rationale",
       "text": "The published `rlvgl-platform` 0.2.7 carries the five ST7789 defects that\nPANEL ERRATA-001 to ERRATA-005 record, and the owner chose to fix the\npublished line now as v0.2.10 rather than wait for 0.3.0. The fix removes\nnothing public and adds `St7789Config`, `init` and `try_flush`, so a\ncompatible 0.2 patch version suffices for `rlvgl-platform`, and the umbrella\ncrate advances to require it. Raising only the root requirement keeps every\nother dependent untouched, which keeps their published packages byte-stable\nunder Gate P's version-drift check. The version bumps change two manifest\nfingerprints, and root `Cargo.toml` is also the workspace descriptor, so its\none new hash appears at both positions. The new wire test adds a target that\nGate P's `P-WORKSPACE-TARGETS` guard rejects until the receipt lists it. The\nREADME updates change the two admitted shared-file fingerprints. Tag `v0.2.9`\nand its three packages were published on 2026-12-22, but the release notes,\nCHANGELOG and README still called v0.2.9 unreleased.\n\nAlternatives considered and rejected:\n\n- **Numbering this 0.1.27 and PCDN-46 on `main`.** Those numbers already mean\n  something else on the 0.3.0 candidate, which would add a second clash on top\n  of the v0.2.9 one. The owner chose the first numbers free on both lines.\n- **Reconciling PCDN-45 and 0.1.26 here.** That needs the candidate's history\n  and belongs to its rebase onto `main`; doing it on a patch release would\n  rewrite earlier entries.\n- **Bumping `rlvgl-widgets` and the demo apps to require 0.2.8.** They do not\n  need the fix, their requirements are already satisfied by 0.2.8, and a bump\n  would add packages, receipt admissions and drift exposure for no change in\n  behavior.\n- **Relying on the workspace test step.** It compiles the wire test to nothing\n  and would pass with zero assertions.\n- **Declaring a `rust-version` for `rlvgl-platform` now.** `main` has no\n  declared-floor rule; that belongs with the candidate's floor work, not a\n  patch release.\n- **Leaving `platform/README.md` unchanged.** It is the crate's published\n  front page, and it did not mention the driver, which now needs `init`\n  before the first flush."
+    },
+    {
+      "attrs": {
+        "author": "Claude, recording I. Abbott's accepted PCDN-50",
+        "change_kind": "semantic",
+        "chronological_rank": 45,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-12-22",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": true,
+        "rev": "0.1.43",
+        "shape": "block",
+        "status": "amended",
+        "summary": "Allocate the v0.2.11 patch-release version, root `rlvgl` only,",
+        "touches": [
+          "§5 v0.2.11 version allocation",
+          "receipt descriptor/manifest and"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 2309,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.43",
+      "text": "Allocate the v0.2.11 patch-release version, root `rlvgl` only,"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "§5 v0.2.11 version allocation",
+          "receipt descriptor/manifest and"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 2309,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.43-rationale",
+      "text": "The example changes no published crate, so no member crate needs a new\nversion. The owner still chose a release, so that the example and its CI\nproof reach `main` through a patch-release pull request with the\ncontributor's credit kept by a merge commit, and the umbrella crate is the\none version that marks it. Bumping the root crate changes its manifest\nfingerprint, which is also the workspace descriptor, so the one new hash\nappears at both positions; the README update changes the root shared-file\nfingerprint. The owner asked for the Xtensa chain in the pipeline with \"at\nleast compile proof\" (\"we will also need the extensa chain in the pipeline\nfor this, right?  Along with some tests?\" and \"or at least compile proof\n...\"), and for the S3 work before any CI image refresh (\"S3 first, refresh\nsecond (Recommended)\"), so the job uses a hosted runner and the esp-rs action\nrather than a new builder image. A compile proof alone shows nothing about\nwhat the example sends, so the host scene test runs in the existing host job.\n\nAlternatives considered and rejected:\n\n- **No release; land the example on `main` directly.** The owner chose a\n  v0.2.11 release, and PANEL `GATE-017` lands PANEL-02 only through the\n  patch-branch route.\n- **Bumping `rlvgl-platform` or another member.** None of them changes; a bump\n  would add packages, receipt admissions and drift exposure for no change in\n  behavior.\n- **Building in the `docker.io/iraa/rlvgl` image.** The image has no Xtensa\n  toolchain; adding one is the later, separate CI refresh.\n- **Downloading and preparing the nightly cohort in the new job.** The Xtensa\n  build does not use that toolchain; preparing it would add a toolchain the\n  job never runs.\n- **A `--manifest-path` build from the repository root.** It misses the\n  example's Cargo configuration and builds a host stub, which passes without\n  compiling the firmware.\n- **Building without `--locked`.** CI would resolve fresh dependency versions\n  on every run, so a new esp-hal patch release could change or break the build\n  with no change in this repository (owner: \"Commit a lockfile\n  (Recommended)\").\n- **Including `examples/esp32-devkits-r` in the job.** It cannot build as\n  shipped (PANEL `GATE-014`)."
     },
     {
       "attrs": {

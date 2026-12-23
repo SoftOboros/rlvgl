@@ -417,6 +417,35 @@ unbumped crate. Changed manifests, driver and READMEs still need fresh Gate P
 proof through existing protected gates. No tag, publication, parent gitlink,
 hardware or phase claim; stop for new PCDN.
 
+Owner-accepted PCDN-50 admits only [CRATES-CI §15 amendment 0.1.43](docs/crates-ci/CRATES-CI-00-CONCEPTS.md).
+Numbered 0.1.43/PCDN-50 as PANEL-00 GATE-017 expects, free on both lines; the
+0.3.0 candidate keeps 0.1.26-0.1.41 and PCDN-45-48, and the v0.2.9 pair still
+needs reconciling when it rebases onto main. v0.2.10 is released (tag as
+published v.0.2.10 at 5cb05cc; rlvgl 0.2.10, rlvgl-platform 0.2.8). Allocate
+v0.2.11: root0.2.10→0.2.11 only ("Bump root rlvgl only (Recommended)"); no
+other version or requirement changes. Edit only the rlvgl node's version in
+/Cargo.lock; it resolves --locked; no other tracked lock names rlvgl. Admit
+only: root Cargo.toml 81bf→126a at descriptor_sha256 and member0, member0
+README 48d7→f196 (release status, example link, and the owner's cleanup:
+"What's New in 0.2.5" section and two heading emoji removed); no target
+changes. The detached example
+examples/esp32s3-st7789 (publish = false, own [workspace], committed
+Cargo.lock per PANEL-00 0.7.0) is in no receipt context. Add exactly one
+ci.yml job `esp32s3-st7789` after `build` (needs nightly-cohort for the frozen
+checkout only; ubuntu-latest, no container; esp-rs/xtensa-toolchain@v1.7.0,
+buildtargets esp32s3, version "1.100.0.0", default false, override true,
+export true, ldproxy false; working-directory examples/esp32s3-st7789,
+`cargo build --release --locked`) and exactly one build step after the ST7789
+wire test:
+`cargo test --manifest-path examples/esp32s3-st7789/Cargo.toml --target x86_64-unknown-linux-gnu --locked --verbose`
+(PANEL GATE-010, GATE-018). Docs: README status and example link, v0.2.11
+notes and index, v0.2.10 recorded released, CHANGELOG, PANEL gate status;
+credit Maxi Boch. Record amendment/mirror first; regenerate the index only with
+make spec-index: exactly twenty-six paths against 5cb05cc, not counting the
+PANEL-00 commits. Change no file packaged by an unbumped crate. Root manifest
+and README still need fresh Gate P proof through existing protected gates. No
+tag, publication, parent gitlink, hardware or phase claim; stop for new PCDN.
+
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
 clippy, doc tests, `no_std` cross-compilation, and `cargo package` dry runs all

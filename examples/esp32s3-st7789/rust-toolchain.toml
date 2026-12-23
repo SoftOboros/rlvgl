@@ -1,0 +1,5 @@
+# rust-toolchain.toml — selects Espressif's `esp` Rust toolchain (Xtensa) for
+# builds started in this directory; the host test overrides it with
+# `cargo +<toolchain>` or runs from the repository root.
+[toolchain]
+channel = "esp"

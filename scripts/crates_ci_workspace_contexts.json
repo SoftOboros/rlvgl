@@ -3,12 +3,12 @@
   "workspaces": [
     {
       "descriptor": "Cargo.toml",
-      "descriptor_sha256": "81bfe751263e57af0973e92fde21050c815a4832c11cac76d7f91cea060f760a",
+      "descriptor_sha256": "126afd9a08251e86768f3f4f899d2744ca34fc0c404f6d9f1a31567b2d38f612",
       "members": [
         {
           "name": "rlvgl",
           "manifest": "Cargo.toml",
-          "manifest_sha256": "81bfe751263e57af0973e92fde21050c815a4832c11cac76d7f91cea060f760a",
+          "manifest_sha256": "126afd9a08251e86768f3f4f899d2744ca34fc0c404f6d9f1a31567b2d38f612",
           "targets": [
             "src/bin/rlvgl_creator/main.rs",
             "src/lib.rs",
@@ -100,7 +100,7 @@
           "shared_files": [
             {
               "path": "README.md",
-              "sha256": "48d7336113d82a20278c15bc3d56da736ca1d0644444c1be6ddb187b443dad1c"
+              "sha256": "f196783495c2e328aedc5d6a184ec43c83f04dc7419700dc89f50987e0078b5a"
             }
           ]
         },

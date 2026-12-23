@@ -7,12 +7,35 @@ CHANGELOG.md - Notes on chip & board database releases.
 
 # Changelog
 
-## v0.2.10 (Unreleased)
+## v0.2.11 (Unreleased)
 
-Status as of **2026-12-22**: patch-release source on top of released v0.2.9.
-It allocates `rlvgl-platform` 0.2.8 and `rlvgl` 0.2.10; every other package
-keeps its released version. This entry does not announce registry
-availability or select a new tag.
+Status as of **2026-12-22**: patch-release source on top of released v0.2.10.
+It allocates only `rlvgl` 0.2.11; every other package keeps its released
+version. This entry does not announce registry availability or select a new
+tag.
+
+- Add the detached example `examples/esp32s3-st7789`: an rlvgl widget scene
+  drawn in bands and flushed to an ST7789 SPI panel from an ESP32-S3 through
+  `St7789Display`, on the esp-hal 1.3 family, with a committed `Cargo.lock`.
+  The example is board-neutral; its pins, bus settings and panel size are
+  unverified, and it has not been run on hardware.
+- Add a CI job that compiles the example for the ESP32-S3 with Xtensa Rust
+  1.100.0.0 (`cargo build --release --locked`), and a `build`-job step that
+  runs its host scene test `tests/scene_wire.rs`, which checks the window
+  framing and the 240 × 240 × 2 pixel bytes on a mock bus.
+- Docs: remove the stale "What's New in 0.2.5" section from the root README
+  (its content stays in this changelog and the v0.2.5 notes) and the "new"
+  emoji from two README headings.
+
+Thanks to [Maxi Boch](https://github.com/maxiboch), whose `aibi_face_demo` in
+the maxi-tools fork the example's pin and bus settings come from. See the
+[v0.2.11 release notes](releases/v0.2.11.md).
+
+## v0.2.10 (2026-12-22)
+
+Released v0.2.9 is preserved. Tag `v.0.2.10` (as published, commit
+`5cb05cc`) published `rlvgl-platform` 0.2.8 and `rlvgl` 0.2.10; every other
+package kept its released version.
 
 - Fix the optional ST7789 driver (`rlvgl-platform` feature `st7789`): window
   address bytes go out as data, not commands; RGB565 green uses the right
@@ -22,7 +45,7 @@ availability or select a new tag.
 - Add `St7789Config`, `St7789Display::init` and `St7789Display::try_flush`.
   Nothing public is removed or renamed.
 - Add the host wire test `platform/tests/st7789_wire.rs` and a CI step that
-  runs it with the `st7789` feature. No hardware bench round has been run.
+  runs it with the `st7789` feature. No hardware bench round had been run.
 
 Thanks to [Maxi Boch](https://github.com/maxiboch), whose driver in the
 maxi-tools fork the fixes are adapted from. See the

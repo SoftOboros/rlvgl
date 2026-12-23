@@ -47,7 +47,7 @@
     "chips-ti": 31,
     "concepts": 7,
     "cpy": 334,
-    "crates-ci": 96,
+    "crates-ci": 98,
     "creator": 10,
     "dcb": 56,
     "disco-platform-guide": 1,
@@ -57,7 +57,7 @@
     "ki2c": 90,
     "lpar": 501,
     "mpy": 381,
-    "panel": 64,
+    "panel": 66,
     "qt-support": 64,
     "ratatui": 13,
     "rend": 14,
@@ -66,6 +66,6 @@
     "wld": 80
   },
   "schema_version": 2,
-  "total_edges": 1832,
-  "total_objects": 2392
+  "total_edges": 1898,
+  "total_objects": 2396
 }

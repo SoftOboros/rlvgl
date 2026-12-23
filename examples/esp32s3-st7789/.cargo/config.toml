@@ -1,0 +1,21 @@
+# .cargo/config.toml — ESP32-S3 build settings for this detached example.
+#
+# Cargo reads this file only when the build runs in this directory (or below);
+# a `--manifest-path` build started from the repository root misses it
+# (PANEL-00 GATE-010). The repository root's `.cargo/config.toml` is merged in
+# as well; it holds only sections for other targets.
+[build]
+target = "xtensa-esp32s3-none-elf"
+
+[target.xtensa-esp32s3-none-elf]
+runner = "espflash flash --monitor --chip esp32s3"
+rustflags = [
+  "-C", "link-arg=-nostartfiles",
+  "-C", "link-arg=-Wl,-Tlinkall.x",
+]
+
+[env]
+ESP_LOG = "info"
+
+[unstable]
+build-std = ["core", "alloc"]
