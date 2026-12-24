@@ -60,10 +60,13 @@ mod readme_crawl;
 mod scope_probe;
 #[allow(dead_code)]
 mod settings_dialog;
+#[cfg(all(feature = "audio", not(doc), not(feature = "zephyr")))]
+mod sram4;
 #[cfg(all(feature = "dma2d", any(target_arch = "arm", target_arch = "aarch64")))]
 mod star_crawl;
 #[allow(dead_code)]
 mod sys_info;
+mod telemetry;
 
 /// Joystick focus state machine for the bare-metal main loop.
 ///
@@ -276,7 +279,7 @@ mod touch_isr {
     /// Wait for a bit in I2C4_ISR with timeout.  Returns false on timeout.
     #[inline]
     unsafe fn i2c4_wait(bit: u32) -> bool {
-        unsafe {
+        {
             for _ in 0..I2C_TIMEOUT {
                 let isr = I2C4.regs().isr.read();
                 if isr & (1 << 4) != 0 {
@@ -340,13 +343,13 @@ mod touch_isr {
             // ── Parse (identical to ft5336.rs:48-79) ──
             let count = (buf[0] & 0x0F).min(5);
             let mut points = [(0u8, 0u8, 0u16, 0u16); 5];
-            for i in 0..count as usize {
+            for (i, point) in points.iter_mut().enumerate().take(count as usize) {
                 let base = 1 + i * 6;
                 let event_flag = buf[base] >> 6;
                 let x = (((buf[base] & 0x0F) as u16) << 8) | buf[base + 1] as u16;
                 let id = buf[base + 2] >> 4;
                 let y = (((buf[base + 2] & 0x0F) as u16) << 8) | buf[base + 3] as u16;
-                points[i] = (id, event_flag, x, y);
+                *point = (id, event_flag, x, y);
             }
             RawTouchSample { count, points }
         }
@@ -612,6 +615,7 @@ pub(crate) fn take_erif() -> bool {
     not(feature = "freertos"),
     any(target_arch = "arm", target_arch = "aarch64")
 ))]
+#[cfg_attr(not(feature = "sctd"), allow(dead_code))] // used by the SCTD binary
 unsafe fn enable_dsi_erif_irq(nvic: &mut cortex_m::peripheral::NVIC) {
     unsafe {
         // Wrapper ERIF is the sole DSI interrupt source used by the render
@@ -707,7 +711,7 @@ mod runtime_serial {
 
     #[inline]
     fn blocking_write_byte(byte: u8) {
-        unsafe {
+        {
             while USART1.regs().isr.read() & ISR_TXE_TXFNF == 0 {}
             USART1.regs().tdr.write(byte as u32);
         }
@@ -797,7 +801,7 @@ mod runtime_serial {
         if TX_HEAD.load(Ordering::Acquire) == TX_TAIL.load(Ordering::Acquire) {
             return;
         }
-        unsafe {
+        {
             let cr1 = USART1.regs().cr1.read();
             USART1.regs().cr1.write(cr1 | CR1_TXEIE_TXFNFIE);
         }
@@ -829,6 +833,7 @@ mod runtime_serial {
         write_bytes(s.as_bytes());
     }
 
+    #[cfg_attr(not(feature = "cpu_stats"), allow(dead_code))] // read by cpu_stats telemetry
     pub fn stats() -> (u16, u16, u16, u16) {
         let rx_depth = depth(
             RX_HEAD.load(Ordering::Acquire),
@@ -844,27 +849,27 @@ mod runtime_serial {
     }
 
     pub unsafe fn irq_handler() {
-        let isr = unsafe { USART1.regs().isr.read() };
+        let isr = USART1.regs().isr.read();
         if isr & ERROR_FLAGS != 0 {
-            unsafe {
+            {
                 USART1.regs().icr.write(ERROR_CLEAR);
             }
         }
 
-        while unsafe { USART1.regs().isr.read() } & ISR_RXNE_RXFNE != 0 {
-            let byte = unsafe { (USART1.regs().rdr.read() & 0xFF) as u8 };
+        while USART1.regs().isr.read() & ISR_RXNE_RXFNE != 0 {
+            let byte = (USART1.regs().rdr.read() & 0xFF) as u8;
             if !push_rx(byte) {
                 RX_DROPPED.fetch_add(1, Ordering::Relaxed);
             }
         }
 
-        while unsafe { USART1.regs().isr.read() } & ISR_TXE_TXFNF != 0 {
+        while USART1.regs().isr.read() & ISR_TXE_TXFNF != 0 {
             if let Some(byte) = pop_tx() {
-                unsafe {
+                {
                     USART1.regs().tdr.write(byte as u32);
                 }
             } else {
-                unsafe {
+                {
                     let cr1 = USART1.regs().cr1.read();
                     USART1.regs().cr1.write(cr1 & !CR1_TXEIE_TXFNFIE);
                 }
@@ -1010,14 +1015,17 @@ pub(crate) mod dma2d_irq {
         ERROR_LATCH.swap(0, Ordering::AcqRel)
     }
 
+    #[cfg_attr(not(feature = "cpu_stats"), allow(dead_code))] // read by cpu_stats telemetry
     pub fn last_cycles() -> u32 {
         LAST_CYCLES.load(Ordering::Acquire)
     }
 
+    #[cfg_attr(not(feature = "cpu_stats"), allow(dead_code))] // read by cpu_stats telemetry
     pub fn max_cycles() -> u32 {
         MAX_CYCLES.load(Ordering::Acquire)
     }
 
+    #[cfg_attr(not(feature = "cpu_stats"), allow(dead_code))] // read by cpu_stats telemetry
     pub fn counts() -> (u16, u16) {
         (
             COMPLETE_COUNT.load(Ordering::Acquire),
@@ -1587,7 +1595,7 @@ fn early_fmc_setup() {
     let fmc = unsafe { &*stm32h7::stm32h747cm7::FMC::ptr() };
     // D3 SRAM telemetry for early FMC init
     unsafe {
-        (0x3800_0200u32 as *mut u32).write_volatile(0xF0C0_0001u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        crate::telemetry::Slot::at(0x3800_0200).write(0xF0C0_0001u32);
     }
     configure_fmc_sdram(fmc);
     // Capture SDCR1, SDTR1, SDSR after init
@@ -1595,10 +1603,10 @@ fn early_fmc_setup() {
         let sdcr1 = (0x5200_4140u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         let sdtr1 = (0x5200_4148u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         let sdsr = (0x5200_4158u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-        (0x3800_0204u32 as *mut u32).write_volatile(sdcr1); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-        (0x3800_0208u32 as *mut u32).write_volatile(sdtr1); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-        (0x3800_020Cu32 as *mut u32).write_volatile(sdsr); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-        (0x3800_0200u32 as *mut u32).write_volatile(0xF0C0_0002u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        crate::telemetry::Slot::at(0x3800_0204).write(sdcr1);
+        crate::telemetry::Slot::at(0x3800_0208).write(sdtr1);
+        crate::telemetry::Slot::at(0x3800_020C).write(sdsr);
+        crate::telemetry::Slot::at(0x3800_0200).write(0xF0C0_0002u32);
     }
 }
 
@@ -1725,8 +1733,8 @@ fn main() -> ! {
     ))]
     {
         // D3 breadcrumb: very first thing in Rust HAL path
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0001u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0001u32);
         }
         // Early spin delay to give debuggers time to attach before
         // peripheral clocks and pin configuration. This is a coarse, cycle-based
@@ -1737,13 +1745,13 @@ fn main() -> ! {
             cortex_m::asm::delay(10_000_000);
         }
 
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0002u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0002u32);
         } // post-delay
         let mut cp = cortex_m::Peripherals::take().unwrap();
         configure_mpu_regions(&mut cp);
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0003u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0003u32);
         } // post-MPU
 
         use core::convert::Infallible;
@@ -1772,9 +1780,9 @@ fn main() -> ! {
         impl SetDutyCycle for HalGpioBacklight {
             fn set_duty_cycle(&mut self, duty: u16) -> Result<(), Self::Error> {
                 if duty == 0 {
-                    let _ = self.0.set_low();
+                    self.0.set_low();
                 } else {
-                    let _ = self.0.set_high();
+                    self.0.set_high();
                 }
                 Ok(())
             }
@@ -1933,7 +1941,7 @@ fn main() -> ! {
         let vos = pwr.smps().vos1().freeze();
         use stm32h7xx_hal::rcc::{PllConfigStrategy, ResetEnable};
         let rcc = RCC.constrain();
-        let mut syscfg = SYSCFG;
+        let syscfg = SYSCFG;
         // FreeRTOS: disable SysTick BEFORE HAL freeze() to prevent the
         // FreeRTOS SysTick handler from running on uninitialized data.
         // The HAL's freeze() enables SysTick for delay functions; even
@@ -1953,10 +1961,14 @@ fn main() -> ! {
             // VCO at 800 MHz (same as sys_ck=400 with P_div=2), avoiding
             // any disturbance to PLL1_P or display timing.
             .pll1_q_ck(200.MHz())
+            // PLL2_P is the SAI kernel clock for both audio paths: SAI1 playback
+            // (MCLK ~150 MHz) and SAI4 PDM capture (2.03 MHz bit clock with
+            // MCKDIV = 37). Without it SAI4 never clocks (DISCO ERRATA-007).
+            .pll2_p_ck(150.MHz())
             .pll2_r_ck(150.MHz())
             // Target ~33 MHz pixel clock for 800x480 panel bring-up
             .pll3_r_ck(32.MHz())
-            .freeze(vos, &mut syscfg);
+            .freeze(vos, &syscfg);
         // HAL freeze() enables SysTick for its delay functions. In
         // FreeRTOS builds, the SysTick vector points to xPortSysTickHandler
         // which operates on uninitialized scheduler data — disable SysTick
@@ -1985,8 +1997,8 @@ fn main() -> ! {
             // Safe to call; function is a no-op in unified builds
             ipc::signal_clocks_ready();
         }
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0005u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0005u32);
         } // pre-gpio-split
         let gpioj = GPIOJ.split(ccdr.peripheral.GPIOJ);
         let gpiog = GPIOG.split(ccdr.peripheral.GPIOG);
@@ -1999,8 +2011,8 @@ fn main() -> ! {
         let gpioc = GPIOC.split(ccdr.peripheral.GPIOC);
         #[cfg(feature = "qspi_flash")]
         let gpiob = GPIOB.split(ccdr.peripheral.GPIOB);
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0006u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0006u32);
         } // post-gpio-split
 
         // ── ADC3 temperature sensor ──────────────────────────────────────
@@ -2089,8 +2101,8 @@ fn main() -> ! {
         af12_high!(gpioi.pi7);
         af12_high!(gpioi.pi9);
         af12_high!(gpioi.pi10);
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0007u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0007u32);
         } // post-FMC-pins
 
         // ── QSPI flash init (MT25TL01G Bank 1) ──────────────────────────
@@ -2127,17 +2139,17 @@ fn main() -> ! {
             // Read and verify JEDEC ID
             match flash.read_id() {
                 Ok(id) => {
-                    unsafe {
+                    {
                         // Breadcrumb: write JEDEC ID to D3 SRAM for debug
-                        let bc = 0x3800_0320u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        bc.write_volatile(
+                        let bc = crate::telemetry::Slot::at(0x3800_0320);
+                        bc.write(
                             0x0F00_0000 | (id[0] as u32) << 16 | (id[1] as u32) << 8 | id[2] as u32,
                         );
                     }
                 }
-                Err(_) => unsafe {
-                    (0x3800_0320u32 as *mut u32).write_volatile(0xDEAD_DEAD); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                },
+                Err(_) => {
+                    crate::telemetry::Slot::at(0x3800_0320).write(0xDEAD_DEAD);
+                }
             }
             flash
         };
@@ -2155,9 +2167,9 @@ fn main() -> ! {
 
         // Panel reset GPIO on PG3 (LCD_RESET)
         let mut panel_reset_hal = gpiog.pg3.into_push_pull_output();
-        let _ = panel_reset_hal.set_low();
-        cortex_m::asm::delay(10_000_00);
-        let _ = panel_reset_hal.set_high();
+        panel_reset_hal.set_low();
+        cortex_m::asm::delay(1_000_000);
+        panel_reset_hal.set_high();
         // Backlight via HAL PWM (feature) or GPIO fallback
         #[cfg(feature = "backlight_pwm")]
         let backlight = {
@@ -2228,12 +2240,12 @@ fn main() -> ! {
             // USART1 config: BRR=868 (100 MHz / 115200), TE+RE+UE+FIFOEN
             let usart1 = 0x4001_1000u32;
             ((usart1 + 0x0C) as *mut u32).write_volatile(868); // BRR // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            ((usart1 + 0x00) as *mut u32) // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+            (usart1 as *mut u32) // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
                 .write_volatile((1 << 29) | (1 << 3) | (1 << 2) | (1 << 0)); // FIFOEN + TE + RE + UE
         }
 
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0010u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0010u32);
         } // pre-display::new
         let mut display = Stm32h747iDiscoDisplay::new(
             blitter,
@@ -2258,8 +2270,8 @@ fn main() -> ! {
                 ALLOC.init_secondary(arena as usize, SCTD_SDRAM_HEAP_SIZE);
             }
         }
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0011u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0011u32);
         } // post-display::new
         // Early serial breadcrumb (serial_puts not yet defined)
         {
@@ -2385,18 +2397,18 @@ fn main() -> ! {
         ipc::init();
 
         // ── I2C4 for FT5336 touch controller (PD12=SCL, PD13=SDA, AF4 OD) ──
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0020u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0020u32);
         } // pre-I2C4
         let _scl = gpiod.pd12.into_alternate_open_drain::<4>();
         let _sda = gpiod.pd13.into_alternate_open_drain::<4>();
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0021u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0021u32);
         } // post-I2C4-pins
-        let mut i2c4 =
+        let i2c4 =
             stm32h7xx_hal::i2c::I2c::i2c4(I2C4, 400.kHz(), ccdr.peripheral.I2C4, &ccdr.clocks);
-        unsafe {
-            (0x3800_0300u32 as *mut u32).write_volatile(0xA11C_0022u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0300).write(0xA11C_0022u32);
         } // post-I2C4-init
         // FT5336 CTRL init deferred — HAL I2C writes hang the bus.
         // Touch needs PG3 reset re-sequencing (separate task).
@@ -2939,96 +2951,88 @@ fn main() -> ! {
 
                                 // ── Load WAV into SDRAM and start playback ──
                                 #[cfg(feature = "audio")]
-                                if let Some(ref name) = wav_name {
-                                    if let Ok(f) = root_dir.open_file_in_dir(
+                                if let Some(ref name) = wav_name
+                                    && let Ok(f) = root_dir.open_file_in_dir(
                                         name.as_str(),
                                         embedded_sdmmc::Mode::ReadOnly,
-                                    ) {
-                                        let mut hdr_buf = [0u8; 256];
-                                        if let Ok(hdr_len) = f.read(&mut hdr_buf) {
-                                            if let Ok(wav_hdr) = rlvgl_platform::parse_wav_header(
-                                                &hdr_buf[..hdr_len],
-                                            ) {
-                                                let pcm_max: usize = 24 * 1024 * 1024;
-                                                let pcm_len = core::cmp::min(
-                                                    wav_hdr.data_length as usize,
-                                                    pcm_max,
+                                    )
+                                {
+                                    let mut hdr_buf = [0u8; 256];
+                                    if let Ok(hdr_len) = f.read(&mut hdr_buf)
+                                        && let Ok(wav_hdr) =
+                                            rlvgl_platform::parse_wav_header(&hdr_buf[..hdr_len])
+                                    {
+                                        let pcm_max: usize = 24 * 1024 * 1024;
+                                        let pcm_len =
+                                            core::cmp::min(wav_hdr.data_length as usize, pcm_max);
+                                        let sdram_dst = AUDIO_PCM_BASE as *mut u8;
+                                        let mut loaded: usize = 0;
+
+                                        // Copy PCM data already in header buffer
+                                        if (wav_hdr.data_offset as usize) < hdr_len {
+                                            let start = wav_hdr.data_offset as usize;
+                                            let avail = hdr_len - start;
+                                            let to_copy = core::cmp::min(avail, pcm_len);
+                                            unsafe {
+                                                core::ptr::copy_nonoverlapping(
+                                                    hdr_buf[start..].as_ptr(),
+                                                    sdram_dst,
+                                                    to_copy,
                                                 );
-                                                let sdram_dst = AUDIO_PCM_BASE as *mut u8;
-                                                let mut loaded: usize = 0;
-
-                                                // Copy PCM data already in header buffer
-                                                if (wav_hdr.data_offset as usize) < hdr_len {
-                                                    let start = wav_hdr.data_offset as usize;
-                                                    let avail = hdr_len - start;
-                                                    let to_copy = core::cmp::min(avail, pcm_len);
-                                                    unsafe {
-                                                        core::ptr::copy_nonoverlapping(
-                                                            hdr_buf[start..].as_ptr(),
-                                                            sdram_dst,
-                                                            to_copy,
-                                                        );
-                                                    }
-                                                    loaded = to_copy;
-                                                }
-                                                // Stream rest into SDRAM
-                                                while loaded < pcm_len && !f.is_eof() {
-                                                    let chunk =
-                                                        core::cmp::min(pcm_len - loaded, 4096);
-                                                    let dst = unsafe {
-                                                        core::slice::from_raw_parts_mut(
-                                                            sdram_dst.add(loaded),
-                                                            chunk,
-                                                        )
-                                                    };
-                                                    match f.read(dst) {
-                                                        Ok(n) if n > 0 => loaded += n,
-                                                        _ => break,
-                                                    }
-                                                }
-                                                audio_pcm_len = loaded as u32;
-
-                                                // Pre-fill DMA double-buffers
-                                                let buf_sz = 4096usize;
-                                                let fill0 = core::cmp::min(buf_sz, loaded);
-                                                let fill1 = core::cmp::min(
-                                                    buf_sz,
-                                                    loaded.saturating_sub(buf_sz),
-                                                );
-                                                unsafe {
-                                                    let buf0 = 0xD048_0000u32 as *mut u8;
-                                                    let buf1 = 0xD048_1000u32 as *mut u8;
-                                                    core::ptr::copy_nonoverlapping(
-                                                        sdram_dst, buf0, fill0,
-                                                    );
-                                                    if fill0 < buf_sz {
-                                                        core::ptr::write_bytes(
-                                                            buf0.add(fill0),
-                                                            0,
-                                                            buf_sz - fill0,
-                                                        );
-                                                    }
-                                                    if fill1 > 0 {
-                                                        core::ptr::copy_nonoverlapping(
-                                                            sdram_dst.add(buf_sz),
-                                                            buf1,
-                                                            fill1,
-                                                        );
-                                                    }
-                                                    if fill1 < buf_sz {
-                                                        core::ptr::write_bytes(
-                                                            buf1.add(fill1),
-                                                            0,
-                                                            buf_sz - fill1,
-                                                        );
-                                                    }
-                                                    cortex_m::asm::dsb();
-                                                }
-
-                                                if audio_player.prepare(&wav_hdr) {
-                                                    audio_player.start(&sai);
-                                                }
                                             }
+                                            loaded = to_copy;
+                                        }
+                                        // Stream rest into SDRAM
+                                        while loaded < pcm_len && !f.is_eof() {
+                                            let chunk = core::cmp::min(pcm_len - loaded, 4096);
+                                            let dst = unsafe {
+                                                core::slice::from_raw_parts_mut(
+                                                    sdram_dst.add(loaded),
+                                                    chunk,
+                                                )
+                                            };
+                                            match f.read(dst) {
+                                                Ok(n) if n > 0 => loaded += n,
+                                                _ => break,
+                                            }
+                                        }
+                                        audio_pcm_len = loaded as u32;
+
+                                        // Pre-fill DMA double-buffers
+                                        let buf_sz = 4096usize;
+                                        let fill0 = core::cmp::min(buf_sz, loaded);
+                                        let fill1 =
+                                            core::cmp::min(buf_sz, loaded.saturating_sub(buf_sz));
+                                        unsafe {
+                                            let buf0 = 0xD048_0000u32 as *mut u8;
+                                            let buf1 = 0xD048_1000u32 as *mut u8;
+                                            core::ptr::copy_nonoverlapping(sdram_dst, buf0, fill0);
+                                            if fill0 < buf_sz {
+                                                core::ptr::write_bytes(
+                                                    buf0.add(fill0),
+                                                    0,
+                                                    buf_sz - fill0,
+                                                );
+                                            }
+                                            if fill1 > 0 {
+                                                core::ptr::copy_nonoverlapping(
+                                                    sdram_dst.add(buf_sz),
+                                                    buf1,
+                                                    fill1,
+                                                );
+                                            }
+                                            if fill1 < buf_sz {
+                                                core::ptr::write_bytes(
+                                                    buf1.add(fill1),
+                                                    0,
+                                                    buf_sz - fill1,
+                                                );
+                                            }
+                                            cortex_m::asm::dsb();
+                                        }
+
+                                        if audio_player.prepare(&wav_hdr) {
+                                            audio_player.start(&sai);
                                         }
                                     }
                                 }
@@ -3111,8 +3115,8 @@ fn main() -> ! {
         // and show up as black blocks while text repaints.
         let (w_fb, h_fb) = display.dimensions();
 
-        unsafe {
-            (0x3800_0664u32 as *mut u32).write_volatile(0xA0A0_0001); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0664).write(0xA0A0_0001);
         }
         // ── Icon strip (right edge, 4 slots) + wings ────────────────────
         // Shared crawl toggle flag — set by info wing favicon callback.
@@ -3191,9 +3195,9 @@ fn main() -> ! {
                     .as_mut()
                     .unwrap()
                     .on_tap = Some(alloc::boxed::Box::new(move |slot| {
-                    unsafe {
-                        let p = 0x3800_06B4u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        p.write_volatile(0x5E00_0000 | slot as u32);
+                    {
+                        let p = crate::telemetry::Slot::at(0x3800_06B4);
+                        p.write(0x5E00_0000 | slot as u32);
                     }
                     cm.borrow_mut().toggle_visible();
                 }));
@@ -3261,9 +3265,9 @@ fn main() -> ! {
                 .as_mut()
                 .unwrap()
                 .on_tap = Some(alloc::boxed::Box::new(move |_| {
-                unsafe {
-                    let p = 0x3800_06B0u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    p.write_volatile(0x1F00_0000);
+                {
+                    let p = crate::telemetry::Slot::at(0x3800_06B0);
+                    p.write(0x1F00_0000);
                 }
                 cip.borrow_mut().toggle();
             }));
@@ -3275,9 +3279,9 @@ fn main() -> ! {
                 .as_mut()
                 .unwrap()
                 .on_tap = Some(alloc::boxed::Box::new(move |_| {
-                unsafe {
-                    let p = 0x3800_06B0u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    p.write_volatile(0x1F00_0001);
+                {
+                    let p = crate::telemetry::Slot::at(0x3800_06B0);
+                    p.write(0x1F00_0001);
                 }
                 lsp.borrow_mut().toggle();
             }));
@@ -3290,9 +3294,9 @@ fn main() -> ! {
                 .as_mut()
                 .unwrap()
                 .on_tap = Some(alloc::boxed::Box::new(move |_| {
-                unsafe {
-                    let p = 0x3800_06B0u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    p.write_volatile(0x1F00_0002);
+                {
+                    let p = crate::telemetry::Slot::at(0x3800_06B0);
+                    p.write(0x1F00_0002);
                 }
                 cf.set(true);
             }));
@@ -3305,9 +3309,9 @@ fn main() -> ! {
                 .as_mut()
                 .unwrap()
                 .on_tap = Some(alloc::boxed::Box::new(move |_| {
-                unsafe {
-                    let p = 0x3800_06B0u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    p.write_volatile(0x1F00_0003);
+                {
+                    let p = crate::telemetry::Slot::at(0x3800_06B0);
+                    p.write(0x1F00_0003);
                 }
                 sf.set(true);
             }));
@@ -3386,9 +3390,9 @@ fn main() -> ! {
                     fbp.borrow_mut().hide();
                     iw.borrow_mut().close();
                     let vis = sw.borrow_mut().toggle_visible();
-                    unsafe {
-                        let p = 0x3800_06A0u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        p.write_volatile(if vis { 0x5E77_0001 } else { 0x5E77_0000 });
+                    {
+                        let p = crate::telemetry::Slot::at(0x3800_06A0);
+                        p.write(if vis { 0x5E77_0001 } else { 0x5E77_0000 });
                     }
                 }));
 
@@ -3436,9 +3440,9 @@ fn main() -> ! {
                     fbp3.borrow_mut().hide();
                     sw2.borrow_mut().close();
                     let vis = iw2.borrow_mut().toggle_visible();
-                    unsafe {
-                        let p = 0x3800_06A4u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        p.write_volatile(if vis { 0x1AF0_0001 } else { 0x1AF0_0000 });
+                    {
+                        let p = crate::telemetry::Slot::at(0x3800_06A4);
+                        p.write(if vis { 0x1AF0_0001 } else { 0x1AF0_0000 });
                     }
                 }));
 
@@ -3498,8 +3502,8 @@ fn main() -> ! {
         }
 
         serial_puts("PRE-FB2\r\n");
-        unsafe {
-            (0x3800_0664u32 as *mut u32).write_volatile(0xA0A0_0003); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0664).write(0xA0A0_0003);
         }
         let fb_bytes = (w_fb * h_fb * 4) as usize;
         const SDRAM_BANK_STRIDE: u32 = 0x0080_0000;
@@ -3561,9 +3565,9 @@ fn main() -> ! {
         }
 
         // Telemetry: write both fb addresses
-        unsafe {
-            (0x3800_0620u32 as *mut u32).write_volatile(display.front_phys().raw()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x3800_0624u32 as *mut u32).write_volatile(display.back_phys().raw()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0620).write(display.front_phys().raw());
+            crate::telemetry::Slot::at(0x3800_0624).write(display.back_phys().raw());
         }
 
         // Save a pristine copy of the desktop framebuffer so we can restore
@@ -3594,11 +3598,11 @@ fn main() -> ! {
         };
 
         // D3 breadcrumb: entering main loop
-        unsafe {
-            (0x3800_0600u32 as *mut u32).write_volatile(0x1C1C_0001); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0600).write(0x1C1C_0001);
         }
-        unsafe {
-            (0x3800_0664u32 as *mut u32).write_volatile(0xA0A0_0004); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(0x3800_0664).write(0xA0A0_0004);
         }
         serial_puts("rlvgl: input proof loop started\r\n");
 
@@ -3622,21 +3626,21 @@ fn main() -> ! {
         const TELEM_IDX_ADDR: u32 = 0x3800_06F0;
         const TELEM_DUMP_TICK: u32 = 0x3800_06F4;
 
-        unsafe {
-            (TELEM_IDX_ADDR as *mut u32).write_volatile(0); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (TELEM_DUMP_TICK as *mut u32).write_volatile(0); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        {
+            crate::telemetry::Slot::at(TELEM_IDX_ADDR).write(0);
+            crate::telemetry::Slot::at(TELEM_DUMP_TICK).write(0);
         }
 
         fn telem_log(tick: u32, code: u32, x: i32, y: i32) {
-            unsafe {
-                let idx = (TELEM_IDX_ADDR as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+            {
+                let idx = crate::telemetry::Slot::at(TELEM_IDX_ADDR).read();
                 let slot = idx % TELEM_ENTRIES;
                 let base = TELEM_BASE + slot * TELEM_ENTRY_WORDS * 4;
-                (base as *mut u32).write_volatile(tick); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                ((base + 4) as *mut u32).write_volatile(code); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                ((base + 8) as *mut u32).write_volatile(x as u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                ((base + 12) as *mut u32).write_volatile(y as u32); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                (TELEM_IDX_ADDR as *mut u32).write_volatile(idx + 1); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                crate::telemetry::Slot::at(base).write(tick);
+                crate::telemetry::Slot::at(base + 4).write(code);
+                crate::telemetry::Slot::at(base + 8).write(x as u32);
+                crate::telemetry::Slot::at(base + 12).write(y as u32);
+                crate::telemetry::Slot::at(TELEM_IDX_ADDR).write(idx + 1);
             }
         }
 
@@ -3723,22 +3727,22 @@ fn main() -> ! {
         let mut mic_capture = rlvgl_platform::mic_capture::MicCapture::new();
         #[cfg(feature = "audio")]
         let mut audio_scope = audio_scope::AudioScope::new();
-        // SRAM4 addresses for PDM DMA buffers and PCM output
+        // PCM scratch in CM7-owned SRAM4, claimed once (DISCO ERRATA-006);
+        // the PDM banks are claimed when the scope first starts.
         #[cfg(feature = "audio")]
-        const PDM_BUF0_ADDR: u32 = 0x3800_0800;
-        #[cfg(feature = "audio")]
-        const PDM_BUF1_ADDR: u32 = 0x3800_0C00;
-        #[cfg(feature = "audio")]
-        const PDM_BUF_LEN: usize = 512; // halfwords per buffer
-        #[cfg(feature = "audio")]
-        const PCM_OUT_ADDR: u32 = 0x3800_1000;
-        #[cfg(feature = "audio")]
-        const PCM_OUT_LEN: usize = 1080;
-        // Per-frame PCM accumulator
+        let pcm_out: &'static mut [i16] = sram4::PCM_OUT
+            .claim([0; sram4::PCM_OUT_LEN])
+            .expect("PCM scratch is claimed only here");
+        // The scope's 720 points: a rolling window of the most recent PCM
+        // samples, newest at the right. One or two PDM banks (128 to 256
+        // samples) arrive per frame, so drawing only the new ones left most
+        // of the trace flat (DISCO ERRATA-008).
         #[cfg(feature = "audio")]
         let mut pcm_frame_buf = [0i16; 720];
+        // `MicCapture::init` takes the SRAM4 PDM banks as `&'static mut`; create
+        // them once, on first activation (DISCO ERRATA-004).
         #[cfg(feature = "audio")]
-        let mut pcm_frame_count: usize = 0;
+        let mut mic_initialized = false;
 
         scope_probe::init();
 
@@ -3791,17 +3795,17 @@ fn main() -> ! {
             // PJ0 is now driven by ISR (ERIF→LOW) and present() (→HIGH).
             // No polling — shows exact scan window without main-loop jitter.
             // Loop heartbeat
-            unsafe {
-                let prev = (0x3800_0660u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                (0x3800_0660u32 as *mut u32).write_volatile(prev.wrapping_add(1)); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+            {
+                let prev = crate::telemetry::Slot::at(0x3800_0660).read();
+                crate::telemetry::Slot::at(0x3800_0660).write(prev.wrapping_add(1));
             }
             // Handle CM4 commands
-            if let Some(cmd) = ipc::cmd_pop() {
-                if cmd.kind == ipc::CmdKind::SetBacklight as u32 {
-                    let duty = (cmd.a & 0xFFFF) as u16;
-                    let level = if duty < 512 { 0 } else { u16::MAX };
-                    display.set_brightness(level);
-                }
+            if let Some(cmd) = ipc::cmd_pop()
+                && cmd.kind == ipc::CmdKind::SetBacklight as u32
+            {
+                let duty = (cmd.a & 0xFFFF) as u16;
+                let level = if duty < 512 { 0 } else { u16::MAX };
+                display.set_brightness(level);
             }
 
             // ── Poll audio player ──
@@ -3846,28 +3850,17 @@ fn main() -> ! {
 
             // ── Poll mic capture for audio scope ──
             #[cfg(feature = "audio")]
-            if audio_scope.is_active() {
-                if let Some(buf_idx) = mic_capture.poll_ready() {
-                    let pdm_buf: &[u16] = if buf_idx == 0 {
-                        unsafe {
-                            core::slice::from_raw_parts(PDM_BUF0_ADDR as *const u16, PDM_BUF_LEN)
-                        }
-                    } else {
-                        unsafe {
-                            core::slice::from_raw_parts(PDM_BUF1_ADDR as *const u16, PDM_BUF_LEN)
-                        }
-                    };
-                    let pcm_out = unsafe {
-                        core::slice::from_raw_parts_mut(PCM_OUT_ADDR as *mut i16, PCM_OUT_LEN)
-                    };
-                    let count = mic_capture.filter().process(pdm_buf, pcm_out);
-                    let remaining = 720usize.saturating_sub(pcm_frame_count);
-                    let to_copy = count.min(remaining);
-                    if to_copy > 0 {
-                        pcm_frame_buf[pcm_frame_count..pcm_frame_count + to_copy]
-                            .copy_from_slice(&pcm_out[..to_copy]);
-                        pcm_frame_count += to_copy;
-                    }
+            if audio_scope.is_active()
+                && let Some(buf_idx) = mic_capture.poll_ready()
+            {
+                let count = mic_capture.process_ready(buf_idx, pcm_out);
+                let window = pcm_frame_buf.len();
+                let new = &pcm_out[..count];
+                if new.len() >= window {
+                    pcm_frame_buf.copy_from_slice(&new[new.len() - window..]);
+                } else if !new.is_empty() {
+                    pcm_frame_buf.copy_within(new.len().., 0);
+                    pcm_frame_buf[window - new.len()..].copy_from_slice(new);
                 }
             }
 
@@ -4088,13 +4081,13 @@ fn main() -> ! {
 
             // ── Poll button (PC13 — the one with the pole) ──
             if let Some(evt) = button_input.poll() {
-                unsafe {
+                {
                     let code: u32 = match &evt {
                         Event::KeyDown { .. } => 0x4200_0001,
                         Event::KeyUp { .. } => 0x4200_8000,
                         _ => 0x4200_FFFF,
                     };
-                    (0x3800_0630u32 as *mut u32).write_volatile(code); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_0630).write(code);
                 }
                 if matches!(evt, Event::KeyDown { .. }) {
                     serial_puts("BTN: PRESS\r\n");
@@ -4111,7 +4104,7 @@ fn main() -> ! {
 
             // ── Poll joystick (PK2-PK6 — the flat pad) ──
             if let Some(evt) = joystick.poll() {
-                unsafe {
+                {
                     let code: u32 = match &evt {
                         Event::KeyDown { key } => {
                             0x4A00_0000
@@ -4127,7 +4120,7 @@ fn main() -> ! {
                         Event::KeyUp { .. } => 0x4A00_8000,
                         _ => 0x4A00_FFFF,
                     };
-                    (0x3800_0634u32 as *mut u32).write_volatile(code); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_0634).write(code);
                 }
                 if let Event::KeyDown { ref key } = evt {
                     let label = match key {
@@ -4496,10 +4489,8 @@ fn main() -> ! {
                     static mut CM_WAS: bool = false; // rlvgl-discipline: allow(static_mut)
                     if cm_vis != unsafe { CM_WAS } {
                         dirty_frames = 4;
-                        if !cm_vis {
-                            if let Some(b) = config_menu.borrow().last_panel_bounds() {
-                                compositor.mark_pristine_restore(b);
-                            }
+                        if !cm_vis && let Some(b) = config_menu.borrow().last_panel_bounds() {
+                            compositor.mark_pristine_restore(b);
                         }
                         unsafe {
                             CM_WAS = cm_vis;
@@ -4606,25 +4597,17 @@ fn main() -> ! {
                         if star_crawl.is_active() {
                             star_crawl.deactivate();
                         }
-                        mic_capture.init(
-                            unsafe {
-                                core::slice::from_raw_parts_mut(
-                                    PDM_BUF0_ADDR as *mut u16,
-                                    PDM_BUF_LEN,
-                                )
-                            },
-                            unsafe {
-                                core::slice::from_raw_parts_mut(
-                                    PDM_BUF1_ADDR as *mut u16,
-                                    PDM_BUF_LEN,
-                                )
-                            },
-                            64,
-                            1,
-                            37,
-                        );
+                        if !mic_initialized {
+                            // The banks live in CM7-owned SRAM4 (BDMA reaches only
+                            // SRAM4) and are handed out once; `mic_capture` owns them.
+                            let [pdm0, pdm1] = sram4::PDM_BANKS
+                                .claim([[0; sram4::PDM_BUF_LEN]; 2])
+                                .expect("PDM banks are claimed only here");
+                            mic_capture.init(pdm0, pdm1, 64, 1, 37);
+                            mic_initialized = true;
+                        }
                         mic_capture.start();
-                        pcm_frame_count = 0;
+                        pcm_frame_buf.fill(0);
                         audio_scope.activate();
                         render_active = true;
                     }
@@ -4669,48 +4652,44 @@ fn main() -> ! {
                 tick_count += 1;
                 // Telemetry at 0x3800_0604..0x3800_0640
                 unsafe {
-                    (0x3800_0604u32 as *mut u32).write_volatile(evt_count); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    (0x3800_0608u32 as *mut u32).write_volatile(tick_count); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    (0x3800_060Cu32 as *mut u32).write_volatile(render_count); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_0604).write(evt_count);
+                    crate::telemetry::Slot::at(0x3800_0608).write(tick_count);
+                    crate::telemetry::Slot::at(0x3800_060C).write(render_count);
                     let telem = ((dirty_frames as u32) << 16)
                         | ((was_visible as u32) << 8)
                         | (event_win.borrow().is_visible() as u32);
-                    (0x3800_0610u32 as *mut u32).write_volatile(telem); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    (0x3800_0614u32 as *mut u32).write_volatile(display.back_phys().raw()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    (0x3800_0618u32 as *mut u32) // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        .write_volatile((0x5000_10ACu32 as *const u32).read_volatile()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_0610).write(telem);
+                    crate::telemetry::Slot::at(0x3800_0614).write(display.back_phys().raw());
+                    crate::telemetry::Slot::at(0x3800_0618)
+                        .write((0x5000_10ACu32 as *const u32).read_volatile()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
                     // Cortex-M fault registers
                     let cfsr = (0xE000_ED28u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    (0x3800_0638u32 as *mut u32).write_volatile(cfsr); // CFSR // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_0638).write(cfsr); // CFSR
                     let mmfar = (0xE000_ED38u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                    (0x3800_063Cu32 as *mut u32).write_volatile(mmfar); // MMFAR/BFAR // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_063C).write(mmfar); // MMFAR/BFAR
                     // LTDC ISR — FUIF (bit 1) / LIF (bit 0)
-                    (0x3800_0640u32 as *mut u32) // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        .write_volatile((0x5000_1038u32 as *const u32).read_volatile()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    crate::telemetry::Slot::at(0x3800_0640)
+                        .write((0x5000_1038u32 as *const u32).read_volatile()); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
                     // EventWindow entry count for debugging
-                    (0x3800_0644u32 as *mut u32) // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                        .write_volatile(event_win.borrow().entry_count() as u32);
+                    crate::telemetry::Slot::at(0x3800_0644)
+                        .write(event_win.borrow().entry_count() as u32);
 
                     // Dump event telemetry ring over serial every ~1s (6 ticks)
-                    let last_dump = (TELEM_DUMP_TICK as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                    let last_dump = crate::telemetry::Slot::at(TELEM_DUMP_TICK).read();
                     if tick_count - last_dump >= 180 {
                         // ~30s at 6Hz
-                        let idx = (TELEM_IDX_ADDR as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                        let idx = crate::telemetry::Slot::at(TELEM_IDX_ADDR).read();
                         if idx > 0 {
                             let dump_count = idx.min(TELEM_ENTRIES);
-                            let start = if idx > TELEM_ENTRIES {
-                                idx - TELEM_ENTRIES
-                            } else {
-                                0
-                            };
+                            let start = idx.saturating_sub(TELEM_ENTRIES);
                             serial_puts("TELEM:");
                             for i in start..start + dump_count {
                                 let slot = i % TELEM_ENTRIES;
                                 let base = TELEM_BASE + slot * TELEM_ENTRY_WORDS * 4;
-                                let t = (base as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                                let code = ((base + 4) as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                                let x = ((base + 8) as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-                                let y = ((base + 12) as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                                let t = crate::telemetry::Slot::at(base).read();
+                                let code = crate::telemetry::Slot::at(base + 4).read();
+                                let x = crate::telemetry::Slot::at(base + 8).read();
+                                let y = crate::telemetry::Slot::at(base + 12).read();
                                 // Format: " T:code:x:y"
                                 use core::fmt::Write;
                                 let mut buf = alloc::string::String::new();
@@ -4720,9 +4699,9 @@ fn main() -> ! {
                             }
                             serial_puts("\r\n");
                             // Reset ring
-                            (TELEM_IDX_ADDR as *mut u32).write_volatile(0); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                            crate::telemetry::Slot::at(TELEM_IDX_ADDR).write(0);
                         }
-                        (TELEM_DUMP_TICK as *mut u32).write_volatile(tick_count); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                        crate::telemetry::Slot::at(TELEM_DUMP_TICK).write(tick_count);
                     }
                 }
 
@@ -4927,11 +4906,6 @@ fn main() -> ! {
                     // ── Audio scope render ──
                     #[cfg(feature = "audio")]
                     {
-                        if pcm_frame_count < 720 {
-                            for i in pcm_frame_count..720 {
-                                pcm_frame_buf[i] = 0;
-                            }
-                        }
                         match audio_scope.tick(&pcm_frame_buf, back as *mut u8, w, h) {
                             audio_scope::StepResult::Idle => {
                                 render_active = false;
@@ -4941,7 +4915,6 @@ fn main() -> ! {
                             }
                             audio_scope::StepResult::FrameReady => {
                                 frame_ready = true;
-                                pcm_frame_count = 0;
                             }
                         }
                     }
@@ -5051,7 +5024,7 @@ fn main() -> ! {
                 }
 
                 // Frame timing report every 10 renders
-                if frame_ready && render_count % 10 == 0 {
+                if frame_ready && render_count.is_multiple_of(10) {
                     let total_us = t_done.wrapping_sub(t_frame_start) / 400;
                     let fuif = display.check_fifo_underrun();
                     serial_puts("R:");
@@ -5716,7 +5689,7 @@ pub extern "C" fn rlvgl_app_main() -> ! {
 
         // Framebuffer content: read from pre-stored CFBAR (0x24070128)
         // (Live LTDC reads are aliased to GCR after LTDCEN)
-        let cfbar = unsafe { (0x2407_0128u32 as *const u32).read_volatile() }; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        let cfbar = unsafe { crate::telemetry::Slot::at(0x2407_0128).read() };
         if cfbar >= 0x2400_0000 && cfbar < 0x2408_0000 {
             sh_hexdump("Framebuffer (AXI SRAM)", cfbar, 64);
         } else if cfbar >= 0xC000_0000 {
@@ -5892,7 +5865,7 @@ pub extern "C" fn rlvgl_app_main() -> ! {
             if frame_counter % (FRAME_HZ * 30) == FRAME_HZ {
                 sh_println("\n── Periodic SDRAM check ──");
                 // CFBAR is at LTDC+0xAC (aliased after LTDCEN — use pre-stored value)
-                let cfbar = unsafe { (0x2407_0128u32 as *const u32).read_volatile() }; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                let cfbar = unsafe { crate::telemetry::Slot::at(0x2407_0128).read() };
                 sh_hexdump("FB snapshot", cfbar, 16);
                 sh_reg("WISR  ", 0x5000_040C);
                 sh_reg("WCR   ", 0x5000_0404);

@@ -40,6 +40,7 @@ legacy document cannot be used as a shortcut around that gate.
 | KI2C family errata | [`docs/concepts/KI2C-ERRATA.md`](../concepts/KI2C-ERRATA.md) |
 | WLD family errata | [`docs/wayland/ERRATA.md`](../wayland/ERRATA.md) |
 | CRATES-CI family errata | [`docs/crates-ci/ERRATA.md`](../crates-ci/ERRATA.md) |
+| DISCO family errata | [`docs/disco-platform-guide/ERRATA.md`](../disco-platform-guide/ERRATA.md) |
 | PANEL family errata | [`docs/panel/ERRATA.md`](../panel/ERRATA.md) |
 | Existing family errata | `docs/beetle-esp32p4/ERRATA.md` and `docs/disco-test-and-debug/ERRATA.md` |
 
@@ -66,11 +67,12 @@ an empty or absent historical log is not evidence that no prior issue existed.
 | KI2C | `docs/concepts/KI2C-00-CONCEPTS.md` | KI2C family errata activated 2026-10-06. KI2C-07 received its current §15 scope bridge for owner-ratified identity-only RLVGL smoke with existing reporting. Physical conformance remains hardware-blocked; temperature-dependent CCPS work has separate validation gates. |
 | LPAR | `docs/concepts/LPAR-00-CONCEPTS.md` | Later phases are current-shape; the three legacy change-log bridges below remain explicit migration work. |
 | MPY | `docs/concepts/MPY-00-CONCEPTS.md` | MPY-01 through MPY-05 are ratified. Native substrate evidence is separate from complete wire/interpreter/board conformance; MPY-04-017 remains proposal-only. Owner decisions 2026-10-06 accept neutral subscription metadata, atomic full-page preparation and owning-Stage revision advancement for actual subscription changes; implementation and fresh handoff remain open. MPY-06/07 are owner-accepted but unratified; MPY-08/09 remain Draft. |
-| PANEL | `docs/panel/PANEL-00-CONCEPTS.md` | New family registered 2026-12-21 by owner direction ("New family PANEL (Recommended)"); current-shape root and family errata activated together. PANEL-00 was ratified 2026-12-22 (owner: "Ratify") and covers the ST7789 driver fixes and an ESP32-S3 example from the maxi-tools/rlvgl fork; the driver fix is to land in the v0.2.10 patch release (owner direction 2026-12-22, superseding "after 0.3.0"). All PANEL-00 PCDNs are owner-resolved. PANEL-01 shipped in v0.2.10 (merged 2026-12-22) and resolved ERRATA-001 through ERRATA-005 on host wire evidence. Revision 0.5.0, which carries PANEL-02 (the ESP32-S3 example) into the v0.2.11 patch release with a CI compile proof and a host scene test, was ratified 2026-12-22 (owner: "Ratify", PANEL-00 §15 0.6.0); its version allocation and CI admissions are owed by CRATES-CI. Revision 0.7.0, amended and ratified 2026-12-22 by the owner's answers ("Move to esp-hal 1.3 (Recommended)"; "Commit a lockfile (Recommended)", PANEL-00 §15 0.7.0), pins the example to the esp-hal 1.3 family and has it commit its `Cargo.lock`, built with `--locked` in CI. Ratification allocates no version. |
+| PANEL | `docs/panel/PANEL-00-CONCEPTS.md` | New family registered 2026-12-21 by owner direction ("New family PANEL (Recommended)"); current-shape root and family errata activated together. PANEL-00 was ratified 2026-12-22 (owner: "Ratify") and covers the ST7789 driver fixes and an ESP32-S3 example from the maxi-tools/rlvgl fork; the driver fix is to land in the v0.2.10 patch release (owner direction 2026-12-22, superseding "after 0.3.0"). All PANEL-00 PCDNs are owner-resolved. PANEL-01 shipped in v0.2.10 (merged 2026-12-22) and resolved ERRATA-001 through ERRATA-005 on host wire evidence. Revision 0.5.0, which carries PANEL-02 (the ESP32-S3 example) into the v0.2.11 patch release with a CI compile proof and a host scene test, was ratified 2026-12-22 (owner: "Ratify", PANEL-00 §15 0.6.0); its version allocation and CI admissions are owed by CRATES-CI. Revision 0.7.0, amended and ratified 2026-12-22 by the owner's answers ("Move to esp-hal 1.3 (Recommended)"; "Commit a lockfile (Recommended)", PANEL-00 §15 0.7.0), pins the example to the esp-hal 1.3 family and has it commit its `Cargo.lock`, built with `--locked` in CI. Ratification allocates no version. PANEL-02 landed in v0.2.11 (merged 2026-12-23 as `87d6a1f`; CRATES-CI §15 0.1.43 made the allocation and CI admissions), on a CI compile proof and host byte evidence only (PANEL-00 §15 0.7.2). |
 | QT | `docs/qt-support/00-concepts.md` | Current-shape family; create family errata before the next material amendment. |
 | RATATUI / SCTD | Their respective `docs/concepts/*-00-CONCEPTS.md` roots | Current-shape family documents; create a family errata log before the next material amendment. |
 | WLD | `docs/wayland/WLD-00-CONCEPTS.md` | Current-shape family with local errata; WLD-00/01 are ratified and all five root PCDNs are resolved. WLD-01 acceptance evidence remains incomplete; WLD-02 stays Draft pending its prerequisites and ratification. |
-| CHIPS-* / DISCO-* | Their canonical `chipdb/` and `docs/disco-*/` roots | Existing local documentation remains a legacy baseline until each family activates its current-SBC errata and amendment workflow. |
+| CHIPS-* | Their canonical `chipdb/` roots | Existing local documentation remains a legacy baseline until each family activates its current-SBC errata and amendment workflow. |
+| DISCO | `docs/disco-platform-guide/README.md` | DISCO family errata activated 2026-11-14 with two entries on the Register-Mashing Discipline (rule 7 enforcement, open; target Clippy coverage, diagnosed). The guide chapters remain a legacy baseline; activation ratifies no phase document and authorizes no behavior change. The `DSIM-ERRATA-*` log under `docs/disco-test-and-debug/` is unchanged. |
 
 ## Explicit Legacy Bridges
 
@@ -126,12 +128,12 @@ new behavior change.
   blocks only the specific CCPS dependencies requiring it, not generic RLVGL release.
 - **PANEL:** PANEL-00 is ratified (2026-12-22; revision 0.5.0 ratified the same
   day, §15 0.6.0) and its PCDNs are owner-resolved. PANEL-01 landed in v0.2.10.
-  PANEL-02 lands in v0.2.11 and needs: the `v0.2.11` patch branch and its pull
-  request into main, merged as a merge commit; CRATES-CI amendments allocating
-  root `rlvgl` 0.2.11 and admitting the Xtensa compile-proof job and the host
-  scene-test step; and a bench round on an identified board before any hardware
-  claim. A community crates page for outside `rlvgl-…` crates is a PANEL-02
-  obligation.
+  PANEL-02 landed in v0.2.11 (pull request #234, merge commit `87d6a1f`,
+  2026-12-23) and met `GATE-010`, `GATE-013`, `GATE-017` and `GATE-018`. Still
+  open: the datasheet check (`GATE-009`); a bench round on an identified board
+  before any hardware claim (`GATE-011`); the `examples/esp32-devkits-r` filing
+  (`GATE-014`); the TEST-STRATEGY smoke row (`GATE-015`); and the community
+  crates page for outside `rlvgl-…` crates (`GATE-016`).
 - **Legacy bridges:** The three LPAR documents above still require their §15 bridge before
   their next material amendment; KI2C-07 completed its bridge on 2026-10-06. This is a documentation migration, not a
   license to change their frozen behavior.

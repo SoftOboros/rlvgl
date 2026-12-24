@@ -7,6 +7,9 @@
 //! controller. Backlight PWM and panel reset control are wired through
 //! `embedded-hal` traits.
 
+// Register offsets and fields are spelled out, zeros included, to mirror the
+// reference manual one-to-one.
+#![allow(clippy::identity_op)]
 #[cfg(all(
     feature = "stm32h747i_disco",
     any(target_arch = "arm", target_arch = "aarch64")
@@ -48,6 +51,28 @@ use stm32h7::stm32h747cm7::{DSIHOST, LTDC};
 use core::fmt::Write as _;
 #[cfg(feature = "semihosting")]
 use cortex_m_semihosting::hio;
+
+/// Fixed-address diagnostic words that probe-rs reads during DISCO bring-up
+/// (DISCO ERRATA-006). They land in D3 SRAM4 (`D3_TELEM`) and the
+/// `D1_DIAG` window of the DISCO example's `memory.x`. Writes happen only with
+/// the `disco_diag` feature: a downstream firmware's own linker may use those
+/// addresses, so a default build writes nothing.
+mod diag {
+    /// Write one diagnostic word at `addr`; a no-op without `disco_diag`.
+    #[inline(always)]
+    pub(super) fn put(addr: u32, val: u32) {
+        #[cfg(feature = "disco_diag")]
+        // SAFETY: with `disco_diag` the firmware's linker reserves `D3_TELEM`
+        // (`0x3800_0000`..`0x07FF`) and `D1_DIAG` (`0x2407_0000`..`0x01FF`) for
+        // these words (DISCO `memory.x`); nothing else is placed there, and a
+        // word write is atomic on the CM7, so a concurrent probe read is benign.
+        unsafe {
+            (addr as *mut u32).write_volatile(val); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        }
+        #[cfg(not(feature = "disco_diag"))]
+        let _ = (addr, val);
+    }
+}
 
 // Simple SDRAM bump allocator for framebuffer and large blocks.
 // Not thread-safe; intended for early boot allocations only.
@@ -182,14 +207,11 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         }
         for (i, buf) in self.staging_pool.iter_mut().enumerate() {
             if !buf.in_use {
-                if let Some(p) = sdram_alloc::alloc_bytes(size, 32) {
-                    buf.ptr = p;
-                    buf.cap = size;
-                    buf.in_use = true;
-                    return Some((i, buf.ptr));
-                } else {
-                    return None;
-                }
+                let p = sdram_alloc::alloc_bytes(size, 32)?;
+                buf.ptr = p;
+                buf.cap = size;
+                buf.in_use = true;
+                return Some((i, buf.ptr));
             }
         }
         None
@@ -225,9 +247,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         // can read them to diagnose how far boot progresses.
         #[inline(always)]
         fn d3(slot: u32, val: u32) {
-            unsafe {
-                ((0x3800_0100u32 + slot * 4) as *mut u32).write_volatile(val); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            }
+            diag::put(0x3800_0100 + slot * 4, val);
         }
         d3(0, 0xB007_0001); // entered new()
 
@@ -269,6 +289,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             const U1_ISR: *const u32 = (0x4001_1000 + 0x1C) as *const u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             const U1_TDR: *mut u32 = (0x4001_1000 + 0x28) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             for b in s.bytes() {
+                // SAFETY: volatile USART debug output at fixed addresses (always mapped);
+                // interleaving with another writer garbles text but cannot corrupt memory.
                 unsafe {
                     while U8_ISR.read_volatile() & (1 << 7) == 0 {}
                     U8_TDR.write_volatile(b as u32);
@@ -283,6 +305,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             const U1_ISR: *const u32 = (0x4001_1000 + 0x1C) as *const u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             const U1_TDR: *mut u32 = (0x4001_1000 + 0x28) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             const HEX: &[u8; 16] = b"0123456789abcdef";
+            // SAFETY: volatile USART debug output at fixed addresses (always mapped);
+            // interleaving with another writer garbles text but cannot corrupt memory.
             unsafe {
                 for i in (0..8).rev() {
                     let nibble = ((val >> (i * 4)) & 0xF) as usize;
@@ -313,6 +337,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                 const U8_TDR: *mut u32 = (0x4000_7C00 + 0x28) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
                 const U1_ISR: *const u32 = (0x4001_1000 + 0x1C) as *const u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
                 const U1_TDR: *mut u32 = (0x4001_1000 + 0x28) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                // SAFETY: volatile USART debug output at fixed addresses (always mapped);
+                // interleaving with another writer garbles text but cannot corrupt memory.
                 unsafe {
                     while U8_ISR.read_volatile() & (1 << 7) == 0 {}
                     U8_TDR.write_volatile(ch as u32);
@@ -324,6 +350,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
 
         // PLL3 is now enabled in main.rs after HAL freeze().
         // No LTDC/DSI reset — HAL enable() provides a clean state.
+        // SAFETY: volatile read of a DSI/LTDC register at its fixed RM0399 address
+        // (always mapped); reading has no side effects on memory.
         unsafe {
             let gcr = (0x5000_1018u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             dbg_hex(gcr);
@@ -361,6 +389,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         // RM0399 §34.16.4 WISR: RRS=bit12, PLLLS=bit8 (PAC confirmed correct)
         disp.dsi
             .wrpcr
+            // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+            // RM0399 setting noted on this line.
             .modify(|r, w| unsafe { w.bits(r.bits() | (1 << 24)) }); // REGEN
         {
             let mut tries = 1_000_000u32;
@@ -383,6 +413,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         disp.dsi.wrpcr.write(|w| {
             w.regen().set_bit();
             w.pllen().set_bit();
+            // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+            // RM0399 setting noted on this line.
             unsafe {
                 w.idf().bits(5);
                 w.ndiv().bits(100);
@@ -399,6 +431,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                 }
                 cortex_m::asm::nop();
             }
+            // SAFETY: volatile read of a DSI/LTDC register at its fixed RM0399 address
+            // (always mapped); reading has no side effects on memory.
             let wisr = unsafe { (0x5000_040Cu32 as *const u32).read_volatile() }; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             dbg("  PLL: WISR=");
             dbg_hex(wisr);
@@ -419,6 +453,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         disp.dsi.cr.write(|w| w.en().set_bit());
 
         // Step 4b: TX escape clock divider
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.ccr.write(|w| unsafe { w.bits(4) }); // TXECKDIV = 4
 
         // Step 4c: Enable D-PHY — DEN and CKE separately (HAL order)
@@ -426,6 +462,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         disp.dsi.pctlr.modify(|_, w| w.cke().set_bit());
 
         // Step 4d: Configure number of lanes
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.pconfr.write(|w| unsafe {
             w.nl()
                 .bits(1) // 2 lanes
@@ -441,6 +479,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             let mut tries = 1_000_000u32;
             // For 2 lanes: wait for PSS0 (bit 1) + PSS1 (bit 2) + PSSC (bit 3) = 0x0E
             loop {
+                // SAFETY: volatile read of DSI PSR (PHY status) through a fixed-address
+                // pointer; read-only.
                 let psr = unsafe { psr_addr.read_volatile() };
                 if psr & 0x0E == 0x0E {
                     break;
@@ -448,6 +488,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                 tries -= 1;
                 if tries == 0 {
                     dbg("  PSR timeout! PSR=");
+                    // SAFETY: as above; volatile read of DSI PSR for the timeout report.
                     dbg_hex(unsafe { psr_addr.read_volatile() });
                     dbg("\r\n");
                     break;
@@ -460,13 +501,19 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         // UIX4 = 4000000 * IDF * (1 << ODF) / (HSE_kHz * NDIV) = 8
         disp.dsi
             .wpcr0
+            // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+            // RM0399 setting noted on this line.
             .modify(|r, w| unsafe { w.bits((r.bits() & !0x3F) | 8) });
 
         // Step 4g: Disable DSI host (HAL does this after PHY init!)
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.cr.write(|w| unsafe { w.bits(0) }); // CR.EN=0
 
         // Step 4h: Configure CLCR with DPCC + ACR (automatic clock lane control)
         // HAL does this WHILE DSI IS DISABLED
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.clcr.write(|w| unsafe {
             w.bits(0x03) // DPCC=1 (bit 0) + ACR=1 (bit 1)
         });
@@ -474,19 +521,31 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         dbg("  PHY init done (CLCR=0x03 ACR+DPCC)\r\n");
 
         // Step 5 (RM0399 §34.14.3): Lane timings (while DSI disabled)
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.cltcr.write(|w| unsafe { w.bits((50 << 16) | 50) });
         disp.dsi
             .dltcr
+            // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+            // RM0399 setting noted on this line.
             .write(|w| unsafe { w.bits((15 << 24) | (50 << 16) | 50) });
 
         // Step 6 (RM0399 §34.14.4): Flow control — ETTXE + BTAE + ECCRXE
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.pcr.write(|w| unsafe { w.bits(0x15) }); // ETTXE + BTAE + ECCRXE
 
         // Step 7 (RM0399 §34.14.5): DSI Host LTDC interface — VCID=0, RGB888
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.lvcidr.write(|w| unsafe { w.vcid().bits(0) });
         // Color coding: RGB888, loosely packed
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.lcolcr.write(|w| unsafe { w.bits((1 << 8) | 5) }); // LPE + COLC=5
         // Polarity: match LTDC GCR defaults
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.lpcr.write(|w| unsafe { w.bits(0x00) });
 
         // Step 8 (RM0399 §34.14.6): Video mode timing — needed even for
@@ -497,6 +556,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         let hsa_dsi = (hsw as u32) * lane_byte_clk / pixel_clk;
         let hbp_dsi = (hbp as u32) * lane_byte_clk / pixel_clk;
         let hline_dsi = total_pixels * lane_byte_clk / pixel_clk;
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         unsafe {
             disp.dsi.vhsacr.write(|w| w.hsa().bits(hsa_dsi as u16));
             disp.dsi.vhbpcr.write(|w| w.hbp().bits(hbp_dsi as u16));
@@ -506,9 +567,17 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             disp.dsi.vvfpcr.write(|w| w.vfp().bits(vfp));
             disp.dsi.vvacr.write(|w| w.va().bits(height));
         }
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.vpcr.write(|w| unsafe { w.vpsize().bits(width) });
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.vccr.write(|w| unsafe { w.bits(0) });
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.vnpcr.write(|w| unsafe { w.bits(0xFFF) });
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.vmcr.write(|w| unsafe {
             w.bits(
                 (0b10 << 0)
@@ -521,15 +590,21 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                     | (1 << 15),
             )
         });
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.lpmcr.write(|w| unsafe { w.bits((64 << 16) | 64) });
 
         // Step 9 (RM0399 §34.14.7): Adapted command mode config
         // Provenance: RM0399 Rev 3 pp. 981–988, ST HAL
         //   HAL_DSI_ConfigAdaptedCommandMode() equivalent.
         // MCR.CMDM=1 (default)
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.lccr.write(|w| unsafe { w.bits(width as u32) });
 
         // Configure PJ2 as DSI_TE (AF13)
+        // SAFETY: GPIOJ register access at its fixed address to route PJ2 to
+        // DSI_TE (AF13); single-threaded init, GPIOJ clock enabled.
         unsafe {
             let gpioj: u32 = 0x5802_2400;
             let moder = (gpioj as *mut u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -540,6 +615,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         dbg("  PJ2 = DSI_TE (AF13)\r\n");
 
         // WCFGR: adapted command mode + external TE + auto refresh
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.wcfgr.write(|w| unsafe {
             w.bits(
                 (1 << 0)    // DSIM = 1 (adapted command mode)
@@ -549,8 +626,12 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             )
         });
         // CMCR: TEARE=1 for TE handshake
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.cmcr.write(|w| unsafe { w.bits(1) }); // TEARE only
         // Enable TE + End-of-Refresh interrupts
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.wier.write(|w| unsafe { w.bits(0x03) }); // TEIE + ERIE
 
         // Step 10 (RM0399 §34.14.1 step 12): HAL_DSI_Start —
@@ -586,12 +667,16 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         d3(10, 0xD510_000A); // post NT35510 init
         dbg("  NT35510 init: ");
         dbg(if panel_ok { "ok" } else { "FAIL" });
+        // SAFETY: volatile read of a DSI/LTDC register at its fixed RM0399 address
+        // (always mapped); reading has no side effects on memory.
         let gpsr = unsafe { (0x5000_0074u32 as *const u32).read_volatile() }; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         dbg(" GPSR=");
         dbg_hex(gpsr);
         dbg("\r\n");
         // Clear LP command overrides — adapted cmd mode takes over.
         // Keep TEARE=1 (bit 0) for TE handshake in adapted command mode.
+        // SAFETY: raw PAC write to the DSI host that `disp` owns; the value is the
+        // RM0399 setting noted on this line.
         disp.dsi.cmcr.write(|w| unsafe { w.bits(1) }); // TEARE=1 only
 
         // ── SDRAM framebuffer allocation ────────────────────────────────────
@@ -615,6 +700,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         // RM0399 §2.1: INI2=CM7, INI4=MDMA, INI5=DMA2D, INI6=LTDC
         // LTDC needs highest read priority to keep its line FIFO fed.
         // DMA2D gets moderate priority so starfield blits don't starve LTDC.
+        // SAFETY: AXI interconnect QoS registers (GPV) at fixed RM0399 addresses;
+        // single-threaded init.
         unsafe {
             (0x5104_7100u32 as *mut u32).write_volatile(0xF); // INI6 LTDC read QoS = max // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             (0x5104_7104u32 as *mut u32).write_volatile(0x4); // INI6 LTDC write QoS = low // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -628,6 +715,9 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         Self::configure_mpu_sdram_writethrough(0xD000_0000, 32 * 1024 * 1024);
         d3(3, 0xB007_0004); // post-MPU SDRAM config
         // Quick SDRAM smoke test: write/read one word
+        // SAFETY: `fb_addr`/`fb_back` are `fb_bytes` SDRAM allocations from
+        // `sdram_alloc`, used by nothing else during init; offsets stay below
+        // `fb_bytes`.
         unsafe {
             let test_addr = (fb_addr as *mut u32).add(0x1000); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             test_addr.write_volatile(0xCAFE_BABE);
@@ -651,6 +741,9 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                 }
 
                 // Decode into front buffer
+                // SAFETY: `fb_addr`/`fb_back` are `fb_bytes` SDRAM allocations from
+                // `sdram_alloc`, used by nothing else during init; offsets stay below
+                // `fb_bytes`.
                 let fb0 = unsafe { core::slice::from_raw_parts_mut(fb_addr as *mut u8, fb_bytes) };
                 rlvgl_decomp::decode_argb_into(
                     w as usize,
@@ -661,6 +754,9 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                 )
                 .ok()?;
                 // Decode into back buffer
+                // SAFETY: `fb_addr`/`fb_back` are `fb_bytes` SDRAM allocations from
+                // `sdram_alloc`, used by nothing else during init; offsets stay below
+                // `fb_bytes`.
                 let fb1 = unsafe { core::slice::from_raw_parts_mut(fb_back as *mut u8, fb_bytes) };
                 rlvgl_decomp::decode_argb_into(
                     w as usize,
@@ -678,6 +774,9 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         let splash_ok = false;
         if !splash_ok {
             // Fill both buffers with solid black
+            // SAFETY: `fb_addr`/`fb_back` are `fb_bytes` SDRAM allocations from
+            // `sdram_alloc`, used by nothing else during init; offsets stay below
+            // `fb_bytes`.
             unsafe {
                 let total_pixels = (width as usize) * (height as usize);
                 for i in 0..total_pixels {
@@ -701,6 +800,9 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         dbg(" px)\r\n");
 
         // Readback a few FB pixels for telemetry
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
             d3(6, (fb_addr as *const u32).read_volatile()); // pixel[0] // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             d3(7, (fb_addr as *const u32).add(256).read_volatile()); // pixel[256] // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -711,6 +813,9 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         disp.setup_ltdc_layer(fb_addr, width, height);
 
         // Readback layer regs BEFORE GCR enable (no aliasing yet)
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
             let l1cr = (0x5000_1084u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             let cfbar = (0x5000_10ACu32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -729,12 +834,12 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             dbg_hex(pfcr);
             dbg("\r\n");
             // Store at 0x24070120
-            (0x2407_0120u32 as *mut u32).write_volatile(0xBEEF_0002); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x2407_0124u32 as *mut u32).write_volatile(l1cr); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x2407_0128u32 as *mut u32).write_volatile(cfbar); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x2407_012Cu32 as *mut u32).write_volatile(cfblr); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x2407_0130u32 as *mut u32).write_volatile(cfblnr); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x2407_0134u32 as *mut u32).write_volatile(pfcr); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+            diag::put(0x2407_0120, 0xBEEF_0002);
+            diag::put(0x2407_0124, l1cr);
+            diag::put(0x2407_0128, cfbar);
+            diag::put(0x2407_012C, cfblr);
+            diag::put(0x2407_0130, cfblnr);
+            diag::put(0x2407_0134, pfcr);
         }
 
         #[cfg(feature = "sdram_ramtest")]
@@ -744,6 +849,9 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         }
 
         // Verify all layer registers before LTDCEN (no aliasing yet)
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
             let l1_cr = (0x5000_1084u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             let l1_whpcr = (0x5000_1088u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -780,7 +888,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                 0xBEEF_EEEE, // end
             ];
             for (i, &v) in dump_vals.iter().enumerate() {
-                ((base_dump + i as u32 * 4) as *mut u32).write_volatile(v); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                diag::put(base_dump + i as u32 * 4, v);
             }
             dbg("  pre-LTDCEN: L1CR=");
             dbg_hex(l1_cr);
@@ -797,15 +905,25 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         // Use write (not modify) to ensure GCR polarity bits are all 0
         // (HSPOL=0, VSPOL=0, DEPOL=0, PCPOL=0) matching LPCR=0x00.
         // Raw write — PAC gcr.write() starts from 0 and may not set LTDCEN correctly
+        // SAFETY: volatile access to LTDC/DSI registers at their fixed RM0399
+        // addresses; the display driver owns both peripherals here.
         unsafe { (0x5000_1018 as *mut u32).write_volatile(0x0000_2221) }; // GCR reset val + LTDCEN // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        // SAFETY: volatile access to LTDC/DSI registers at their fixed RM0399
+        // addresses; the display driver owns both peripherals here.
         unsafe { (0x5000_1024 as *mut u32).write_volatile(1) }; // SRCR.IMR // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         cortex_m::asm::dsb();
         // RM0399 §34.5: DSI host waits for the first VSYNC active
         // transition to start video mode.  Let LTDC run for at least
         // one full frame (~14ms at 32 MHz pixel clock, 840×512 total)
         // so it is generating periodic VSYNC before we bridge.
+        // SAFETY: volatile read of a DSI/LTDC register at its fixed RM0399 address
+        // (always mapped); reading has no side effects on memory.
         let gcr = unsafe { (0x5000_1018u32 as *const u32).read_volatile() }; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        // SAFETY: volatile read of a DSI/LTDC register at its fixed RM0399 address
+        // (always mapped); reading has no side effects on memory.
         let l1cr = unsafe { (0x5000_1084u32 as *const u32).read_volatile() }; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        // SAFETY: volatile read of a DSI/LTDC register at its fixed RM0399 address
+        // (always mapped); reading has no side effects on memory.
         let cfbar = unsafe { (0x5000_10ACu32 as *const u32).read_volatile() }; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         dbg("  LTDC: GCR=");
         dbg_hex(gcr);
@@ -818,6 +936,9 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         dbg("\r\n");
 
         // Extended layer register readback
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
             let whpcr = (0x5000_1088u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             let wvpcr = (0x5000_108Cu32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -918,7 +1039,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                 0xD1A6_FFFF, // end sentinel
             ];
             for (i, &v) in vals.iter().enumerate() {
-                ((base + i as u32 * 4) as *mut u32).write_volatile(v); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+                diag::put(base + i as u32 * 4, v);
             }
         }
         cortex_m::asm::delay(8_000_000); // ~20ms at 400 MHz
@@ -932,6 +1053,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
 
         // DWT-timed EoR probe: measure LTDC scan duration for one full frame.
         // Sequence: clear ERIF → pulse LTDCEN → poll ERIF → timestamp delta.
+        // SAFETY: core debug (DEMCR, DWT) and DSI/LTDC registers at fixed
+        // addresses; enabling the cycle counter and pulsing LTDCEN touch no memory.
         unsafe {
             // Ensure DWT CYCCNT is running (may not be enabled yet).
             // DEMCR.TRCENA (bit 24) must be set before DWT registers work.
@@ -1007,14 +1130,14 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             cortex_m::asm::dsb();
         }
         // Read WISR from wrapper (safe — wrapper regs don't hang debug port)
+        // SAFETY: volatile read of a DSI/LTDC register at its fixed RM0399 address
+        // (always mapped); reading has no side effects on memory.
         let wisr = unsafe { (0x5000_040Cu32 as *const u32).read_volatile() }; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         dbg("  post-LTDCEN: WISR=");
         dbg_hex(wisr);
         dbg("\r\n");
-        unsafe {
-            (0x2407_0060u32 as *mut u32).write_volatile(wisr); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            (0x2407_0064u32 as *mut u32).write_volatile(0xAA55_AA55); // done marker // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-        }
+        diag::put(0x2407_0060, wisr);
+        diag::put(0x2407_0064, 0xAA55_AA55); // done marker
 
         // Backlight on
         #[allow(clippy::arithmetic_side_effects)]
@@ -1025,7 +1148,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             let mut lvl = 0u16;
             while lvl < target {
                 let _ = disp.backlight.set_duty_cycle(lvl);
-                cortex_m::asm::delay(5_000_00);
+                cortex_m::asm::delay(500_000);
                 lvl = lvl.saturating_add(step);
             }
             let _ = disp.backlight.set_duty_cycle(target);
@@ -1037,6 +1160,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         feature = "stm32h747i_disco",
         any(target_arch = "arm", target_arch = "aarch64")
     ))]
+    #[allow(clippy::too_many_arguments)] // one parameter per LTDC timing field
     fn configure_ltdc_timing(
         &mut self,
         width: u16,
@@ -1061,6 +1185,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         // RM0399 §33.7.1–4: bits 27:16 = horizontal, bits 10:0 = vertical
         // Raw writes — PAC LTDC struct has wrong offsets (missing initial padding)
         const LTDC: u32 = 0x5000_1000;
+        // SAFETY: volatile access to LTDC/DSI registers at their fixed RM0399
+        // addresses; the display driver owns both peripherals here.
         unsafe {
             ((LTDC + 0x08) as *mut u32).write_volatile((hswm1 << 16) | vshm1); // SSCR // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             ((LTDC + 0x0C) as *mut u32).write_volatile((ahbp << 16) | avbp); // BPCR // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -1114,6 +1240,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         // due to missing reserved padding (RM0399 §33.7).
         // Layer 1 base = LTDC(0x50001000) + 0x84
         const L1: u32 = 0x5000_1084;
+        // SAFETY: volatile access to LTDC/DSI registers at their fixed RM0399
+        // addresses; the display driver owns both peripherals here.
         unsafe {
             ((L1 + 0x04) as *mut u32).write_volatile((x1 << 16) | x0); // WHPCR // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             ((L1 + 0x08) as *mut u32).write_volatile((y1 << 16) | y0); // WVPCR // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -1128,6 +1256,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             let cr = ((L1) as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             ((L1) as *mut u32).write_volatile(cr | 1); // CR.LEN // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         }
+        // SAFETY: volatile access to LTDC/DSI registers at their fixed RM0399
+        // addresses; the display driver owns both peripherals here.
         unsafe { (0x5000_1024 as *mut u32).write_volatile(1) } // SRCR.IMR; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
     }
 
@@ -1335,6 +1465,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
     fn configure_mpu_sdram_writethrough(base: u32, size_bytes: u32) {
         // Region size must be power-of-two and base must be aligned to size.
         // For H747I-DISCO SDRAM: base=0xD000_0000, size=32 MiB.
+        // SAFETY: steals the core peripherals for the MPU only, during
+        // single-threaded init when nothing else holds the MPU.
         unsafe {
             let p = cortex_m::Peripherals::steal();
             // Disable MPU
@@ -1350,9 +1482,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                 sz += 1;
             }
             // SIZE encodes as (log2(size) - 1)
-            if sz > 0 {
-                sz -= 1;
-            }
+            sz = sz.saturating_sub(1);
 
             // Select region number 6 (arbitrary, avoid typical HAL regions)
             p.MPU.rnr.write(6);
@@ -1635,6 +1765,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         cortex_m::interrupt::free(|_| {
             cortex_m::asm::dsb();
             let next = self.fb_addr_back;
+            // SAFETY: writes the LTDC layer frame-buffer address; `self` owns the LTDC
+            // and `next` is a frame buffer this driver allocated.
             unsafe {
                 (0x5000_10AC as *mut u32).write_volatile(next); // L1CFBAR // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
                 (0x5000_1024 as *mut u32).write_volatile(1); // SRCR.IMR // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -1653,6 +1785,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         // before LTDC starts reading the new buffer.
         cortex_m::asm::dsb();
         let next = self.fb_addr_back;
+        // SAFETY: volatile access to LTDC/DSI registers at their fixed RM0399
+        // addresses; the display driver owns both peripherals here.
         unsafe {
             // 1. Clear stale ERIF so the DSI ISR doesn't fire on the
             //    previous scan's flag before we finish the swap.
@@ -1664,6 +1798,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             (0x5000_1024 as *mut u32).write_volatile(1); // SRCR.IMR // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         }
         core::mem::swap(&mut self.fb_addr, &mut self.fb_addr_back);
+        // SAFETY: volatile access to LTDC/DSI registers at their fixed RM0399
+        // addresses; the display driver owns both peripherals here.
         unsafe {
             // 3. Enable LTDCEN — next TE edge triggers LTDC to scan.
             (0x5000_0404 as *mut u32).write_volatile(0x0C); // DSI_WCR: DSIEN+LTDCEN // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -1687,6 +1823,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         const WISR: *const u32 = 0x5000_040C as *const u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         const WIFCR: *mut u32 = 0x5000_0410 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         const DWT_CYCCNT: *const u32 = 0xE000_1004 as *const u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        // SAFETY: volatile reads of the DWT cycle counter (read-only).
         unsafe {
             let t0 = DWT_CYCCNT.read_volatile();
             // Poll until ERIF fires (cleared by present()).
@@ -1709,6 +1846,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
     pub fn check_fifo_underrun(&self) -> bool {
         const LTDC_ISR: *const u32 = 0x5000_1038 as *const u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         const LTDC_ICR: *mut u32 = 0x5000_103C as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        // SAFETY: volatile access to LTDC/DSI registers at their fixed RM0399
+        // addresses; the display driver owns both peripherals here.
         unsafe {
             let isr = LTDC_ISR.read_volatile();
             if isr & 0x02 != 0 {
@@ -1725,6 +1864,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
     /// Does NOT clear the flag — present() handles that.
     #[inline]
     pub fn check_erif(&self) -> bool {
+        // SAFETY: volatile read of a DSI/LTDC register at its fixed RM0399 address
+        // (always mapped); reading has no side effects on memory.
         unsafe { (0x5000_040Cu32 as *const u32).read_volatile() & 0x02 != 0 } // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
     }
 
@@ -1735,6 +1876,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
     /// the SDRAM bus is free for DMA2D / CPU.
     #[inline]
     pub fn ltdc_bus_idle(&self) -> bool {
+        // SAFETY: volatile read of a DSI/LTDC register at its fixed RM0399 address
+        // (always mapped); reading has no side effects on memory.
         unsafe { (0x5000_1048u32 as *const u32).read_volatile() & 0x01 == 0 } // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
     }
 
@@ -1745,6 +1888,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
     /// - cpsr: LTDC_CPSR — current scan position
     /// - cdsr: LTDC_CDSR — VSYNC/HSYNC/data-enable phase state
     pub fn diagnose_dsi_state(&self) -> (u32, u32, u32, u32) {
+        // SAFETY: volatile read of a DSI/LTDC register at its fixed RM0399 address
+        // (always mapped); reading has no side effects on memory.
         unsafe {
             let wisr = (0x5000_040Cu32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             let ltdc_isr = (0x5000_1038u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -1775,6 +1920,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         //   GPIOG: 0,1,2,4,5,8,15
         //   GPIOH: 5,6,7,8,9,10,11,12,13,14,15
         //   GPIOI: 0,1,2,3,4,5,6,7,9,10
+        // SAFETY: FMC/GPIO/RCC configuration at fixed RM0399 addresses during
+        // single-threaded init, before SDRAM holds any Rust data.
         unsafe {
             // Enable GPIO D-I clocks (AHB4ENR bits 3-8)
             let ahb4enr = 0x5802_44E0u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -1798,6 +1945,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         // Configure pin as AF12, very-high speed, push-pull
         #[inline(always)]
         fn fmc_pin(gpio_base: u32, pin: u32) {
+            // SAFETY: FMC/GPIO/RCC configuration at fixed RM0399 addresses during
+            // single-threaded init, before SDRAM holds any Rust data.
             unsafe {
                 let moder = gpio_base as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
                 let ospeedr = (gpio_base + 0x08) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -1846,17 +1995,20 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         }
 
         // GPIO telemetry: verify clocks and pin config
-        const D3_GPIO: *mut u32 = 0x3800_0500u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        const D3_GPIO: u32 = 0x3800_0500;
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
             let ahb4enr = (0x5802_44E0u32 as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             let gpiod_moder = (GPIOD as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             let gpiod_afrh = ((GPIOD + 0x24) as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             let gpiof_moder = (GPIOF as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
-            D3_GPIO.write_volatile(0x6F10_0001); // sentinel
-            D3_GPIO.add(1).write_volatile(ahb4enr);
-            D3_GPIO.add(2).write_volatile(gpiod_moder);
-            D3_GPIO.add(3).write_volatile(gpiod_afrh);
-            D3_GPIO.add(4).write_volatile(gpiof_moder);
+            diag::put(D3_GPIO, 0x6F10_0001); // sentinel
+            diag::put(D3_GPIO + 4, ahb4enr);
+            diag::put(D3_GPIO + 8, gpiod_moder);
+            diag::put(D3_GPIO + 12, gpiod_afrh);
+            diag::put(D3_GPIO + 16, gpiof_moder);
         }
 
         // ── FMC SDRAM controller init ───────────────────────────────────
@@ -1872,12 +2024,15 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
 
         #[inline(always)]
         fn sdram_busy_wait() {
+            // SAFETY: volatile read of FMC SDSR at its fixed address.
             while unsafe { FMC_SDSR.read_volatile() } & (1 << 5) != 0 {
                 cortex_m::asm::nop();
             }
         }
         fn sdram_cmd(mode: u32, nrfs: u32, mrd: u32) {
             sdram_busy_wait();
+            // SAFETY: FMC/GPIO/RCC configuration at fixed RM0399 addresses during
+            // single-threaded init, before SDRAM holds any Rust data.
             unsafe {
                 FMC_SDCMR.write_volatile(
                     ((mrd & 0x1FFF) << 9)
@@ -1890,9 +2045,12 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         }
 
         // D3 SRAM telemetry base for SDRAM reinit
-        const D3: *mut u32 = 0x3800_0400u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
+        const D3: u32 = 0x3800_0400;
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.write_volatile(0x5D_000001); // entered reinit
+            diag::put(D3, 0x5D_000001); // entered reinit
 
             // FMC peripheral reset + full JEDEC reinit at post-HAL clock.
             // The early PAC init (SDCLK=0b10) runs at 32 MHz. After HAL
@@ -1901,8 +2059,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
 
             let old_sdcr1 = FMC_SDCR1.read_volatile();
             let old_sdsr = FMC_SDSR.read_volatile();
-            D3.add(1).write_volatile(old_sdcr1); // old SDCR1
-            D3.add(4).write_volatile(old_sdsr); // old SDSR
+            diag::put(D3 + 4, old_sdcr1); // old SDCR1
+            diag::put(D3 + 16, old_sdsr); // old SDSR
 
             // Step 1: FMC peripheral reset via RCC_AHB3RSTR bit 12
             const RCC_AHB3RSTR: *mut u32 = (0x5802_4400 + 0x7C) as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -1924,7 +2082,7 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
 
             // Verify reset cleared SDCR1
             let post_reset_sdcr1 = FMC_SDCR1.read_volatile();
-            D3.add(10).write_volatile(post_reset_sdcr1); // should be 0x02D0
+            diag::put(D3 + 40, post_reset_sdcr1); // should be 0x02D0
 
             // Step 2: Configure SDRAM Bank 2 registers.
             // SDCR1: shared bits only (SDCLK, RBURST, RPIPE). Bank-specific
@@ -1968,46 +2126,69 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
         // Step 4: Full JEDEC cold init at the new clock rate (RM0399 §23.9.3).
         // Capture SDSR after each command to verify execution.
         sdram_cmd(0b001, 0, 0); // clock config enable
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.add(11).write_volatile(FMC_SDSR.read_volatile());
+            diag::put(D3 + 44, FMC_SDSR.read_volatile());
         } // SDSR after clk_en
         cortex_m::asm::delay(1_000_000); // generous 2.5 ms (≥ 100 µs required)
         sdram_cmd(0b010, 0, 0); // precharge all
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.add(12).write_volatile(FMC_SDSR.read_volatile());
+            diag::put(D3 + 48, FMC_SDSR.read_volatile());
         } // SDSR after precharge
         sdram_cmd(0b011, 7, 0); // 8× auto-refresh
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.add(13).write_volatile(FMC_SDSR.read_volatile());
+            diag::put(D3 + 52, FMC_SDSR.read_volatile());
         } // SDSR after refresh
         sdram_cmd(0b100, 0, 0x0230); // load mode register (BL=1, CAS=3, sequential)
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.add(14).write_volatile(FMC_SDSR.read_volatile());
+            diag::put(D3 + 56, FMC_SDSR.read_volatile());
         } // SDSR after LMR
         sdram_cmd(0b000, 0, 0); // normal mode
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.add(15).write_volatile(FMC_SDSR.read_volatile());
+            diag::put(D3 + 60, FMC_SDSR.read_volatile());
         } // SDSR after normal
 
         // Refresh: 64 ms / 4096 rows at 100 MHz → 1562; use 683 (conservative)
+        // SAFETY: FMC/GPIO/RCC configuration at fixed RM0399 addresses during
+        // single-threaded init, before SDRAM holds any Rust data.
         unsafe {
             FMC_SDRTR.write_volatile(683 << 1);
         }
         sdram_busy_wait();
 
         // Also capture SDCMR readback, BCR1, SDTR1 for full picture
+        // SAFETY: volatile reads of fixed, always-mapped device registers (no memory
+        // side effects). Diagnostic words go through `diag::put`, which writes only
+        // with `disco_diag`, into windows the DISCO linker reserves (DISCO ERRATA-006).
         unsafe {
-            D3.add(16).write_volatile(FMC_SDCMR.read_volatile()); // SDCMR (should be 0)
-            D3.add(17).write_volatile(FMC_BCR1.read_volatile()); // BCR1
-            D3.add(18).write_volatile(FMC_SDTR1.read_volatile()); // SDTR1
+            diag::put(D3 + 64, FMC_SDCMR.read_volatile()); // SDCMR (should be 0)
+            diag::put(D3 + 68, FMC_BCR1.read_volatile()); // BCR1
+            diag::put(D3 + 72, FMC_SDTR1.read_volatile()); // SDTR1
         }
 
         // Diagnostics: readback registers + multi-address RAM test
+        // SAFETY: FMC readback plus a write/read test of SDRAM words before any
+        // allocation exists, so no Rust object lives there yet; breadcrumbs as
+        // described for the init telemetry above.
         unsafe {
             let new_sdcr1 = FMC_SDCR1.read_volatile();
             let new_sdsr = FMC_SDSR.read_volatile();
-            D3.add(2).write_volatile(new_sdcr1); // new SDCR1
-            D3.add(5).write_volatile(new_sdsr); // new SDSR
+            diag::put(D3 + 8, new_sdcr1); // new SDCR1
+            diag::put(D3 + 20, new_sdsr); // new SDSR
 
             // Write 4 distinct values to 4 widely-spaced addresses
             let p0 = 0xD000_0000u32 as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -2024,11 +2205,11 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
             let r1 = p1.read_volatile();
             let r2 = p2.read_volatile();
             let r3 = p3.read_volatile();
-            D3.add(6).write_volatile(r0); // expect 0xCAFE_0000
-            D3.add(7).write_volatile(r1); // expect 0xCAFE_1111
-            D3.add(8).write_volatile(r2); // expect 0xCAFE_2222
-            D3.add(9).write_volatile(r3); // expect 0xCAFE_3333
-            D3.write_volatile(0x5D_000002); // reinit complete
+            diag::put(D3 + 24, r0); // expect 0xCAFE_0000
+            diag::put(D3 + 28, r1); // expect 0xCAFE_1111
+            diag::put(D3 + 32, r2); // expect 0xCAFE_2222
+            diag::put(D3 + 36, r3); // expect 0xCAFE_3333
+            diag::put(D3, 0x5D_000002); // reinit complete
         }
 
         0xD000_0000
@@ -2073,6 +2254,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                     (i + 1) * seg_w
                 };
                 for x in x0..x1 {
+                    // SAFETY: `fb` is the caller's `width` x `height` framebuffer; `x < width`
+                    // and `row` indexes a line below `height`, so the write is in bounds.
                     unsafe {
                         fb.add(row + x).write_volatile(top_colors[i]);
                     }
@@ -2101,6 +2284,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                     (i + 1) * seg_w2
                 };
                 for x in x0..x1 {
+                    // SAFETY: `fb` is the caller's `width` x `height` framebuffer; `x < width`
+                    // and `row` indexes a line below `height`, so the write is in bounds.
                     unsafe {
                         fb.add(row + x).write_volatile(mid_colors[i]);
                     }
@@ -2126,6 +2311,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                     (i + 1) * seg_w3
                 };
                 for x in x0..x1 {
+                    // SAFETY: `fb` is the caller's `width` x `height` framebuffer; `x < width`
+                    // and `row` indexes a line below `height`, so the write is in bounds.
                     unsafe {
                         fb.add(row + x).write_volatile(bot_colors[i]);
                     }
@@ -2186,6 +2373,8 @@ impl<B: Blitter, BL, RST> Stm32h747iDiscoDisplay<B, BL, RST> {
                         (i + 1) * seg
                     };
                     for x in x0..x1 {
+                        // SAFETY: `fb` is the caller's `width` x `height` framebuffer; `x < width`
+                        // and `row` indexes a line below `height`, so the write is in bounds.
                         unsafe {
                             fb.add(row + x).write_volatile(c);
                         }
@@ -2239,6 +2428,8 @@ impl<B: Blitter> DisplayDriver for Stm32h747iDiscoDisplay<B> {
             let stage_bytes = w * h * 4;
             if let Some((pool_ix, stage_ptr)) = self.staging_get(stage_bytes) {
                 // Pack the clipped area into staging (row-major, tight stride)
+                // SAFETY: `stage_ptr` is the staging buffer `staging_get` returned for
+                // `w * h * 4` bytes; the loop writes exactly `w * h` pixels.
                 unsafe {
                     let mut dst = stage_ptr;
                     for row in 0..h {
@@ -2260,6 +2451,9 @@ impl<B: Blitter> DisplayDriver for Stm32h747iDiscoDisplay<B> {
                 let dst_stride_bytes = (self.width as usize) * 2;
                 let dst_start = dst_base + ((y0 as usize) * dst_stride_bytes) + ((x0 as usize) * 2);
                 let dst_offset = dst_stride_bytes - (w * 2);
+                // SAFETY: raw DMA2D register writes through the driver-owned blitter;
+                // source is the staging buffer above and destination the clipped area of
+                // this driver's frame buffer; the transfer completes before return.
                 unsafe {
                     // Configure DMA2D: M2M_PFC ARGB8888 -> RGB565
                     dma2d.fgmar.write(|w| w.bits(stage_ptr as u32));
@@ -2297,6 +2491,8 @@ impl<B: Blitter> DisplayDriver for Stm32h747iDiscoDisplay<B> {
                     let g6 = (g as u16) >> 2;
                     let b5 = (b as u16) >> 3;
                     let rgb565: u16 = (r5 << 11) | (g6 << 5) | b5;
+                    // SAFETY: `dst_off + col` addresses a pixel of the clipped `w` x `h` area
+                    // inside this driver's `width` x `height` frame buffer.
                     unsafe {
                         dst_ptr.add(dst_off + col).write_volatile(rgb565);
                     }

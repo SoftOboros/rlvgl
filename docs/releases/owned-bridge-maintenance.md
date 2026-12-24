@@ -6,8 +6,9 @@ owned-bridge-maintenance.md — v0.2.8 owned-bridge maintenance release, native 
 Released as tag `v0.2.8` on **2026-10-21** (see the [v0.2.8 release notes](v0.2.8.md)).
 This is the source/API guide for that maintenance release. Released v0.2.7 / A2
 remains unchanged. For the current source and its allocations, see the
-[v0.2.9 release notes](v0.2.9.md); the bridge, API, platform and Ratatui
-material below is unchanged in v0.2.9.
+[v0.3.0 release record](v0.3.0.md) and the section on that line below. The
+bridge, API, platform and Ratatui material below is unchanged in
+[v0.2.9](v0.2.9.md).
 The [October 13 family snapshot](v0.2.7-successor-family-state-20261013.md)
 retains the allocations, decisions and evidence recorded on that date. This
 guide reflects the later accepted API/core allocations; owning amendments
@@ -30,6 +31,34 @@ The other accepted package allocations and existing dependency minima are
 retained. The API/core allocations join the bridge, platform and umbrella
 maintenance changes; they do not bump every workspace package or dependency
 requirement. These five packages are the ones v0.2.8 published.
+
+### Unreleased 0.3.0 line
+
+The maintenance source also ships in the Unreleased 0.3.0 line
+([release record](v0.3.0.md); DISCO ERRATA-004, owner decision EOQ-003 of
+2026-11-14; status as of **2026-12-23**). These allocations do not assert
+registry availability or select a future release tag.
+
+| Component | 0.3.0-line version | Meaning |
+| --- | --- | --- |
+| `rlvgl` | 0.3.0 | Umbrella package; re-exports platform, widgets and ui, so it follows their breaking change |
+| `rlvgl-platform` | 0.3.0 | Breaking safety change (DISCO ERRATA-004); includes the earlier one-line compile-diagnostic correction; typed front-buffer write prohibition remains |
+| `rlvgl-widgets` | 0.3.0 | Public API uses platform types (`Effect`, `Surface`, `Blitter`) |
+| `rlvgl-ui` | 0.3.0 | Re-exports widgets types |
+| `rlvgl-app-disco-demo` | 0.3.0 | Public API uses `rlvgl_platform::Screen` |
+| `rlvgl-app-demo` | 0.2.6 | Dependency requirements only; no affected type in its public API |
+| `rlvgl-chips-stm` | 0.2.1 | STM database the creator can read; 0.2.0 shipped an unreadable one (CREATOR ERRATA-002, CRATES-CI-00 §15 0.1.40) |
+| `rlvgl-playit` | 0.2.5 | Declares the Rust 1.88 floor (its published 1.85 is false, CRATES-CI ERRATA-005); `let`-chain Clippy fix (CRATES-CI-00 §15 0.1.37) |
+| `ratatui-rlvgl` | 0.1.2 | Unchanged from v0.2.8 |
+| `rlvgl-api` | 0.2.2 | Unchanged from v0.2.8 |
+| `rlvgl-core` | 0.2.9 | Unchanged from v0.2.9 |
+
+In the order of `scripts/publish_changed.sh` this line is `rlvgl-chips-stm` 0.2.1 →
+`rlvgl-api` 0.2.2 → `rlvgl-core` 0.2.9 → `ratatui-rlvgl` 0.1.2 →
+`rlvgl-playit` 0.2.5 → `rlvgl-platform` 0.3.0 → `rlvgl-widgets` 0.3.0 →
+`rlvgl-ui` 0.3.0 → `rlvgl-app-demo` 0.2.6 → `rlvgl-app-disco-demo` 0.3.0 →
+`rlvgl` 0.3.0. `rlvgl-api`, `rlvgl-core` and `ratatui-rlvgl` are already published
+at these versions, so the 0.3.0 release publishes the other eight.
 
 Current source consumers use `ratatui_core` for `Terminal`, `Buffer`, `Rect`,
 styles, text and native widget traits, and `ratatui_rlvgl` for the backend, view

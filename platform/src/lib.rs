@@ -1,6 +1,9 @@
 //! Hardware and simulator backends for `rlvgl`.
 #![no_std]
 #![deny(missing_docs)]
+// Register-Mashing Discipline rule 7: every unsafe block states why it is
+// sound (DISCO ERRATA-001). The `-D warnings` Clippy gates make this an error.
+#![warn(clippy::undocumented_unsafe_blocks)]
 
 extern crate alloc;
 

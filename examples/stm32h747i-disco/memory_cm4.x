@@ -12,10 +12,14 @@ MEMORY
   /* Reserve a 1K cross-core mailbox in D2 SRAM3 for CM7<->CM4 */
   MAILBOX : ORIGIN = 0x30047000, LENGTH = 1K
   /* D1 AXI SRAM total 512K @ 0x2400_0000: split 3/4:1/4; CM4 gets the upper 128K */
-  D1_CM7  : ORIGIN = 0x24000000, LENGTH = 384K
-  D1_CM4  : ORIGIN = 0x24060000, LENGTH = 128K
-  /* D3 SRAM4 (64K) fully owned by CM4 for low-power retention */
-  D3_CM4  : ORIGIN = 0x38000000, LENGTH = 64K
+  /* CM4's quarter excludes D1_DIAG (0x2407_0000, 512 bytes), where CM7 writes
+   * LTDC/DSI diagnostics (DISCO ERRATA-006); keep both files in step. */
+  D1_CM7    : ORIGIN = 0x24000000, LENGTH = 384K
+  D1_CM4    : ORIGIN = 0x24060000, LENGTH = 64K
+  D1_CM4_HI : ORIGIN = 0x24070200, LENGTH = 65024
+  /* D3 SRAM4: CM7 owns 0x3800_0000-0x3800_1FFF (telemetry, PDM DMA banks, PCM
+   * scratch, statistics; see memory.x). CM4 owns the remaining 56K. */
+  D3_CM4  : ORIGIN = 0x38002000, LENGTH = 56K
 }
 
 REGION_ALIAS("REGION_TEXT",   FLASH);

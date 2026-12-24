@@ -39,30 +39,42 @@ const BPP: u32 = 4;
 /// Double-height mirrored portrait starfield.
 const STAR_ROWS: u32 = FB_H * 2;
 const STAR_STRIDE: u32 = FB_W * BPP;
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // used by the FreeRTOS render path
 const STAR_SIZE: usize = (STAR_ROWS * STAR_STRIDE) as usize;
 /// Line spacing multiplier for text layout.
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // used by the FreeRTOS render path
 const LINE_SPACING_NUM: u32 = 3;
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // used by the FreeRTOS render path
 const LINE_SPACING_DEN: u32 = 2;
 /// Target scroll speed in pixels per second.
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // used by the FreeRTOS render path
 const SCROLL_PX_PER_SEC: u32 = 40;
 /// Yellow DMA2D blend colour.
 const YELLOW: u32 = 0x00FF_D700;
 /// Background colour for the starfield.
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // used by the FreeRTOS render path
 const BG_COLOR: u32 = 0xFF0A_0A20;
 /// Number of stars to scatter.
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // used by the FreeRTOS render path
 const STAR_COUNT: usize = 200;
 
 /// Splash graphic crop: 384×384 from DESKTOP_PRISTINE.
 /// Portrait coords in the framebuffer at 0xD030_0000.
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // used by the FreeRTOS render path
 const GRAPHIC_CROP_X: u32 = 48;
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // used by the FreeRTOS render path
 const GRAPHIC_CROP_Y: u32 = 208;
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // used by the FreeRTOS render path
 const GRAPHIC_SIZE: u32 = 384;
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // used by the FreeRTOS render path
 const GRAPHIC_GAP: u32 = 40; // gap below graphic before text
 
 /// Softoboros letter logo: 250×64 RLVGLRAW.
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // used by the FreeRTOS render path
 const LOGO_GAP: u32 = 40; // gap above logo after text
 
 /// SDRAM base address for crawl buffers.
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // used by the FreeRTOS render path
 const CRAWL_BASE: usize = 0xD100_0000;
 
 /// D2 SRAM base for the portrait A8 text buffer.
@@ -110,6 +122,7 @@ pub enum StepResult {
 /// bare-metal main for how each build selects a mode.
 #[derive(Copy, Clone, Eq, PartialEq)]
 pub enum RenderMode {
+    #[cfg_attr(not(feature = "freertos"), allow(dead_code))] // selected by the FreeRTOS path
     /// Full re-blit: every frame writes all FB_H rows of starfield
     /// via per-row DMA2D ops. Interleaves with CPU FIR text work for
     /// parallelism. Works regardless of whether back_buf is the same
@@ -126,6 +139,7 @@ pub enum RenderMode {
 }
 
 /// Star crawl renderer with non-blocking internal state.
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // some fields serve only the FreeRTOS path
 pub struct StarCrawl {
     active: bool,
     scroll_q8: i32,
@@ -200,6 +214,7 @@ pub struct StarCrawl {
     compose_active: bool,  // compose in progress (not yet buf_ready)
 }
 
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // some methods serve only the FreeRTOS path
 impl StarCrawl {
     pub const fn new(
         font: &'static PackedFont,
@@ -476,19 +491,24 @@ impl StarCrawl {
                     // [delta..FB_H] → rows [0..FB_H-delta]. Source is
                     // strictly above destination so linear-in-memory
                     // DMA2D has no aliasing.
-                    let row_bytes = (FB_W * BPP) as u32;
+                    let row_bytes = FB_W * BPP;
                     let keep_rows = FB_H - delta_rows;
                     let src_rows = unsafe { stars_target.add((delta_rows * row_bytes) as usize) };
-                    typed_blit(
-                        dma2d,
-                        src_rows as *const u8,
-                        row_bytes,
-                        stars_target,
-                        row_bytes,
-                        FB_W,
-                        keep_rows,
-                        PixelFmt::Argb8888,
-                    );
+                    // SAFETY: `src` and `dst` are rows inside the crawl's own SDRAM buffers
+                    // (`starfield`, `layer_buf`, `stars_target`, `back_buf`), allocated for
+                    // these rectangles; no Rust reference aliases them during the transfer.
+                    unsafe {
+                        typed_blit(
+                            dma2d,
+                            src_rows as *const u8,
+                            row_bytes,
+                            stars_target,
+                            row_bytes,
+                            FB_W,
+                            keep_rows,
+                            PixelFmt::Argb8888,
+                        );
+                    }
                     self.incr_shift_done = true;
                     start_row = keep_rows;
                 }
@@ -551,16 +571,21 @@ impl StarCrawl {
                     let dst = unsafe { stars_dst.add((self.bg_row * self.fb_w * BPP) as usize) };
                     sync.note_start();
                     sync.dma2d_active();
-                    typed_blit(
-                        dma2d,
-                        src as *const u8,
-                        STAR_STRIDE,
-                        dst,
-                        self.fb_w * BPP,
-                        FB_W,
-                        1,
-                        PixelFmt::Argb8888,
-                    );
+                    // SAFETY: `src` and `dst` are rows inside the crawl's own SDRAM buffers
+                    // (`starfield`, `layer_buf`, `stars_target`, `back_buf`), allocated for
+                    // these rectangles; no Rust reference aliases them during the transfer.
+                    unsafe {
+                        typed_blit(
+                            dma2d,
+                            src as *const u8,
+                            STAR_STRIDE,
+                            dst,
+                            self.fb_w * BPP,
+                            FB_W,
+                            1,
+                            PixelFmt::Argb8888,
+                        );
+                    }
                 }
 
                 // --- CPU FIR: one text row → D2 SRAM A8 portrait buffer ---
@@ -577,11 +602,13 @@ impl StarCrawl {
                             // Copy FIR output into portrait A8 column in D2 SRAM.
                             let x_col = (self.fb_w - 1 - self.text_row) as usize;
                             let y_off = (dst_x_off - A8_Y_BASE) as usize;
-                            for i in 0..target_w as usize {
+                            for (i, &px) in
+                                self.scanline_buf.iter().enumerate().take(target_w as usize)
+                            {
                                 unsafe {
                                     let a8_ptr = (A8_BUF + (y_off + i) * A8_WIDTH as usize + x_col)
                                         as *mut u8;
-                                    a8_ptr.write_volatile(self.scanline_buf[i]);
+                                    a8_ptr.write_volatile(px);
                                 }
                             }
                             self.diag_rows_blended = self.diag_rows_blended.saturating_add(1);
@@ -619,16 +646,21 @@ impl StarCrawl {
                 let row_bytes = self.fb_w * BPP;
                 sync.note_start();
                 sync.dma2d_active();
-                typed_blit(
-                    dma2d,
-                    self.layer_buf as *const u8,
-                    row_bytes,
-                    self.back_buf,
-                    row_bytes,
-                    self.fb_w,
-                    FB_H,
-                    PixelFmt::Argb8888,
-                );
+                // SAFETY: `src` and `dst` are rows inside the crawl's own SDRAM buffers
+                // (`starfield`, `layer_buf`, `stars_target`, `back_buf`), allocated for
+                // these rectangles; no Rust reference aliases them during the transfer.
+                unsafe {
+                    typed_blit(
+                        dma2d,
+                        self.layer_buf as *const u8,
+                        row_bytes,
+                        self.back_buf,
+                        row_bytes,
+                        self.fb_w,
+                        FB_H,
+                        PixelFmt::Argb8888,
+                    );
+                }
                 self.stage = RenderStage::WaitCompose;
                 StepResult::Pending
             }
@@ -659,14 +691,20 @@ impl StarCrawl {
                 let dst = unsafe { self.back_buf.add(dst_offset) };
                 sync.note_start();
                 sync.dma2d_active();
-                dma2d.start_blend_a8_color(
-                    A8_BUF as *const u8,
-                    A8_WIDTH,
-                    A8_HEIGHT,
-                    YELLOW,
-                    dst,
-                    self.fb_w * BPP,
-                );
+                // SAFETY: `A8_BUF` is the fixed D2 SRAM text layer (`A8_SIZE` bytes, at
+                // least `A8_WIDTH * A8_HEIGHT`); `dst` is the text-layer rows of the back buffer,
+                // whose stride is `fb_w * BPP`. The stage moves to `RenderStage::WaitTextBlend`, which polls
+                // `is_in_flight()` before either buffer is touched again.
+                unsafe {
+                    dma2d.start_blend_a8_color(
+                        A8_BUF as *const u8,
+                        A8_WIDTH,
+                        A8_HEIGHT,
+                        YELLOW,
+                        dst,
+                        self.fb_w * BPP,
+                    )
+                };
                 self.stage = RenderStage::WaitTextBlend;
                 StepResult::Pending
             }
@@ -733,16 +771,21 @@ impl StarCrawl {
                 let src = unsafe { self.starfield.add((src_start * STAR_STRIDE) as usize) };
                 let dst = unsafe { fb.add((self.compose_row * row_bytes) as usize) };
                 sync.dma2d_active();
-                typed_blit(
-                    dma2d,
-                    src as *const u8,
-                    STAR_STRIDE,
-                    dst,
-                    row_bytes,
-                    fb_w,
-                    batch,
-                    PixelFmt::Argb8888,
-                );
+                // SAFETY: `src` and `dst` are rows inside the crawl's own SDRAM buffers
+                // (`starfield`, `layer_buf`, `stars_target`, `back_buf`), allocated for
+                // these rectangles; no Rust reference aliases them during the transfer.
+                unsafe {
+                    typed_blit(
+                        dma2d,
+                        src as *const u8,
+                        STAR_STRIDE,
+                        dst,
+                        row_bytes,
+                        fb_w,
+                        batch,
+                        PixelFmt::Argb8888,
+                    );
+                }
                 while dma2d.is_in_flight() {
                     cortex_m::asm::nop();
                 }
@@ -753,32 +796,42 @@ impl StarCrawl {
                 let src_top = unsafe { self.starfield.add((src_start * STAR_STRIDE) as usize) };
                 let dst_top = unsafe { fb.add((self.compose_row * row_bytes) as usize) };
                 sync.dma2d_active();
-                typed_blit(
-                    dma2d,
-                    src_top as *const u8,
-                    STAR_STRIDE,
-                    dst_top,
-                    row_bytes,
-                    fb_w,
-                    top,
-                    PixelFmt::Argb8888,
-                );
+                // SAFETY: `src` and `dst` are rows inside the crawl's own SDRAM buffers
+                // (`starfield`, `layer_buf`, `stars_target`, `back_buf`), allocated for
+                // these rectangles; no Rust reference aliases them during the transfer.
+                unsafe {
+                    typed_blit(
+                        dma2d,
+                        src_top as *const u8,
+                        STAR_STRIDE,
+                        dst_top,
+                        row_bytes,
+                        fb_w,
+                        top,
+                        PixelFmt::Argb8888,
+                    );
+                }
                 while dma2d.is_in_flight() {
                     cortex_m::asm::nop();
                 }
                 sync.dma2d_idle();
                 let dst_bot = unsafe { fb.add(((self.compose_row + top) * row_bytes) as usize) };
                 sync.dma2d_active();
-                typed_blit(
-                    dma2d,
-                    self.starfield as *const u8,
-                    STAR_STRIDE,
-                    dst_bot,
-                    row_bytes,
-                    fb_w,
-                    bot,
-                    PixelFmt::Argb8888,
-                );
+                // SAFETY: `src` and `dst` are rows inside the crawl's own SDRAM buffers
+                // (`starfield`, `layer_buf`, `stars_target`, `back_buf`), allocated for
+                // these rectangles; no Rust reference aliases them during the transfer.
+                unsafe {
+                    typed_blit(
+                        dma2d,
+                        self.starfield as *const u8,
+                        STAR_STRIDE,
+                        dst_bot,
+                        row_bytes,
+                        fb_w,
+                        bot,
+                        PixelFmt::Argb8888,
+                    );
+                }
                 while dma2d.is_in_flight() {
                     cortex_m::asm::nop();
                 }
@@ -802,7 +855,10 @@ impl StarCrawl {
             let dst_off = ((A8_Y_BASE + self.compose_blend_y) * fb_w * BPP) as usize;
             let dst = unsafe { fb.add(dst_off) };
             sync.dma2d_active();
-            dma2d.start_blend_a8_color(src, A8_WIDTH, h, YELLOW, dst, fb_w * BPP);
+            // SAFETY: `src` is `h` rows of the fixed D2 SRAM A8 layer and `dst` the
+            // matching back-buffer rows (`fb_w * BPP` stride); the loop below waits
+            // on `is_in_flight()` before either is touched again.
+            unsafe { dma2d.start_blend_a8_color(src, A8_WIDTH, h, YELLOW, dst, fb_w * BPP) };
             while dma2d.is_in_flight() {
                 cortex_m::asm::nop();
             }
@@ -836,16 +892,21 @@ impl StarCrawl {
             let src_row = (star_row + row) % STAR_ROWS;
             let src = unsafe { self.starfield.add((src_row * STAR_STRIDE) as usize) as *const u8 };
             let dst = unsafe { back_buf.add((row * row_bytes) as usize) };
-            typed_blit(
-                dma2d,
-                src,
-                STAR_STRIDE,
-                dst,
-                row_bytes,
-                fb_w,
-                1,
-                PixelFmt::Argb8888,
-            );
+            // SAFETY: `src` and `dst` are rows inside the crawl's own SDRAM buffers
+            // (`starfield`, `layer_buf`, `stars_target`, `back_buf`), allocated for
+            // these rectangles; no Rust reference aliases them during the transfer.
+            unsafe {
+                typed_blit(
+                    dma2d,
+                    src,
+                    STAR_STRIDE,
+                    dst,
+                    row_bytes,
+                    fb_w,
+                    1,
+                    PixelFmt::Argb8888,
+                );
+            }
             while dma2d.is_in_flight() {
                 cortex_m::asm::nop();
             }
@@ -860,7 +921,10 @@ impl StarCrawl {
             let src = (A8_BUF + src_off) as *const u8;
             let dst_off = ((A8_Y_BASE + y) * fb_w * BPP) as usize;
             let dst = unsafe { back_buf.add(dst_off) };
-            dma2d.start_blend_a8_color(src, A8_WIDTH, h, YELLOW, dst, fb_w * BPP);
+            // SAFETY: `src` is `h` rows of the fixed D2 SRAM A8 layer and `dst` the
+            // matching back-buffer rows; the loop below waits on `is_in_flight()`
+            // before either is touched again.
+            unsafe { dma2d.start_blend_a8_color(src, A8_WIDTH, h, YELLOW, dst, fb_w * BPP) };
             while dma2d.is_in_flight() {
                 cortex_m::asm::nop();
             }
@@ -912,11 +976,11 @@ impl StarCrawl {
                 if self.fir_resample_text_row(src_row, target_w) {
                     let x_col = (FB_W - 1 - self.prep_text_row) as usize;
                     let y_off = (dst_x_off - A8_Y_BASE) as usize;
-                    for i in 0..target_w as usize {
+                    for (i, &px) in self.scanline_buf.iter().enumerate().take(target_w as usize) {
                         unsafe {
                             let a8_ptr =
                                 (A8_BUF + (y_off + i) * A8_WIDTH as usize + x_col) as *mut u8;
-                            a8_ptr.write_volatile(self.scanline_buf[i]);
+                            a8_ptr.write_volatile(px);
                         }
                     }
                 }
@@ -949,16 +1013,21 @@ impl StarCrawl {
             let src_row = (star_row + r) % STAR_ROWS;
             let src = unsafe { self.starfield.add((src_row * STAR_STRIDE) as usize) };
             let dst = unsafe { self.layer_buf.add((r * row_bytes) as usize) };
-            typed_blit(
-                dma2d,
-                src as *const u8,
-                row_bytes,
-                dst,
-                row_bytes,
-                FB_W,
-                1,
-                PixelFmt::Argb8888,
-            );
+            // SAFETY: `src` and `dst` are rows inside the crawl's own SDRAM buffers
+            // (`starfield`, `layer_buf`, `stars_target`, `back_buf`), allocated for
+            // these rectangles; no Rust reference aliases them during the transfer.
+            unsafe {
+                typed_blit(
+                    dma2d,
+                    src as *const u8,
+                    row_bytes,
+                    dst,
+                    row_bytes,
+                    FB_W,
+                    1,
+                    PixelFmt::Argb8888,
+                );
+            }
             while dma2d.is_in_flight() {
                 cortex_m::asm::nop();
             }
@@ -1178,11 +1247,7 @@ impl StarCrawl {
                     wsum += w;
                 }
             }
-            let alpha = if wsum > 0 {
-                (acc / wsum).min(255) as u8
-            } else {
-                0
-            };
+            let alpha = acc.checked_div(wsum).map_or(0, |a| a.min(255) as u8);
             out[ox] = alpha;
             any_nonzero |= alpha != 0;
             ox += 1;
@@ -1193,14 +1258,19 @@ impl StarCrawl {
 
     #[cfg(all(feature = "dma2d", any(target_arch = "arm", target_arch = "aarch64")))]
     fn render_starfield(&mut self, dma2d: &mut Dma2dBlitter) {
-        dma2d.fill_raw(
-            self.starfield,
-            STAR_STRIDE,
-            FB_W,
-            STAR_ROWS,
-            BG_COLOR,
-            PixelFmt::Argb8888,
-        );
+        // SAFETY: the caller has just set `starfield` to `CRAWL_BASE`, the SDRAM
+        // crawl region sized for `STAR_ROWS` rows of `STAR_STRIDE` bytes;
+        // `fill_raw` blocks until DMA2D finishes.
+        unsafe {
+            dma2d.fill_raw(
+                self.starfield,
+                STAR_STRIDE,
+                FB_W,
+                STAR_ROWS,
+                BG_COLOR,
+                PixelFmt::Argb8888,
+            )
+        };
 
         let mut rng = 0xDEAD_BEEFu32;
         let pixel_count = FB_W * FB_H;
@@ -1256,6 +1326,7 @@ impl StarCrawl {
 // ── DWT cycle counter ───────────────────────────────────────────────────────
 
 #[cfg(all(feature = "dma2d", any(target_arch = "arm", target_arch = "aarch64")))]
+#[cfg_attr(not(feature = "freertos"), allow(dead_code))] // used by the FreeRTOS render path
 #[inline(always)]
 fn cyccnt() -> u32 {
     const DWT_CYCCNT: *const u32 = 0xE000_1004 as *const u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -1345,8 +1416,16 @@ impl crate::effect::Effect for StarCrawl {
 // is addressed by the framebuffer-ownership work in Step 5b/c.
 
 #[cfg(all(feature = "dma2d", any(target_arch = "arm", target_arch = "aarch64")))]
+///
+/// # Safety
+///
+/// `src` must be readable for `src_stride * height` bytes and `dst` writable
+/// for `dst_stride * height` bytes, both DMA2D-reachable, with no Rust
+/// reference to either region alive until the transfer completes
+/// (`Dma2dBlitter::start_blit_typed`, DCB-00i).
 #[inline]
-fn typed_blit(
+#[allow(clippy::too_many_arguments)] // mirrors the DMA2D blit parameters one to one
+unsafe fn typed_blit(
     dma2d: &mut Dma2dBlitter,
     src: *const u8,
     src_stride: u32,
@@ -1367,6 +1446,9 @@ fn typed_blit(
         FrameBuffer::from_phys(PhysAddr::new(dst as u32), width, height, dst_stride, fmt)
     };
     let mut back = BackBuffer::wrap(&mut fb);
-    let inflight = dma2d.start_blit_typed(src, src_stride, back.dma_dst(), (0, 0), width, height);
+    // SAFETY: `src` meets this fn's `# Safety` contract, which is the one
+    // `start_blit_typed` requires; the destination is the borrowed `back`.
+    let inflight =
+        unsafe { dma2d.start_blit_typed(src, src_stride, back.dma_dst(), (0, 0), width, height) };
     let _ = inflight.into_borrow();
 }

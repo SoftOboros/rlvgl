@@ -340,8 +340,9 @@ pub(crate) fn encode_complete_frame(
     }
 
     destination[..geometry.slot_bytes]
-        .chunks_exact_mut(BYTES_PER_XRGB8888_PIXEL)
-        .for_each(|pixel| pixel.copy_from_slice(&[0, 0, 0, 0xff]));
+        .as_chunks_mut::<BYTES_PER_XRGB8888_PIXEL>()
+        .0
+        .fill([0, 0, 0, 0xff]);
 
     let scale = usize::try_from(geometry.scale).map_err(|_| ModelError::GeometryOverflow)?;
     let buffer_width =

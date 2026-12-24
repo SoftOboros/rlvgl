@@ -104,7 +104,8 @@ pub struct LinuxFbdevDisplay {
     bpp: u32,
 }
 
-// The mmap pointer is process-wide and not shared across threads.
+// SAFETY: the mmap pointer is process-wide and not shared across threads;
+// moving the owning handle to another thread moves sole access with it.
 unsafe impl Send for LinuxFbdevDisplay {}
 
 impl LinuxFbdevDisplay {
@@ -124,6 +125,8 @@ impl LinuxFbdevDisplay {
         let mut vinfo = FbVarScreeninfo::default();
         let mut finfo = FbFixScreeninfo::default();
 
+        // SAFETY: `fd` is the open framebuffer device owned by `file`; each ioctl
+        // writes into a local `#[repr(C)]` struct of the size the kernel expects.
         unsafe {
             if libc::ioctl(fd, FBIOGET_VSCREENINFO, &mut vinfo as *mut _) != 0 {
                 panic!("FBIOGET_VSCREENINFO failed");
@@ -134,6 +137,8 @@ impl LinuxFbdevDisplay {
         }
 
         let mmap_len = finfo.smem_len as usize;
+        // SAFETY: maps `smem_len` bytes of the device `fd` (owned by `file`, which
+        // the struct keeps alive); `MAP_FAILED` is checked below.
         let mmap_ptr = unsafe {
             libc::mmap(
                 core::ptr::null_mut(),
@@ -176,6 +181,8 @@ impl LinuxFbdevDisplay {
 
     /// Borrow the raw mmap-backed framebuffer bytes.
     pub fn buffer_mut(&mut self) -> &mut [u8] {
+        // SAFETY: `mmap_ptr`/`mmap_len` describe a successful mapping that lives
+        // until `drop`; `&mut self` makes the slice the only access.
         unsafe { core::slice::from_raw_parts_mut(self.mmap_ptr, self.mmap_len) }
     }
 
@@ -198,6 +205,8 @@ impl LinuxFbdevDisplay {
 
 impl Drop for LinuxFbdevDisplay {
     fn drop(&mut self) {
+        // SAFETY: unmaps exactly the mapping created in `open`, once; no slice
+        // borrowed from it can outlive `self`.
         unsafe {
             libc::munmap(self.mmap_ptr as *mut libc::c_void, self.mmap_len);
         }

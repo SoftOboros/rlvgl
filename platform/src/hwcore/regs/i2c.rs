@@ -75,8 +75,8 @@ impl I2c {
     /// must be unaliased: at most one [`I2c`] for a given bank exists
     /// in the program at any time.
     pub const unsafe fn new(base: usize) -> Self {
-        // SAFETY: caller contract.
         Self {
+            // SAFETY: caller contract (unaliased bank, clock enabled).
             base: unsafe { MmioAddr::new(base) },
         }
     }

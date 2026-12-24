@@ -1,8 +1,9 @@
 [package]
 name = "rlvgl-platform"
-version = "0.2.8"
+version = "0.3.0"
 authors = ["Ira Abbott <ira@softobotos.com>"]
 edition = "2024"
+rust-version = "1.88"
 license = "MIT"
 description = "Platform backends, blitters, and hardware integration for rlvgl."
 readme = "README.md"
@@ -60,6 +61,13 @@ default = []
 regression = []
 ## Enable optional SDRAM RAM test blocks in platform
 sdram_ramtest = []
+## Fixed-address bring-up diagnostics on STM32H747I-DISCO (DISCO ERRATA-006):
+## writes words that probe-rs reads into D3 SRAM4 and D1 AXI SRAM. Enable only
+## when the firmware's linker reserves those windows (the DISCO example does).
+disco_diag = []
+## Zephyr builds of the DISCO display path: send a single panel reset pulse
+## (a second pulse corrupts the FT5336 touch sensor; DISCO ERRATA-003).
+zephyr = []
 # DSIM-ERRATA-001 resolution: simulator implies fontdue — every known
 # simulator consumer needs text, and the stub draw_text shipped two
 # invisible-text binaries (disco-sim, user-sim) before anyone noticed.

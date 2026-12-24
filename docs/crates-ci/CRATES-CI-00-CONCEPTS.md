@@ -171,6 +171,81 @@ One owner per concept; Consumer Projects cite these, never restate them.
    compilation. Keep actual failures visible and every strict guard intact;
    no scheduled publication is admitted. See §15 amendment 0.1.15.
 
+7. Owner-accepted PCDN-45 adds compiler lanes beside item 6, which is
+   unchanged. A *build unit* is one package × target × feature set ×
+   compiler-invoking command. Each unit CI runs belongs to exactly one set,
+   except a vendor-toolchain job as defined below:
+
+   - **Intersection set** — MUST pass on both the current-stable cohort and the
+     newest-nightly cohort.
+   - **Nightly-only set** — MUST pass on the newest-nightly cohort. Each member
+     MUST name the nightly feature it uses.
+   - **Quarantine set** — known failing on both lanes. Each member MUST cite an
+     open errata entry, MUST run with its real exit status visible, and is
+     excluded from the release decision only while that entry is open.
+
+   Membership is recorded once, in `scripts/ci_lanes.json`, and checked by
+   `scripts/test_ci_lanes.py`; workflows execute units through
+   `scripts/ci_lanes.py` and MUST NOT restate membership. `scripts/pre-commit.sh`
+   and `scripts/gate_p_supplements.sh` are entry points that run their units
+   through the same runner. Moving a unit from the
+   intersection set to the nightly-only set requires a §15 amendment naming the
+   nightly feature (Specification Required). Moving a unit into the
+   intersection set is Expert Review. Adding a quarantine member requires its
+   errata entry first.
+
+   A **vendor-toolchain job** builds a target that only a vendor's compiler fork
+   supports, so neither dated cohort nor the declared floor can run it. It belongs
+   to no set and is not evidence for any lane. It MUST be recorded in
+   `scripts/ci_lanes.json` under `vendor_toolchain` with its workflow, job, exact
+   toolchain version and reason; MUST install exactly that version; MUST NOT run
+   lane units or prepare a cohort; and is subject to INV-C9. It MUST pass on the
+   exact release ref. Adding, removing or re-pinning one requires a §15 amendment
+   (Specification Required).
+
+   A job that invokes Cargo, directly or through a shell script a step calls, MUST
+   run lane units or be recorded in `scripts/ci_lanes.json`: under
+   `vendor_toolchain`, or under `not_build_units`. A `not_build_units` job
+   packages or publishes and is not evidence for any lane; anything it compiles
+   MUST also be a lane unit. Each `not_build_units` entry carries its reason.
+   `scripts/ci_lanes.py check` MUST refuse any other job that invokes Cargo.
+   *(Amended 2026-12-23, §15 0.1.48. As ratified in 0.1.47 this read:
+   "`scripts/ci_lanes.py check` MUST refuse a job that invokes Cargo and neither
+   runs lane units nor is recorded here." Corrected 2026-12-23, §15 0.1.49. In
+   0.1.48 the `not_build_units` condition read: "when it invokes Cargo but compiles
+   nothing that belongs to a lane".)*
+
+   Resolve the current stable channel manifest once per workflow into an
+   immutable dated cohort with the same provenance, fail-closed inputs and
+   actual-identity verification as the nightly cohort in item 6.
+
+   On pull requests the stable lane over the intersection set is required. The
+   nightly lane runs on every pull request with its result visible; it is
+   required for nightly-only units and advisory for intersection units. Required checks are a repository setting outside the
+   source tree and are set by the owner. Every release MUST pass the
+   intersection set on both cohorts and the nightly-only set on the
+   newest-nightly cohort, on the exact release ref, in addition to item 6. The
+   daily main build runs both lanes.
+
+   Builder environments install the dated cohorts resolved by the workflow
+   rather than relying on a toolchain baked into the image. See §15 amendments
+   0.1.26 and 0.1.27.
+
+   The **declared floor** is the one `rust-version` that publishable packages
+   declare. Every publishable package MUST build on it, and MUST declare it in
+   the commit that next gives the package a new version; until then the
+   package is listed with its already-published version in
+   `scripts/msrv_floor_pending.json`. All declarations MUST name the same
+   release. A third lane, the **floor lane**, installs exactly that release and
+   MUST build every publishable package on it with the committed lockfile; its
+   units form the floor set in `scripts/ci_lanes.json` and run on no other
+   lane. The floor lane is required on pull requests and at release. A change
+   that needs a newer compiler or standard-library API than the declared floor
+   MUST raise the floor through this section first. See §15 amendments 0.1.34,
+   0.1.35 and 0.1.37. A version published before its package declared the floor is
+   recorded in `scripts/msrv_floor_pending.json` at that published version,
+   whichever branch published it.
+
 ## §6 Frozen decision — Staged Registry mechanism (Specification Required)
 
 *(Amended 2026-06-10 during CRATES-CI-01 validation, per the original
@@ -352,6 +427,11 @@ upstream — the standard pre-publish mechanism.)*
   checkout).
 - **INV-C7** — Layer W's stdout handshake string `PLAYIT_READY tcp://…` is
   byte-compatible with `playit/node/src/index.js` expectations.
+- **INV-C8** — No intersection-set unit depends on a nightly-only feature; every
+  nightly-only unit names the feature that requires nightly (§5 item 7).
+- **INV-C9** — No qualifying CI step masks its exit status (`|| true`,
+  `continue-on-error`, or equivalent). A known failure is a quarantine member
+  with an errata citation, not a silent pass (§5 item 7).
 
 ## §10 Reconciliation vs adjacent repo primitives
 
@@ -2008,121 +2088,892 @@ the current release plan. The root README is an admitted shared package input,
 so its factual correction requires the exact checksum amendment while leaving
 all other receipt values and package identity guards unchanged.
 
-### 0.1.26 — 2026-12-21 — amended
+### 0.1.26 — 2026-11-14 — drafted
 
-**Author:** Claude, recording I. Abbott's accepted PCDN-45
+**Author:** RLVGL Maintainer (Claude), proposing PCDN-45 for I. Abbott's decision
 **Change kind:** semantic
-**Touches:** §5 v0.2.9 version allocations, receipt descriptor/manifest/target
-and root README admissions, released-v0.2.8 and current release guidance
-**Summary:** Allocate the v0.2.9 patch-release versions for the crates changed
-since v0.2.8, correct release wording that still described v0.2.8 as
-unreleased, and admit only the resulting receipt fingerprints and the two new
-`rlvgl-core` test targets.
+**Touches:** §5 compiler-lane topology (proposed item 7); proposed INV-C8 and
+INV-C9; ERRATA-003
+**Summary:** Proposes a stable lane alongside the ratified newest-nightly lane:
+an explicit intersection set that must pass on both compilers, a named
+nightly-only set, and a visible quarantine set. Effective §5 is unchanged until
+PCDN-45 is accepted.
 
-Allocate `rlvgl-core` 0.2.8 → 0.2.9, `rlvgl-widgets` 0.2.6 → 0.2.7 and root
-`rlvgl` 0.2.8 → 0.2.9. Raise only the root manifest's dependency requirements
-to `rlvgl-core` "0.2.9" and `rlvgl-widgets` "0.2.7". No other package version
-or dependency requirement changes; `rlvgl-core`'s path-only dev-dependency on
-`rlvgl-widgets` stays as it is. In `/Cargo.lock` change only the version
-fields of the `rlvgl`, `rlvgl-core` and `rlvgl-widgets` nodes; in
-`examples/beetle-esp32p4-idf/components/rlvgl_app/rust/Cargo.lock` change only
-the `rlvgl-core` and `rlvgl-widgets` nodes. `micropython/staticlib/Cargo.lock`
-pins only `rlvgl-api` and stays unchanged. Both changed lockfiles must still
-resolve under `--locked`.
+#### Problem
 
-In `scripts/crates_ci_workspace_contexts.json`, admit exactly these values,
-computed as SHA-256 of the committed file bytes:
+§5 item 6 qualifies every pull request and release on the newest-nightly
+cohort only. No unit of the build is checked on stable, and nothing records
+which units actually need nightly. Two consequences are on record:
 
-- `/workspaces/0/descriptor_sha256` and
-  `/workspaces/0/members/0/manifest_sha256` (both fingerprint root
-  `Cargo.toml`): replace
-  `ddb1ee0b32907519e0bf804b158e2494090e1b14b634868b0efb4f63776a2c3e` with
-  `fadb612dbbfca517851880a546f0cfa427b2bef2e5fa77dbd132d324a4b01b5e`.
-  The owner accepted the `descriptor_sha256` position explicitly as part of
-  PCDN-45: it is the same file and the same hash as the member fingerprint.
-- `/workspaces/0/members/13/manifest_sha256` (`core/Cargo.toml`): replace
-  `158570fcf65dc9e9058835c6a7eaa8fd867a07833bfcaad89117a71ce1d514b4` with
-  `fe55da6c80342e061e7509ea215807e2161b884a96d8ed9a02646cb1ffceffb5`.
-- `/workspaces/0/members/47/manifest_sha256` (`widgets/Cargo.toml`): replace
-  `e90d1cf024333b4e25ed8ace714ee7126efa506640781a418aa270db7a5fbfab` with
-  `64d7ca39de613de7b5ebd8d255c5bdbb324d3b69a4ce762d04f2ffe9c20390ca`.
-- `/workspaces/0/members/13/targets`: insert `core/tests/fontdue_cache.rs`
-  and `core/tests/renderer_defaults.rs` in sorted position, giving 31 targets.
-- `/workspaces/0/members/0/shared_files/0/sha256` (root `README.md`): replace
-  `48d1ccf7e63162a23ccd73c29d54aff5cb6c28592cd178846637122ce7763974` with
-  `b58e583ed6cca1265750647dad3faefdc54cf9334e7f83728e5eec51e96ba3a2`,
-  the bounded README postimage. An intermediate unpushed postimage,
-  `1f8d4aadda1391d032fafa21bbe89f8a559bece21af04c9af82ed1fae9a01b5c`, was
-  superseded by the wording correction below and is not an admitted value.
+- A nightly regression blocks unrelated work. Pull request 228
+  (`hotfix/v0.1.9`, `826b1c7`) failed hosted `build`, `gate-p / precommit`
+  and `gate-p / supplements` on 2026-11-02 after `nightly-2026-11-01`
+  triggered rustc E0391 in `zbus`; the change itself is a one-line lint fix.
+- A unit that builds on neither compiler is invisible. The
+  `stm32h747i-disco-fatfs` job ends its build command with `|| true` and is
+  `continue-on-error`, so it reports success while `core_io 0.1.20210325`
+  rejects the compiler (ERRATA-003).
 
-`/workspaces/0/members/14/shared_files/0/sha256` (`crates/ratatui-rlvgl/README.md`)
-stays at `abaaae02071900015cd8b363151f27f7874abfc62bb137636dd9b3a431553ab5`.
-That README is packaged into the published `ratatui-rlvgl` 0.1.2
-(`readme = "README.md"`), so changing it trips Gate P's version-drift check
-for a crate this release does not bump. Its stale tense waits for the bridge's
-next release. An earlier postimage,
-`f7379815bf82ab332ff11bad0bec9b95cbfdfe9504227dc1c19b716b7d9dccb0`, is
-withdrawn and not admitted.
+Local evidence on 2026-11-14, Linux container on docker-vm, source `826b1c7`
+(local checks, not hosted CI):
 
-Every other policy byte and structural value remains exact. Preserve the
-finite root48/native42 contexts, every other descriptor/member/target/shared-
-file identity and the strict raw drift guards. These are exact admissions, not
-automatic checksum maintenance; a later manifest, target or README change
-still needs its own owning admission.
+| Unit | Stable 1.100.0 (`0ef1bc386`, 2026-11-09) | Nightly 1.102.0 (`8eb778d04`, `nightly-2026-11-13`) |
+|---|---|---|
+| `cargo clippy --workspace -- -D warnings`, host | pass | pass |
+| `cargo check -p rlvgl-platform --lib --target thumbv7em-none-eabihf --features stm32h747i_disco,dma2d,audio,sd_storage,splash` | pass | pass |
+| Same with `fatfs_nostd` | fail (`core_io` build script: "Unknown compiler version") | not run; same failure observed on nightly 1.91 (2025-08-31) |
 
-Update only release statements. In `README.md`, the current-status section
-records released v0.2.7/A2 and v0.2.8 as immutable, scopes the candidate
-disclaimer to the v0.2.9 allocations and points at the v0.2.8 maintenance
-guide; the install example requires `rlvgl = "0.2"`. Add
-`docs/releases/v0.2.9.md` (Unreleased) and a short `docs/releases/v0.2.8.md`
-for the released tag, and index both in `docs/releases/README.md`. In
-`docs/CHANGELOG.md`, add a v0.2.9 entry and turn the "Unreleased —
-owned-bridge maintenance" entry into the released v0.2.8 entry, keeping its
-substance. Reframe `docs/releases/owned-bridge-maintenance.md` as the released
-v0.2.8 guide with minimal tense and framing edits; this supersedes, for that
-guide only, amendment 0.1.12's instruction to label it Unreleased, which
-applied before publication. Put the published-package recipe in
-`docs/ratatui-tutorial/README.md`, which no crate packages, in the present
-tense; change nothing else in it. Earlier amendment entries, dated
-snapshots, other release notes and receipts remain byte-for-byte as they are.
+Nightly is genuinely required by `-Zbuild-std` in
+`examples/{beetle-esp32c3,beetle-esp32c6,beetle-esp32p4,beetle-esp32p4-halprobe,esp32-devkits-r,beetle-avr}/.cargo/config.toml`
+and by `feature(doc_cfg)` under `cfg(all(docsrs, nightly))` in
+`core/src/lib.rs:14`.
 
-Record this owning amendment and its AGENTS mirror before adopting the
-manifest, lock, receipt and documentation postimages. Regenerate only
-`docs/spec-index/index/crates-ci.json` and
-`docs/spec-index/index/_manifest.json` with the unchanged canonical generator.
-Those four governing paths, the three manifests, the two lockfiles, the
-receipt, `README.md`, `docs/CHANGELOG.md`, `docs/releases/README.md`,
-`docs/releases/owned-bridge-maintenance.md`, `docs/releases/v0.2.8.md`,
-`docs/releases/v0.2.9.md` and `docs/ratatui-tutorial/README.md` are the
-complete seventeen-path boundary. No source, test, checker, workflow, compiler
-profile, Ratatui or vendor/parent pin change follows, and no file packaged by a
-crate that this release does not bump may change.
+#### Proposed normative text (§5 item 7, Standards Action)
 
-The changed manifests and root README are package inputs: their new bytes still
-require fresh exact-source Gate P qualification, including newest-nightly
-checks, full pre-commit/pre-publish, Stage31 and all three consumers, before
-publication through the existing protected route. No tag, registry
-publication, parent gitlink change, hardware or phase closure is claimed here.
-Stop for any new PCDN.
+7. Compiler lanes. A *build unit* is one package × target × feature set ×
+   command. Each unit CI runs belongs to exactly one set:
+
+   - **Intersection set** — MUST pass on both the current-stable cohort and the
+     newest-nightly cohort. Initial members: host workspace format, Clippy
+     (`-D warnings`) and tests; the `rlvgl-platform` STM32 library check above;
+     the `stm32h747i-disco` firmware build.
+   - **Nightly-only set** — MUST pass on the newest-nightly cohort. Each member
+     MUST name the nightly feature it uses. Initial members: the `build-std`
+     examples listed above and the `--cfg docsrs --cfg nightly` documentation
+     build.
+   - **Quarantine set** — known failing on both lanes. Each member MUST cite an
+     open errata entry, MUST run with its real exit status visible, and is
+     excluded from the release decision only while that entry is open.
+     Initial member: the `fatfs_nostd` firmware build (ERRATA-003).
+
+   Membership is recorded once, in a checked-in machine-readable file that the
+   workflows read; workflows MUST NOT restate it. Moving a unit from the
+   intersection set to the nightly-only set requires a §15 amendment naming the
+   nightly feature (Specification Required). Moving a unit into the
+   intersection set is Expert Review. Adding a quarantine member requires its
+   errata entry first.
+
+   Resolve the current stable channel manifest once per workflow into an
+   immutable dated cohort, with the same provenance record as the nightly
+   cohort in item 6.
+
+   On pull requests, the stable lane over the intersection set is required.
+   The nightly lane still runs on every pull request and its result stays
+   visible; whether it is required is decision (a) below. Every release MUST
+   pass the intersection set on both cohorts and the nightly-only set on the
+   newest-nightly cohort, on the exact release ref, in addition to item 6.
+   The daily main build runs both lanes.
+
+Proposed invariants:
+
+- **INV-C8** — No intersection-set unit depends on a nightly-only feature; every
+  nightly-only unit names the feature that requires nightly.
+- **INV-C9** — No qualifying CI step masks its exit status (`|| true`,
+  `continue-on-error`, or equivalent). A known failure is a quarantine member
+  with an errata citation, not a silent pass.
+
+Item 6 is retained unchanged: newest-nightly daily drift detection, release
+qualification on the most recent nightly, immutable cohorts, fail-closed inputs
+and stable publisher selection.
+
+#### PCDN-45 — decisions requested
+
+- **(a) Nightly on pull requests.** Recommended: advisory (visible, not
+  required) for intersection units, required for nightly-only units.
+  Alternative: required for all units, as today.
+- **(b) Minimum supported Rust version.** Recommended: no `rust-version`
+  declaration in this amendment; add a measurement step and propose a floor in
+  a later amendment. §15 0.1.19 established only that the private
+  `rlvgl-runtime-std` needs Rust 1.95 or later; no whole-crate floor has been
+  measured. Alternative: declare a floor now and add a floor job.
+- **(c) Lane-membership file.** Recommended: one file under `scripts/`, next to
+  the existing cohort tooling, with a test that every CI unit is listed exactly
+  once. Alternative: membership tables in this document only.
+- **(d) Builder image toolchains.** Recommended: install the dated stable and
+  nightly cohorts from the workflow-resolved manifests rather than the
+  toolchain baked into `docker.io/iraa/rlvgl:latest` (14 months old; its
+  nightly 1.91 rejects the repository's current Clippy lint names).
+
+#### Boundary
+
+This entry records a proposal only. No workflow, script, manifest, version,
+lock, profile or pin changes until PCDN-45 is accepted. Acceptance would admit
+a separate implementation commit limited to the workflows that run Rust, the
+cohort helper generalized to the stable channel, the membership file and its
+test, the AGENTS mirror and the regenerated indexes. ERRATA-003's fix rides on
+the quarantine rule.
 
 #### Rationale
 
-Four squash merges landed after v0.2.8: #228 fixes a newest-nightly Clippy
-failure (`clippy::new_instead_of_clear`) in `rlvgl-widgets`; #229, #230 and
-#231, contributed by thouters (Thomas Langewouters), fix the default
-`Renderer::stroke_line_aa` clip and speed up arc rasterization and fontdue text
-rendering in `rlvgl-core`. Publishing them needs new versions for the two
-changed crates and an umbrella release that requires them. #229 and #231 add
-`core/tests/renderer_defaults.rs` and `core/tests/fontdue_cache.rs`, which Gate
-P's `P-WORKSPACE-TARGETS` guard rejects until the receipt lists them. The
-version bumps change three manifest fingerprints, and root `Cargo.toml` is
-also the workspace descriptor, so its one new hash appears at both receipt
-positions. The README update changes its admitted shared-file fingerprint.
-Tag `v0.2.8` and its five packages are published, but the README, CHANGELOG,
-maintenance guide and tutorial recipe still described them as an unreleased
-candidate. Hosted Gate P on the first postimage reported version drift for
-`ratatui-rlvgl` v0.1.2 because the bridge README is part of that published
-package, so the owner withdrew that one edit rather than bump the bridge.
+The newest-nightly policy catches compiler drift early, which is its purpose;
+it should not also be the only gate on unrelated pull requests. Declaring the
+intersection makes the nightly dependency an explicit, reviewable list rather
+than an implicit property of every build, and the quarantine rule removes the
+one masked job without hiding its failure.
+
+### 0.1.27 — 2026-11-14 — ratified
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of PCDN-45
+**Change kind:** semantic
+**Touches:** §5 item 7 (new); §9 INV-C8, INV-C9 (new); ERRATA-003
+**Summary:** The owner accepted PCDN-45 as recommended. §5 item 7 and the two
+invariants take effect; item 6 is unchanged.
+
+#### Decisions accepted
+
+- **(a)** The nightly lane is advisory on pull requests for intersection units
+  and required for nightly-only units. The stable lane over the intersection
+  set is required on pull requests. Both lanes are required at release.
+- **(b)** No `rust-version` floor is declared now. A later amendment proposes a
+  floor from measurement.
+- **(c)** Membership lives in `scripts/ci_lanes.json`, executed by
+  `scripts/ci_lanes.py` and checked by `scripts/test_ci_lanes.py`.
+- **(d)** Builder environments install the workflow-resolved dated cohorts;
+  `scripts/setup-ci-env.sh` gains a stable channel with the same provenance and
+  fail-closed checks as the nightly cohort.
+
+#### Staged implementation
+
+Implementation lands in two stages, each in its own commit after this entry:
+
+1. `ci.yml` units are classified and executed through the lane runner; the
+   stable cohort and stable lane are added; the fatfs job becomes a quarantine
+   member (ERRATA-003).
+2. `creator-e2e.yml` and the Gate P / Gate R workflows are classified and given
+   their stable execution.
+
+Until stage 2 lands, those workflows remain newest-nightly-only under item 6
+and are recorded in `scripts/ci_lanes.json` as staged entries. No release may be
+qualified under item 7 while a staged entry remains. Required-check
+configuration is set by the owner in repository settings and is not changed by
+any commit.
+
+#### Rationale
+
+Recording acceptance before implementation keeps the authority ahead of the
+change, as SBC requires. Staging bounds each implementation commit to one
+reviewable set of workflows while preventing a partial lane from being cited as
+release qualification.
+
+### 0.1.28 — 2026-11-14 — amended
+
+**Author:** RLVGL Maintainer (Claude)
+**Change kind:** semantic (Specification Required under §5 item 7)
+**Touches:** §5 item 7 initial membership; supersedes the initial-member list
+proposed in 0.1.26; ERRATA-004
+**Summary:** Records the measured initial membership of `scripts/ci_lanes.json`.
+Two units proposed for the intersection set are nightly-only, each with its
+named nightly dependency; four further units join the intersection set on
+stable evidence.
+
+#### Evidence
+
+Container on docker-vm, source `826b1c7`, current stable 1.100.0 (`0ef1bc386`,
+2026-11-09) and nightly 1.102.0 (`8eb778d04`, `nightly-2026-11-13`). These are
+local checks, not hosted CI.
+
+| Unit | Stable | Nightly | Set |
+|---|---|---|---|
+| `cargo build --workspace` | pass | (CI today) | intersection |
+| `cargo clippy --workspace -- -D warnings` | pass | pass | intersection |
+| `cargo test --workspace` without trybuild `ui` | pass | (CI today) | intersection |
+| trybuild `ui` (`platform/tests/discipline_compile.rs`) | fail: `.stderr` mismatch | pass | nightly-only |
+| strict `discipline` scanner | pass | (CI today) | intersection |
+| `cargo fmt --all -- --check` | passes, ignoring three unstable options | (CI today) | nightly-only |
+| `cargo doc` with `--cfg docsrs --cfg nightly` | not run | (CI today) | nightly-only |
+| `rlvgl-platform` STM32 library check | pass | pass | intersection |
+| `stm32h747i-disco` firmware build | pass | (CI today) | intersection |
+| `fatfs_nostd` firmware build | fail (`core_io`) | fail on nightly 1.91 | quarantine (ERRATA-003) |
+| vendor database build (`chipdb`) | pass | (CI today) | intersection |
+| STM32 board database pipeline (`boards`) | pass | (CI today) | intersection |
+
+#### Classification decisions
+
+- **Formatting is nightly-only.** `cargo fmt --all` also formats local path
+  dependencies, including the vendored Ratatui crates, whose
+  `vendor/ratatui/rustfmt.toml` sets `format_macro_matchers`,
+  `imports_granularity` and `group_imports`. Stable rustfmt ignores those
+  options and so checks a different policy; passing there is not evidence.
+- **Compile-fail diagnostics are nightly-only.** The trybuild snapshots in
+  `platform/tests/ui/*.stderr` pin newest-nightly diagnostic text, as admitted
+  in 0.1.15. The intersection test unit runs
+  `cargo test --workspace ... -- --exact --skip ui`, and a separate nightly-only
+  unit runs `--test discipline_compile`. The membership checker requires the
+  skipped name to be defined exactly once, so the skip cannot silently drop
+  another test.
+- **Joined the intersection set on stable evidence (Expert Review):** the
+  workspace build, the strict discipline scanner, the vendor database build and
+  the board database pipeline. None uses a nightly feature.
+- The `-Zbuild-std` examples named in 0.1.26 are not run by any workflow today,
+  so they have no unit yet; each enters as nightly-only when a workflow adds it.
+- The `polish` job is a staged entry: its condition can never be true
+  (ERRATA-004).
+
+#### Rationale
+
+0.1.26 proposed formatting and the whole test suite as intersection units
+before they were measured. Running them on stable showed that each depends on
+nightly behavior that INV-C8 requires to be named. Recording the reasons before
+the implementation commit keeps the membership record traceable to evidence.
+
+### 0.1.29 — 2026-11-14 — amended
+
+**Author:** RLVGL Maintainer (Claude)
+**Change kind:** semantic (Specification Required under §5 item 7)
+**Touches:** §5 item 7 stage 2 membership; ERRATA-004
+**Summary:** Classifies the creator-e2e, Gate P consumer and Gate R units as
+intersection members on stable evidence, records Gate P staging as a
+non-compiling producer, isolates the `ci.yml` stable lane per job, and leaves
+the Gate P `precommit` and `supplements` shards staged pending PCDN-46.
+
+#### Evidence
+
+Container on docker-vm, local checks, not hosted CI. Genuine cohort
+`stable-2026-11-12` (rustc 1.100.0 `0ef1bc386`), resolved and prepared by
+`scripts/setup-ci-env.sh` from the official manifest; source `5e296eb` (a
+container-local snapshot of this branch, never pushed). Each command was run
+once on stable, in order, in one checkout.
+
+| Group | Commands | Stable result |
+|---|---|---|
+| creator-e2e | creator build and the five CLI pipeline commands | pass |
+| `pre-commit.sh` phases 3 to 7 | 13 commands | 12 pass; the creator test target failed once (see below) |
+| `gate_p_supplements.sh` | 38 commands | 37 pass; `--test discipline_compile` fails (trybuild `.stderr` text, as in 0.1.28) |
+| Gate P staging | `crates_ci_stage.sh` (drift checks offline) | pass |
+| Gate P consumers | lib-smoke, creator-cli smoke, user-sim | pass |
+| Gate R consumers | lib, user-sim and `cargo install rlvgl --features creator` against crates.io | pass (rlvgl 0.2.8) |
+
+The one creator-test failure,
+`cli::bsp_gen::tests::actual_ioc_admission_follows_resolved_owner_and_pac_emission`,
+also failed on `nightly-2026-11-14` in the same checkout and passed on stable
+once the ignored generated chipdb assets were removed. It is a test-isolation
+defect, not a compiler difference (CREATOR ERRATA-002).
+
+The `--cfg docsrs --cfg nightly` documentation command also passed on stable:
+with `--no-deps` it documents only the root `rlvgl` crate, while the
+`feature(doc_cfg)` gate is in `rlvgl-core`. The unit stays nightly-only because
+it is the nightly documentation configuration; its named dependency is now
+stated precisely in `scripts/ci_lanes.json`.
+
+#### Classification
+
+- **Intersection, with stable lanes added:** `creator-e2e` (job `pipeline`);
+  the Gate P consumer units `gate-p-lib`, `gate-p-creator` and `gate-p-user-sim`,
+  run on stable by new `lib-stable`, `creator-stable` and `user-sim-stable`
+  shards that consume the same staged package set and are required by the Gate
+  P aggregate; and the Gate R units `gate-r-lib`, `gate-r-user-sim` and
+  `gate-r-creator-install` (job `gate-r`, stable job `gate-r-stable`). Release
+  callers (`crates-ci.yml`, `publish.yml`, `publish-continue.yml`) resolve one
+  stable cohort beside the nightly cohort and pass it to Gate P.
+- **Not a build unit:** Gate P `stage` runs only `cargo metadata` and
+  `cargo package --no-verify`; it never invokes rustc. Its archives are
+  compiler-independent and feed the consumer shards of both lanes. Recorded
+  under `not_build_units` with that reason. *(Annotation, 2026-12-23, §15 0.1.49:
+  "it never invokes rustc" is inaccurate. Staging `rlvgl-chips-stm` runs
+  `scripts/stm32_afdb_pipeline.sh`, which runs `cargo test`.)*
+- **Still staged:** Gate P `precommit` and `supplements`. Their commands live in
+  `scripts/pre-commit.sh` and `scripts/gate_p_supplements.sh` and mix
+  intersection and nightly-only commands. Giving them a stable lane without
+  restating commands requires changing those scripts, which 0.1.27 did not
+  admit; see 0.1.30. No release qualifies under item 7 until they are
+  classified.
+- **`ci.yml` stable lane per job:** the single stable job becomes a matrix over
+  the four `ci.yml` jobs with intersection units, so each runs in a fresh
+  checkout as its nightly job does. The generated chipdb assets written by the
+  `chipdb` and `boards` units otherwise change what later creator tests read.
+- **ERRATA-004:** the unreachable `polish` job is removed. The Gate P
+  `precommit` shard already runs `scripts/pre-commit.sh` on pull requests.
+
+Workflow helpers copied from the workflow revision into Gate P shards now
+include `scripts/ci_lanes.py` and `scripts/ci_lanes.json`, so a frozen release
+source is executed by the workflow revision's membership record. The runner
+executes in the current checkout for that reason.
+
+#### Rationale
+
+Each new stable lane runs an existing command unchanged, so the classification
+rests on direct stable evidence and keeps the nightly path identical. Gate P's
+aggregate requires the stable consumer shards, which ties release
+qualification to stable consumers of the exact staged packages that publication
+would upload.
+
+### 0.1.30 — 2026-11-14 — drafted
+
+**Author:** RLVGL Maintainer (Claude), proposing PCDN-46 for I. Abbott's decision
+**Change kind:** semantic
+**Touches:** §5 item 7 for the Gate P `precommit` and `supplements` shards;
+`scripts/pre-commit.sh`; `scripts/gate_p_supplements.sh`
+**Summary:** Proposes how the last two staged Gate P shards get a stable lane.
+Effective behavior is unchanged until PCDN-46 is accepted.
+
+#### Problem
+
+The two scripts are the full pre-commit and release-supplement gates. They
+mix units that pass on stable with three nightly-only commands: formatting
+(vendored Ratatui rustfmt options), the trybuild `ui` test (inside
+`cargo test --workspace` in `pre-commit.sh`, and as `--test discipline_compile`
+in the supplements) and the nightly documentation build. Item 7 forbids
+restating commands in workflows, and the scripts are not inside the 0.1.27
+implementation boundary. `scripts/pre-commit.sh` is also the local developer
+entry point named in `AGENTS.md`.
+
+#### PCDN-46 — decision requested
+
+- **(a) Recommended: move the commands into `scripts/ci_lanes.json`.** Each
+  script line becomes a unit under jobs `precommit` and `supplements` of
+  `gate-p-shards.yml`, keeping its order. Both scripts become thin entry points
+  that call the runner with fail-fast, choosing the lane from
+  `RLVGL_COHORT_CHANNEL` or from `rustc -V`. Add `precommit-stable` and
+  `supplements-stable` shards required by the Gate P aggregate. The
+  `test_release_full_source_guards` and `test_frozen_graph` checks then read
+  the commands from the membership record instead of the scripts.
+- **(b) Alternative: keep the scripts whole as nightly-only units** naming
+  their nightly dependencies, and add stable coverage only for the commands
+  already covered elsewhere. This leaves about 45 commands, including every
+  vendor BSP compile-verify, without a stable run.
+
+Either way the full nightly gate is unchanged. Option (a) also changes the
+local `pre-commit.sh` from a straight script into a runner call.
+
+#### Rationale
+
+Option (a) is the only one that satisfies item 7 for the whole release gate
+without restating commands. The scripts are guarded release inputs, so the
+change needs an explicit owner admission rather than riding on stage 2.
+
+### 0.1.31 — 2026-11-14 — ratified
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of PCDN-46
+**Change kind:** semantic
+**Touches:** §5 item 7; `scripts/pre-commit.sh`; `scripts/gate_p_supplements.sh`;
+Gate P `precommit` and `supplements` shards
+**Summary:** The owner accepted PCDN-46 option (a). The commands of both scripts
+move into `scripts/ci_lanes.json`; the scripts become runner entry points; Gate
+P gains stable shards for them. This admits that implementation.
+
+#### Decision and admitted boundary
+
+Each script line becomes one unit, keeping its exact command text and order, so
+the commands named in the `CLAUDE.md` pre-publish phases still appear verbatim.
+The units go under jobs `precommit` and `supplements` of `gate-p-shards.yml`,
+except the three nightly-only commands (formatting, the trybuild `ui` test and
+the nightly documentation build), which go to one Gate P `nightly-only` job.
+That keeps one set per job. The `ui` test, which appeared in both scripts, is
+one unit.
+
+Gate P adds the `nightly-only`, `precommit-stable` and `supplements-stable`
+shards. The aggregate requires all of them, and `stage` still waits for every
+nightly source guard (`precommit`, `supplements`, `nightly-only`) as before.
+
+`scripts/pre-commit.sh` stays the local entry point named in `AGENTS.md`. It
+selects the lane from `RLVGL_COHORT_CHANNEL`, or from `rustc -V` when unset,
+runs with fail-fast as before, and on nightly also runs the Gate P nightly-only
+units, which adds the nightly documentation build to a local run.
+`scripts/gate_p_supplements.sh` runs the `supplements` job the same way. The
+publish and nightly-cohort tests read the commands from the membership record
+instead of the scripts, with the same coverage assertions.
+
+Admitted paths: the two scripts, `scripts/ci_lanes.json`, `scripts/ci_lanes.py`,
+`.github/workflows/gate-p-shards.yml`, the three CI-script test files, this
+document, its `AGENTS.md` mirror and the regenerated indexes. No compiled source,
+manifest, version, lock or other workflow changes.
+
+#### Rationale
+
+Moving the commands is the only way to give the whole release gate a stable
+lane without restating them, which item 7 forbids. Keeping exact command text
+preserves the existing pre-publish coverage check unchanged in substance.
+
+### 0.1.32 — 2026-11-14 — editorial
+
+**Author:** RLVGL Maintainer (Claude)
+**Change kind:** editorial (verification record; no normative change)
+**Touches:** none
+**Summary:** Records local end-to-end evidence for the 0.1.31 implementation
+(`dcceabf`).
+
+On docker-vm, in a container-local snapshot of `dcceabf`'s tree (never pushed),
+from a fresh checkout state before each run:
+
+- `scripts/pre-commit.sh` on the genuine `stable-2026-11-12` cohort: all 16
+  `precommit` units pass, including the creator tests that had failed only in a
+  checkout contaminated by regenerated chipdb assets (CREATOR ERRATA-002).
+- `scripts/gate_p_supplements.sh` on the same cohort: all 36 `supplements`
+  units pass.
+- The Gate P `nightly-only` job through the runner on the genuine
+  `nightly-2026-11-14` cohort: formatting, the trybuild `ui` test and the
+  nightly documentation build pass.
+
+These are local checks, not hosted CI. No hosted Gate P run of the new shards
+exists yet.
+
+### 0.1.33 — 2026-11-14 — amended
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of DISCO
+EOQ-002-ERRATA-004 and EOQ-003-ERRATA-004
+**Change kind:** semantic
+**Touches:** §5 release package allocations; `scripts/crates_ci_workspace_contexts.json`
+manifest, descriptor and shared-file receipts; Gate R consumer requirements
+**Summary:** Admits the 0.3.0 release line forced by DISCO ERRATA-004's breaking
+safety change, and exactly the receipt values those manifests and the root README
+change.
+
+#### Allocations
+
+The owner approved the minimal API change in DISCO ERRATA-004 (EOQ-002) and its
+version cascade (EOQ-003). `rlvgl-platform` becomes 0.3.0. `rlvgl-widgets` (whose
+public API uses platform types), `rlvgl-ui` (which re-exports widgets types) and
+`rlvgl` (which re-exports all three) become 0.3.0. `rlvgl-app-disco-demo`
+becomes 0.3.0 because its public API uses `rlvgl_platform::Screen`;
+`rlvgl-app-demo` becomes 0.2.6 because only its requirements change. The earlier
+owned-bridge allocations (`rlvgl-api` 0.2.2, `rlvgl-core` 0.2.8, `ratatui-rlvgl`
+0.1.2) are unchanged and ship in the same line.
+
+#### Admitted changes
+
+- Package versions in `Cargo.toml`, `platform/`, `widgets/`, `ui/`,
+  `examples/apps/demo/` and `examples/apps/disco-demo/` manifests as above.
+- Requirements on those crates updated to the new versions in the same
+  manifests and in `examples/apps/sctd-demo/` and `runtime-std/`; the Gate P/R
+  consumers `consumers/lib-smoke` and `consumers/user-sim` move from `"0.2"` to
+  `"0.3"`.
+- `Cargo.lock` and `examples/beetle-esp32p4-idf/components/rlvgl_app/rust/Cargo.lock`
+  regenerated with `cargo update --workspace`; only the six bumped packages change.
+- `README.md`'s current-release paragraph and install snippet, and the
+  allocation table and order in `docs/releases/owned-bridge-maintenance.md`.
+- Exactly these receipt replacements; every other receipt byte, the Ratatui
+  workspace, all targets and every other member stay exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/descriptor_sha256` | `ddb1ee0b32907519e0bf804b158e2494090e1b14b634868b0efb4f63776a2c3e` | `862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c` |
+| `/workspaces/0/members/0/manifest_sha256 (rlvgl)` | `ddb1ee0b32907519e0bf804b158e2494090e1b14b634868b0efb4f63776a2c3e` | `862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c` |
+| `/workspaces/0/members/0/shared_files/0/sha256 (README.md)` | `48d1ccf7e63162a23ccd73c29d54aff5cb6c28592cd178846637122ce7763974` | `7457f0b7d3e75d8f91c88c63bed545682b1b5c724ca82b5fdce685d0f8987ed6` |
+| `/workspaces/0/members/22/manifest_sha256 (rlvgl-app-demo)` | `6845affe15244e3a10c861b402f22dd7debdf4262926296117b363cbe7b3825d` | `084b7fb44a34694c4c7ac38ebd4bbd1f93870cce63e2f52c74787dd07c957293` |
+| `/workspaces/0/members/23/manifest_sha256 (rlvgl-app-disco-demo)` | `db4ae967a43f97492c70094fe8d0631b2af5cad28d3ee0bba594880a62089ddb` | `eaa5367ca1ce7f9b652961685f0fa9bc89eafcd980c8f31495fc120d3d19c2f6` |
+| `/workspaces/0/members/25/manifest_sha256 (rlvgl-app-sctd-demo)` | `26548e5775a322b3d4714bd7e441edcbdf0f4acde13ffb5a447b0f8116be6280` | `d21d0d318378eafcaefea6ea86931fda106fe12d8c088ce0b29a93c1e2ac4c30` |
+| `/workspaces/0/members/41/manifest_sha256 (rlvgl-platform)` | `27ac01c83570036e437abd7f9b60eb74f1bba0358c568f06a634a4918ff07e61` | `41a1b3958689853a45296e10b5bb859bf185347b362e39ba2440f9ddf0de484c` |
+| `/workspaces/0/members/44/manifest_sha256 (rlvgl-runtime-std)` | `a1dba0603f764af250fd1e2c7840e41fed5666d409d75893be885d4763f2b406` | `1f338665a158a0a3bda27f638873a4750ec881a50e26cfd0de913ce66a4e3163` |
+| `/workspaces/0/members/46/manifest_sha256 (rlvgl-ui)` | `552b13f8b542ec1cf46abe86891e7c31631bcfc470eb940ce067376303f8fb24` | `6530cf125f75b37dffdef7d876b2ac2512d9267a9d2512aa16ef0f3ced76a123` |
+| `/workspaces/0/members/47/manifest_sha256 (rlvgl-widgets)` | `e90d1cf024333b4e25ed8ace714ee7126efa506640781a418aa270db7a5fbfab` | `cb7a7579242aaf08ffdb6f8b085d3e41c5adac1d88694e3f8ee3663c0e56dcfa` |
+
+#### Consequences and verification
+
+Gate R builds the consumers against crates.io. With `"0.3"` requirements it stays
+red until the 0.3.0 crates are published; that red is the truthful registry state
+under Gate R's no-silent-skip rule, as with v0.2.2. Release qualification still
+requires full Gate P on both lanes on the exact release ref, which these
+receipt values make possible (`P-MEMBER-CHANGED` otherwise refuses the changed
+manifests). No tag or publication follows from this amendment.
+
+#### Rationale
+
+`rlvgl-platform`'s raw-pointer APIs becoming `unsafe fn` is breaking, and three
+published crates expose its types, so the release must be a new 0.x minor. The
+receipt admission is exact rather than a checksum refresh, matching 0.1.25.
+
+### 0.1.34 — 2026-11-14 — drafted
+
+**Author:** RLVGL Maintainer (Claude), proposing PCDN-47 for I. Abbott's decision
+**Change kind:** semantic
+**Touches:** §5 item 7 (the "no `rust-version` floor" sentence); publishable
+package manifests; `scripts/ci_lanes.json`; `scripts/crates_ci_workspace_contexts.json`
+manifest receipts; CRATES-CI ERRATA-005
+**Summary:** Records the minimum-Rust-version measurement that PCDN-45 (b) called
+for and proposes a declared floor with a floor check. Effective behavior is
+unchanged until PCDN-47 is accepted.
+
+#### Measurement
+
+On docker-vm, in a container-local snapshot of `4797128`'s tree (never pushed),
+each of the 31 publishable packages was checked with
+`cargo +<version> check --locked -p <package>` (default features, host target,
+committed `Cargo.lock`), searching official stable releases 1.85 through 1.100.
+1.85 is the lowest release that accepts edition 2024. `rlvgl-platform` was also
+checked with `--lib --target thumbv7em-none-eabihf --features
+stm32h747i_disco,dma2d,audio,sd_storage,splash`.
+
+| Lowest passing release | Packages | Reason below it |
+|---|---|---|
+| 1.88 | `rlvgl`, `rlvgl-core`, `rlvgl-api`, `rlvgl-widgets`, `rlvgl-ui`, `rlvgl-platform` (host and board), `rlvgl-playit`, `rlvgl-micropython`, `rlvgl-fs-sim`, `rlvgl-app-demo`, `rlvgl-app-disco-demo`, `ratatui-rlvgl` | `let` chains (E0658), first in `rlvgl-core`; `ratatui-rlvgl` declares 1.88 |
+| 1.85 (lowest tried) | `rlvgl-audio-meters-core`, `rlvgl-i18n`, `rlvgl-kria-i2c`, the four `rlvgl-device-*` crates, `rlvgl-bsps-stm`, `disco-assets` | Edition 2024 needs 1.85 |
+| 1.85 or lower (edition 2021, not searched below 1.85) | `rlvgl-decomp` and the nine `rlvgl-chips-*` crates | — |
+
+Two packages already declare a floor: `ratatui-rlvgl` declares 1.88, which
+matches; `rlvgl-playit` declares 1.85 but cannot build below 1.88 because its
+dependency `rlvgl-api` uses `let` chains (`api/src/protocol.rs:4452`). That false
+declaration is CRATES-CI ERRATA-005.
+
+Limits: one feature set per package (the defaults, plus the board set for
+platform), and the committed lockfile. A consumer that resolves newer
+dependency releases may need a newer compiler; Cargo's resolver only avoids
+that when the consumer declares its own `rust-version`.
+
+#### PCDN-47 — decisions requested
+
+- **(a) Floor value.** Recommended: declare `rust-version = "1.88"` on every
+  publishable package, through `[workspace.package]` and
+  `rust-version.workspace = true` where the package already inherits workspace
+  fields. One number for the whole line is what users read, 1.88 is the floor
+  of every crate that depends on `rlvgl-core`, and it fixes ERRATA-005.
+  Alternative: declare each package's own measured floor (1.85 for the 19
+  independent crates), which is more precise but means 2 numbers to keep true.
+- **(b) Floor check.** Recommended: one `ci.yml` job, a third lane named
+  `floor`, that installs the declared release and runs
+  `cargo check --locked` for every publishable package plus the platform board
+  set, required on pull requests. Without it the declaration can go false again,
+  as `rlvgl-playit`'s did. Alternative: declare only, and re-measure before each
+  release.
+- **(c) Cleanup of new-lint fixes.** Recommended: Clippy fixes that rely on
+  a standard-library API newer than the declared floor are not allowed without
+  raising the floor through this section. `8004222` (`as_chunks`, 1.88) is
+  within the proposed floor.
+
+#### Boundary
+
+This entry records a proposal and its evidence only. No manifest, receipt,
+lockfile or workflow changes until PCDN-47 is accepted. Acceptance would admit
+a separate implementation commit limited to the publishable manifests, the
+exact receipt replacements those manifests cause, `scripts/ci_lanes.json` and
+its runner and test if (b) is accepted, `ci.yml`, the `AGENTS.md` mirror and
+the release record.
+
+#### Rationale
+
+PCDN-45 (b) deferred a floor until it was measured. The measurement shows a
+single effective floor for the main crate line and one published declaration
+that is already wrong, so declaring the floor and checking it is cheaper than
+leaving users to find it from compile errors.
+
+### 0.1.35 — 2026-11-14 — ratified
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of PCDN-47
+**Change kind:** semantic
+**Touches:** §5 item 7 (declared floor and floor lane); publishable package
+manifests; `scripts/crates_ci_workspace_contexts.json` manifest and descriptor
+receipts; `scripts/ci_lanes.json`; CRATES-CI ERRATA-005
+**Summary:** The owner accepted PCDN-47 as recommended: one declared floor,
+Rust 1.88, for every publishable package; a required floor lane; and no
+fix that needs a newer compiler than the floor without raising it here first.
+§5 item 7 now states these rules.
+
+#### Decisions accepted
+
+- **(a)** Every publishable package declares `rust-version = "1.88"`. The
+  workspace has no `[workspace.package]` table, so each manifest carries the
+  field. `ratatui-rlvgl` already declares `1.88.0`, which is the same floor,
+  and is not edited. `rlvgl-playit` changes from 1.85 to 1.88.
+- **(b)** A floor lane: a fourth set, `floor`, in `scripts/ci_lanes.json`, run
+  by `scripts/ci_lanes.py run --channel floor` after
+  `scripts/msrv_floor.py prepare` installs the declared release. The new
+  `scripts/msrv_floor.py check` unit refuses packages that declare no floor
+  or different floors, refuses to run on any other compiler, and runs
+  `cargo check --locked -p <package>` for every publishable package. A second
+  unit checks `rlvgl-platform` with its board feature set. The `ci.yml` job
+  `floor` is required on pull requests (owner sets required checks).
+- **(c)** A fix that relies on a newer compiler or standard-library API than
+  the declared floor needs a floor change here first.
+
+#### Admitted changes
+
+- `rust-version = "1.88"` in the 30 publishable manifests other than
+  `ratatui-rlvgl`, inserted after `edition` (replacing 1.85 in `playit/`).
+- `scripts/ci_lanes.py`: the `floor` set and channel; floor units run only on
+  the floor lane and must not use nightly features (INV-C8 applies); a floor
+  lane call must select its own job and follow `msrv_floor.py prepare` without
+  a dated-cohort prepare. `scripts/ci_lanes.json`: the two floor units.
+- `scripts/msrv_floor.py` and `scripts/test_msrv_floor.py`; floor controls in
+  `scripts/test_ci_lanes.py`; the `ci.yml` `floor` job and the new test in
+  `publish-contracts`.
+- Exactly these receipt replacements; every other receipt byte, the Ratatui
+  workspace, all targets and every other member stay exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/descriptor_sha256` | `862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c` | `47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991` |
+| `/workspaces/0/members/0/manifest_sha256 (rlvgl)` | `862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c` | `47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991` |
+| `/workspaces/0/members/1/manifest_sha256 (rlvgl-api)` | `82d1bc354b7d9b54bb617bca50519857068dcdaa5155428d48b54a17c4187f0e` | `e8ea7d7f938d412dfd2d742f239dad7c3c6bd2b1c5b89ad9a640024f637ae363` |
+| `/workspaces/0/members/2/manifest_sha256 (rlvgl-audio-meters-core)` | `75d73b0d77c27348d09cb6922ddefef036ae10cb6438932145ddc7313e440183` | `191f2e708a34b53ed3a0fe52fc89e7c92a7cd6102fd864d65a0c33e19eaa787b` |
+| `/workspaces/0/members/3/manifest_sha256 (rlvgl-chips-esp)` | `0780680ef692a10b2a61411194ac188de4938f1a7d00ef80063bf21553b1596d` | `02871c3d529fb755812e8d6a602ce5fa71d1f2dfad871d270b7cb73efe4073e1` |
+| `/workspaces/0/members/4/manifest_sha256 (rlvgl-chips-microchip)` | `bb81dbe31cc991035356b725034c89a5ebba5ae634d254841d20c00c91c5b3dd` | `64c078cfafd931f75ee951c9f8c3d1b445878f65b9fc4e87f14ce33c5c47e456` |
+| `/workspaces/0/members/5/manifest_sha256 (rlvgl-chips-nrf)` | `645a111588a6ae058004118ddb60538154bb52dc6a411897fcb3d2100862b599` | `26bd22564921ff2fbe825dd1043114a84f1ed430916f1c0226145461e56218e5` |
+| `/workspaces/0/members/6/manifest_sha256 (rlvgl-chips-nxp)` | `ae53feab7ae71a3b85ef3f5aeffeb066d0bfa47affadeb6dc7ef32e08231b75a` | `5c5a1bd0f0c5b574f48c17dc9ab84786db59e9ef5f2923fd15175c89f60a2f58` |
+| `/workspaces/0/members/7/manifest_sha256 (rlvgl-chips-renesas)` | `9ec781640c61a286daaef850132617f8954023bcb39cd8fe252577bd03f6ac65` | `28eb1ecbd9a50ff79ec6af2a9bc32fe018b58fa91a6f6d497483010737632ca6` |
+| `/workspaces/0/members/8/manifest_sha256 (rlvgl-chips-rp2040)` | `ddeb21e284177397c61fba59b31cbb0320e08255f287868f9e5f4c717b9b7eed` | `d59472caa281d6b6e6165c16a60c6c9afe5d5c6547043f8cc9d3b06739b715a4` |
+| `/workspaces/0/members/9/manifest_sha256 (rlvgl-chips-silabs)` | `e30e3a44a4d6a47d55b941192b57c954c94d94c6a2e57a37e5caa2c52c66fd63` | `e88a346490986545db54dccce218192c6c56cbb7d7963651772d12400f7f404f` |
+| `/workspaces/0/members/10/manifest_sha256 (rlvgl-chips-stm)` | `41ce21de0af2c6e3d1c1db88a2953bdac0f05ced14f73d3f61cc797d3453b9fe` | `80d3e5656735c2be6662b51fcb8424b95dfba6260944012f6ae579f4f0fd2d42` |
+| `/workspaces/0/members/11/manifest_sha256 (rlvgl-chips-ti)` | `ab61361c72cefaf27b9c8b90da985f792afea12337f9e556ffb933550b01b368` | `53f6682d7142c3fb7ebf4c4378e6f54f5eb1ef3e511f36a710d0f975d2cabba3` |
+| `/workspaces/0/members/12/manifest_sha256 (rlvgl-bsps-stm)` | `0c81e45e101d1880a875153cab83a042d66cd7f645ca7c49d8144dc3cb8bf0ce` | `8188bf53cda085a06a4e2d475cade805f191967405d68e0ca3e22c1eb2b71dfb` |
+| `/workspaces/0/members/13/manifest_sha256 (rlvgl-core)` | `158570fcf65dc9e9058835c6a7eaa8fd867a07833bfcaad89117a71ce1d514b4` | `6dd5e88ce959c0f5d8a42d0197289f00d0085c95973c1acc5a408bb099f9f4cd` |
+| `/workspaces/0/members/15/manifest_sha256 (rlvgl-device-pcm3168a)` | `983ecbd0ed6ba687ae872780fee822af70a5bdda57808b371fd0c4ca5e2165a7` | `177115007810ba10159eee71026bb5b78985ded384ad598caee122884e2d766a` |
+| `/workspaces/0/members/16/manifest_sha256 (rlvgl-device-ptn3460)` | `3a40fdf525c4c027ab973786afb14990b87a7675e257be20ee545bee68eba35e` | `8580ab3ee202161b2370079605d4c5a1712f047001ac25d5051af2f673d75148` |
+| `/workspaces/0/members/17/manifest_sha256 (rlvgl-device-stts22h)` | `6cb6123fa113b870f3f733356187cbf07ac8154a14f3eccb8f93e188229a1cda` | `fd4d5a351bc78f237a018b32bfe4f63762f3d579d8340ab6cc5d73e0ed378287` |
+| `/workspaces/0/members/18/manifest_sha256 (rlvgl-device-veml3235sl)` | `1e34e6c7dc156b26d68850907add46c95a758ef31b15e5eeabefb0e25929439d` | `702e7d3fd3be997d9c3565b1e532e8e33d6a91eeceb8928dc5c798962ca2a5da` |
+| `/workspaces/0/members/20/manifest_sha256 (rlvgl-kria-i2c)` | `447e1caa451f1005e854a265fe1cb023c6f674f302ab8bf7fd0a38dc71354cf5` | `f1f94e06aaf3b31cf7d0dcfcdafb4f303c9bfd18ee4a766c9f29fa1a2427e734` |
+| `/workspaces/0/members/22/manifest_sha256 (rlvgl-app-demo)` | `084b7fb44a34694c4c7ac38ebd4bbd1f93870cce63e2f52c74787dd07c957293` | `9929b9e71435fc3c938b1ca48210bb531eb9748674355a4532d159d233ac4503` |
+| `/workspaces/0/members/23/manifest_sha256 (rlvgl-app-disco-demo)` | `eaa5367ca1ce7f9b652961685f0fa9bc89eafcd980c8f31495fc120d3d19c2f6` | `723888b416c2840cb41f28ef6ca86168667f9ba35e5cfab81f7070b6f67d9e59` |
+| `/workspaces/0/members/35/manifest_sha256 (disco-assets)` | `48239ddbb1a3079e0dc165b4f622850abb38293984e1ceee29d5c1222b2a5e4a` | `41a2e8b2d02710c4bfa36edbbcb3b3121b7d6b82069d6a1740510217f4c2a638` |
+| `/workspaces/0/members/36/manifest_sha256 (rlvgl-fs-sim)` | `b043c4d35633a2ac84bc263006c6cfb79ca0ebf3e7678133e4c33aa7c59edc95` | `2e4c191c50506afc74b2f1876259c65c687dc7959bb8e5e29960d4dd1a8eea32` |
+| `/workspaces/0/members/37/manifest_sha256 (rlvgl-i18n)` | `0bbe466c342afbaa5c102048b11869e37c8d75855500e02d4acf20fc37fca886` | `5a3741f34e71db7126c1185177ecf4396376ef155a26f9cc7ff54c4a0675eeb0` |
+| `/workspaces/0/members/38/manifest_sha256 (rlvgl-micropython)` | `90394d56e8f9e27ad6030673f2f96ba010d64adae34c578c5e21b36047ad7f35` | `56ac9b3dde111f33dfe8f4f5c2ef87c984de3fa1e39daeb10da9fb9650f815fc` |
+| `/workspaces/0/members/41/manifest_sha256 (rlvgl-platform)` | `41a1b3958689853a45296e10b5bb859bf185347b362e39ba2440f9ddf0de484c` | `3418cd4ae57ff4c8dfe308cce12f3ead1b35e56b2e797bf3bb8beb97a7c67aac` |
+| `/workspaces/0/members/42/manifest_sha256 (rlvgl-playit)` | `d68658d661443f545fbf4421611b2f6d9b904071ef816c6090d9c324b67b41f6` | `4690fc7b1213bfeece076e5f7cdfb83091fe705e757547cd42b3efc2d97665ec` |
+| `/workspaces/0/members/43/manifest_sha256 (rlvgl-decomp)` | `41ed30a06e10602dc2512e6872e404bee97ccbae80f6cfa00a58c6ed6eb70269` | `638c9884d5b1d2dcb11b793e53861d1db9af8ba956d6b10ae462ca497e6534fa` |
+| `/workspaces/0/members/46/manifest_sha256 (rlvgl-ui)` | `6530cf125f75b37dffdef7d876b2ac2512d9267a9d2512aa16ef0f3ced76a123` | `e5583515a0124ae943513c010ab5e07ef2683f35d10d5b7581b4b06c76d05e56` |
+| `/workspaces/0/members/47/manifest_sha256 (rlvgl-widgets)` | `cb7a7579242aaf08ffdb6f8b085d3e41c5adac1d88694e3f8ee3663c0e56dcfa` | `fd0b0862f122bf8a007a467136b8923b309534a074afcedd0d5952d999c7fd28` |
+
+#### Consequences
+
+The declaration reaches crates.io only for packages published at a new
+version. In this line that is the 0.3.0 set, `rlvgl-app-demo` 0.2.6, and any
+package later allocated a new version. Packages left at a published version
+keep their published manifests; the drift check ignores `Cargo.toml`, so it
+does not require a bump for this field. `rlvgl-playit` 0.2.4 on crates.io
+still declares 1.85, so CRATES-CI ERRATA-005 stays open until a new
+`rlvgl-playit` version is published; allocating it is a separate owner
+decision.
+
+#### Rationale
+
+The 0.1.34 measurement found one floor for the main line and one false
+published declaration. Declaring it and checking it on every pull request
+keeps it true; one number is what users read.
+
+### 0.1.36 — 2026-11-14 — drafted
+
+**Author:** RLVGL Maintainer (Claude), proposing PCDN-48 for I. Abbott's decision
+**Change kind:** semantic
+**Touches:** §5 item 7 (declared floor); §15 0.1.35 Consequences; CRATES-CI
+ERRATA-006; package version allocations
+**Summary:** 0.1.35's implementation fails the Gate P drift check for 22
+packages already published at their current versions, contrary to its
+Consequences paragraph. Proposes how the declared floor reaches those
+packages. 0.1.35 stays ratified; its implementation is held off the release
+branch until this is decided.
+
+#### Correction
+
+0.1.35's Consequences paragraph is wrong: the drift check compares
+`Cargo.toml.orig`, so adding `rust-version` to a package at a published
+version is refused until that package gets a new version (ERRATA-006). Every
+other 0.1.35 statement stands. The held implementation (`ef04958`) is
+otherwise verified: the floor lane passes on 1.88, a false 1.87 floor fails
+it, and all six stable Clippy units pass. Declaring 1.88 also enables a
+`collapsible_if` Clippy suggestion in `rlvgl-playit` (`let` chains), fixed in
+the held commit; that source change alone also drifts `rlvgl-playit` 0.2.4.
+
+#### PCDN-48 — decision requested
+
+- **(a) Recommended: declare at each package's next version.** The packages
+  already getting a new version in this line declare 1.88 now: `rlvgl`,
+  `rlvgl-platform`, `rlvgl-widgets`, `rlvgl-ui`, `rlvgl-app-disco-demo`
+  (0.3.0) and `rlvgl-app-demo` (0.2.6). Allocate `rlvgl-playit` 0.2.5 so
+  ERRATA-005's false 1.85 is corrected on crates.io and the Clippy fix ships.
+  The other 21 declare 1.88 in the commit that next gives them a new version.
+  The floor lane still builds every publishable package on 1.88 on every pull
+  request; `msrv_floor.py` refuses any declared floor other than 1.88 and
+  lists the undeclared packages. §5 item 7 becomes: every publishable
+  package MUST build on the floor, and MUST declare it when next published.
+- **(b) Alternative: patch-bump all 22 now.** Every package declares 1.88 in
+  this line, at the cost of 22 republished crates with no code change, 21 of
+  them outside the 0.3.0 cascade.
+- **(c) Not recommended: exempt the `rust-version` line from the drift
+  comparison.** The declaration would never reach crates.io for those
+  versions, and the drift guard gains an exception.
+
+#### Boundary
+
+Proposal only. No manifest, version, receipt, script or workflow change on the
+release branch until PCDN-48 is decided. Option (a) would admit a narrowed
+`ef04958`: 7 manifests (plus the `rlvgl-playit` version), their receipt
+replacements, the `msrv_floor.py` relaxation and the §5 item 7 wording.
+
+#### Rationale
+
+The drift guard is right to refuse silent manifest changes at published
+versions; the rollout has to respect it. Option (a) gets the floor checked
+everywhere now and declared on crates.io at the natural pace, without
+republishing unchanged code.
+
+### 0.1.37 — 2026-11-14 — ratified
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of PCDN-48
+**Change kind:** semantic
+**Touches:** §5 item 7 (declaration timing); §15 0.1.35 admitted changes;
+package allocations (`rlvgl-playit`); manifest and descriptor receipts;
+CRATES-CI ERRATA-005 and ERRATA-006
+**Summary:** The owner accepted PCDN-48 option (a). Packages declare the floor
+at their next version; every publishable package builds on it now.
+`rlvgl-playit` gets 0.2.5. This narrows 0.1.35's admitted changes and
+replaces its receipt table.
+
+#### Decision and admitted boundary
+
+- `rust-version = "1.88"` in the packages that get a new version in this line:
+  `rlvgl`, `rlvgl-platform`, `rlvgl-widgets`, `rlvgl-ui`,
+  `rlvgl-app-disco-demo` (0.3.0), `rlvgl-app-demo` (0.2.6), and `rlvgl-playit`,
+  allocated **0.2.5** (its 1.85 changes to 1.88). `ratatui-rlvgl` already
+  declares 1.88.0. The other 23 publishable packages keep their published
+  manifests and are listed in `scripts/msrv_floor_pending.json` with their
+  current versions; `scripts/msrv_floor.py` refuses an unlisted undeclared
+  package, a listed package whose version changed without a declaration, a
+  listed package that already declares, and a stale entry. 0.1.35's other 23
+  manifest edits are withdrawn.
+- `rlvgl-playit` source: the two `collapsible_if` rewrites to `let` chains that
+  Clippy requires once 1.88 is declared. `Cargo.lock`'s `rlvgl-playit` entry
+  moves to 0.2.5. Dependency requirements on `rlvgl-playit` (`"0.2.4"`) stay.
+- Unchanged from 0.1.35: the floor set and lane in `scripts/ci_lanes.{json,py}`,
+  the `ci.yml` `floor` job, the tests, and the rule in 0.1.35 (c).
+- The allocation tables in `docs/releases/owned-bridge-maintenance.md` and
+  `docs/releases/v0.3.0.md` gain `rlvgl-playit` 0.2.5.
+- Exactly these receipt replacements, replacing 0.1.35's table; every other
+  receipt byte, the Ratatui workspace, all targets and every other member
+  stay exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/descriptor_sha256` | `862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c` | `47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991` |
+| `/workspaces/0/members/0/manifest_sha256 (rlvgl)` | `862532c29d3abfa8e597c76ef6b6825142e15617312f65b7bbc83dd731fe704c` | `47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991` |
+| `/workspaces/0/members/22/manifest_sha256 (rlvgl-app-demo)` | `084b7fb44a34694c4c7ac38ebd4bbd1f93870cce63e2f52c74787dd07c957293` | `9929b9e71435fc3c938b1ca48210bb531eb9748674355a4532d159d233ac4503` |
+| `/workspaces/0/members/23/manifest_sha256 (rlvgl-app-disco-demo)` | `eaa5367ca1ce7f9b652961685f0fa9bc89eafcd980c8f31495fc120d3d19c2f6` | `723888b416c2840cb41f28ef6ca86168667f9ba35e5cfab81f7070b6f67d9e59` |
+| `/workspaces/0/members/41/manifest_sha256 (rlvgl-platform)` | `41a1b3958689853a45296e10b5bb859bf185347b362e39ba2440f9ddf0de484c` | `3418cd4ae57ff4c8dfe308cce12f3ead1b35e56b2e797bf3bb8beb97a7c67aac` |
+| `/workspaces/0/members/42/manifest_sha256 (rlvgl-playit)` | `d68658d661443f545fbf4421611b2f6d9b904071ef816c6090d9c324b67b41f6` | `8e11ac0489ddf1f95f2185e6b420fc323b82e5fc701d207cedad8d8d9f4ff143` |
+| `/workspaces/0/members/46/manifest_sha256 (rlvgl-ui)` | `6530cf125f75b37dffdef7d876b2ac2512d9267a9d2512aa16ef0f3ced76a123` | `e5583515a0124ae943513c010ab5e07ef2683f35d10d5b7581b4b06c76d05e56` |
+| `/workspaces/0/members/47/manifest_sha256 (rlvgl-widgets)` | `cb7a7579242aaf08ffdb6f8b085d3e41c5adac1d88694e3f8ee3663c0e56dcfa` | `fd0b0862f122bf8a007a467136b8923b309534a074afcedd0d5952d999c7fd28` |
+
+#### Consequences
+
+Online Gate P's drift check passes for the 23 pending packages because their
+manifests are unchanged. When `rlvgl-playit` 0.2.5 is published, CRATES-CI
+ERRATA-005 is corrected on crates.io. The 23 pending packages reach crates.io
+with a declaration at their next versions.
+
+#### Rationale
+
+Recorded in 0.1.36: the drift guard is right, and declaring at each package's
+next version avoids republishing unchanged code while the floor lane still
+checks every package on every pull request.
+
+### 0.1.38 — 2026-11-14 — amended
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of the
+DISCO ERRATA-003 fix (2026-11-14)
+**Change kind:** semantic
+**Touches:** `platform/Cargo.toml` and `examples/stm32h747i-disco/Cargo.toml`
+features; manifest receipts
+**Summary:** Admits a `zephyr` feature in `rlvgl-platform`, forwarded by the
+DISCO example, so the Zephyr guard in `display_init.rs` takes effect.
+
+#### Admitted changes
+
+- `platform/Cargo.toml`: `zephyr = []`, documented as the single-reset-pulse
+  Zephyr display path. `rlvgl-platform` is already at an unpublished 0.3.0, so
+  the Gate P drift check is unaffected.
+- `examples/stm32h747i-disco/Cargo.toml`: `zephyr = ["rlvgl-platform/zephyr"]`
+  (was `zephyr = []`). The example is not published.
+- `platform/src/display_init.rs`: remove the `unexpected_cfgs` allowance and
+  update the comment; no other source change.
+- Exactly these receipt replacements; every other receipt byte stays exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/members/34/manifest_sha256 (rlvgl-example-disco)` | `bb3ebc5aac0eb7a26e8a4f74da4e8ac723b9af31da714d817846ea527d665ab6` | `38ea0e86811bd260fb76f518fa70634e753595589a22b577f3897c1f637e9459` |
+| `/workspaces/0/members/41/manifest_sha256 (rlvgl-platform)` | `3418cd4ae57ff4c8dfe308cce12f3ead1b35e56b2e797bf3bb8beb97a7c67aac` | `187bd26b5658c164c057407fa7bbb10ab4e258e1441e61e9291acfaad1a4f6b0` |
+
+#### Consequences
+
+Zephyr builds of the example stop sending the second panel reset pulse.
+Bare-metal and FreeRTOS builds are unchanged: neither enables `zephyr`. The
+touch-sensor effect is verified only by a Zephyr bench round (DISCO
+ERRATA-003 Verification).
+
+### 0.1.39 — 2026-11-14 — editorial
+
+**Author:** RLVGL Maintainer (Claude)
+**Change kind:** editorial (scope note; no normative change)
+**Touches:** none
+**Summary:** 0.1.38 said the fix changes no other source. With `zephyr`
+enabled, the panel-reset helper and its two GPIOG constants in
+`platform/src/display_init.rs` become unused (the guard now works), so the fix
+also builds them only without `zephyr`. That source change is DISCO
+ERRATA-003's, outside CRATES-CI's manifest boundary; no manifest or receipt
+changes beyond 0.1.38.
+
+### 0.1.40 — 2026-11-14 — amended
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of the
+CREATOR ERRATA-002 fix (`EOQ-002-ERRATA-002`, 2026-11-14)
+**Change kind:** semantic
+**Touches:** package allocations (`rlvgl-chips-stm`); root requirement;
+`scripts/msrv_floor_pending.json`; manifest, descriptor and target receipts;
+`scripts/stm32_afdb_pipeline.sh`
+**Summary:** Allocates `rlvgl-chips-stm` **0.2.1** so crates.io stops shipping
+the unreadable STM database of 0.2.0, and admits the producer guard.
+
+#### Admitted changes
+
+- `chipdb/rlvgl-chips-stm/Cargo.toml`: version 0.2.1 and `rust-version = "1.88"`
+  (§5 item 7: a package declares the floor at its next version); it leaves
+  `scripts/msrv_floor_pending.json`.
+- Root `Cargo.toml`: both requirements on `rlvgl-chips-stm` become `"0.2.1"`, so
+  the creator in `rlvgl` 0.3.0 cannot resolve the broken 0.2.0. `Cargo.lock`
+  follows.
+- `chipdb/rlvgl-chips-stm/tests/db_format.rs`: a new test target asserting the
+  embedded database is the tar layout with `mcu/STM32H747XIHx.json` and
+  `ip.json`.
+- `scripts/stm32_afdb_pipeline.sh`: writes generated JSON to its temp
+  directory, builds the asset as a zstd tar of `ip.json`, `mcu/` and `boards/`,
+  and runs that test after writing it. The pipeline runs in the `boards-afdb`
+  lane unit, Gate P asset preparation and `scripts/publish_changed.sh`, so the
+  guard runs wherever the asset is produced.
+- Exactly these receipt changes; every other receipt byte stays exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/descriptor_sha256` | `47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991` | `cc97cc385b3a769d64458cd3fc5f80fb2775af934be12a018d2cfed5ac39ac67` |
+| `/workspaces/0/members/0/manifest_sha256 (rlvgl)` | `47ff8a84636e46c0f886fd35be53111874ef4c9d900e15769df7cfc4613fe991` | `cc97cc385b3a769d64458cd3fc5f80fb2775af934be12a018d2cfed5ac39ac67` |
+| `/workspaces/0/members/10/manifest_sha256 (rlvgl-chips-stm)` | `41ce21de0af2c6e3d1c1db88a2953bdac0f05ced14f73d3f61cc797d3453b9fe` | `f8dd03ad668ec7c7c6fd6697c4d1be053e756208d54f6528446ab38fe090f89f` |
+| `/workspaces/0/members/10/targets` (`rlvgl-chips-stm`) | `build.rs`, `src/lib.rs` | adds `chipdb/rlvgl-chips-stm/tests/db_format.rs` (sorted) |
+
+#### Consequences
+
+`rlvgl-chips-stm` is drift-exempt in Gate P (its asset is pipeline-generated),
+so the version is the only way the fixed database reaches users. Out of scope
+and recorded only: Gate P's `stage` job is listed in `scripts/ci_lanes.json` as
+never invoking rustc, but its asset preparation runs this pipeline, which runs
+`cargo test`. *(Annotation, 2026-12-23: §15 0.1.49 admits the corrected reason.)*
+
+### 0.1.41 — 2026-11-14 — amended
+
+**Author:** RLVGL Maintainer (Claude), recording I. Abbott's acceptance of DISCO
+ERRATA-006 stage B (2026-11-14)
+**Change kind:** semantic
+**Touches:** `platform/Cargo.toml` and `examples/stm32h747i-disco/Cargo.toml`;
+manifest receipts
+**Summary:** Admits a `disco_diag` feature in `rlvgl-platform`. Without it, the
+DISCO module's fixed-address diagnostic writes (D3 SRAM4 and D1 AXI SRAM)
+compile to nothing; the DISCO example enables it, and its linker reserves those
+windows.
+
+#### Admitted changes
+
+- `platform/Cargo.toml`: `disco_diag = []`, documented. Not a default feature:
+  a downstream firmware's own linker may use those addresses. `rlvgl-platform`
+  is at an unpublished 0.3.0, so the drift check is unaffected.
+- `examples/stm32h747i-disco/Cargo.toml`: the `rlvgl-platform` dependency
+  enables `disco_diag`.
+- Exactly these receipt replacements; every other receipt byte stays exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/members/34/manifest_sha256 (rlvgl-example-disco)` | `38ea0e86811bd260fb76f518fa70634e753595589a22b577f3897c1f637e9459` | `34aa3202b2958d1b68282dfe71bdadba97003fe4003dd920dea2123279f783ea` |
+| `/workspaces/0/members/41/manifest_sha256 (rlvgl-platform)` | `187bd26b5658c164c057407fa7bbb10ab4e258e1441e61e9291acfaad1a4f6b0` | `e80eaef702449798cab4d0c6c89b6e9bbe99dd450ebf46543b63034811c91647` |
+
+#### Consequences
+
+Behavior change for `rlvgl-platform` users of the `stm32h747i_disco` module
+outside this repository: the diagnostic words are no longer written unless they
+enable `disco_diag`. Recorded in the v0.3.0 release notes.
 
 ### 0.1.42 — 2026-12-22 — amended
 
@@ -2148,6 +2999,13 @@ with the candidate. The v0.2.9 pair (PCDN-45, amendment 0.1.26) still has to
 be reconciled with the candidate's PCDN-45 and 0.1.26 when the candidate
 rebases onto `main`. This entry does not reconcile it and rewrites no earlier
 entry.
+
+*Annotation, 2026-12-23 (§15 0.1.45, PCDN-52).* The v0.2.9 pair is now PCDN-51
+and amendment 0.1.44 (cited as PCDN-45 / 0.1.26 at tag v0.2.9). Where this entry
+says "0.1.26 on `main`", "v0.2.9's PCDN-45 and amendment 0.1.26", "the v0.2.9
+pair", "As in 0.1.26" or "Reconciling PCDN-45 and 0.1.26", read that renumbered
+entry. The reconciliation this entry leaves open is done there. Its own text is
+unchanged.
 
 Timing. Asked whether the ST7789 fix should ship as a 0.2.x patch instead of
 waiting for 0.3.0, the owner answered "Ship as 0.2.x patch", then "v0.2.10 to
@@ -2327,6 +3185,12 @@ Like 0.1.42, it takes numbers that are free on both lines: the unreleased
 The v0.2.9 pair (PCDN-45, amendment 0.1.26) still has to be reconciled with
 the candidate's PCDN-45 and 0.1.26 when the candidate rebases onto `main`.
 This entry does not reconcile it and rewrites no earlier entry.
+
+*Annotation, 2026-12-23 (§15 0.1.45, PCDN-52).* The v0.2.9 pair is now PCDN-51
+and amendment 0.1.44 (cited as PCDN-45 / 0.1.26 at tag v0.2.9). Where this entry
+says "the v0.2.9 pair" or "As in 0.1.26 and 0.1.42", read 0.1.44 for that pair.
+The reconciliation this entry leaves open is done there. Its own text is
+unchanged.
 
 Released v0.2.10. The `v0.2.10` pull request (SoftOboros/rlvgl#233) merged
 as `5cb05cc` on 2026-12-22. The owner published the GitHub release, whose tag
@@ -2539,3 +3403,672 @@ Alternatives considered and rejected:
   (Recommended)").
 - **Including `examples/esp32-devkits-r` in the job.** It cannot build as
   shipped (PANEL `GATE-014`).
+
+### 0.1.44 — 2026-12-21 — amended
+
+**Author:** Claude, recording I. Abbott's accepted PCDN-51
+**Change kind:** semantic
+**Touches:** §5 v0.2.9 version allocations, receipt descriptor/manifest/target
+and root README admissions, released-v0.2.8 and current release guidance
+**Summary:** Allocate the v0.2.9 patch-release versions for the crates changed
+since v0.2.8, correct release wording that still described v0.2.8 as
+unreleased, and admit only the resulting receipt fingerprints and the two new
+`rlvgl-core` test targets.
+
+*Note, 2026-12-23 (§15 0.1.45, PCDN-52).* This entry was numbered 0.1.26 and
+PCDN-45 when it was written. It is cited under those numbers at tag `v0.2.9`,
+including `docs/releases/v0.2.9.md` inside that tag, and in the subjects of
+commits `6de5022`, `9f4f04d` and `b814703`. The 0.3.0 candidate used the same
+two numbers for its compiler lanes, and the owner chose to renumber this pair.
+Its number therefore follows 0.1.43 while its date stays 2026-12-21. Only the
+heading number, the PCDN number in the Author line and in the first receipt
+item, and this note differ from the text at tag `v0.2.9`.
+
+Allocate `rlvgl-core` 0.2.8 → 0.2.9, `rlvgl-widgets` 0.2.6 → 0.2.7 and root
+`rlvgl` 0.2.8 → 0.2.9. Raise only the root manifest's dependency requirements
+to `rlvgl-core` "0.2.9" and `rlvgl-widgets` "0.2.7". No other package version
+or dependency requirement changes; `rlvgl-core`'s path-only dev-dependency on
+`rlvgl-widgets` stays as it is. In `/Cargo.lock` change only the version
+fields of the `rlvgl`, `rlvgl-core` and `rlvgl-widgets` nodes; in
+`examples/beetle-esp32p4-idf/components/rlvgl_app/rust/Cargo.lock` change only
+the `rlvgl-core` and `rlvgl-widgets` nodes. `micropython/staticlib/Cargo.lock`
+pins only `rlvgl-api` and stays unchanged. Both changed lockfiles must still
+resolve under `--locked`.
+
+In `scripts/crates_ci_workspace_contexts.json`, admit exactly these values,
+computed as SHA-256 of the committed file bytes:
+
+- `/workspaces/0/descriptor_sha256` and
+  `/workspaces/0/members/0/manifest_sha256` (both fingerprint root
+  `Cargo.toml`): replace
+  `ddb1ee0b32907519e0bf804b158e2494090e1b14b634868b0efb4f63776a2c3e` with
+  `fadb612dbbfca517851880a546f0cfa427b2bef2e5fa77dbd132d324a4b01b5e`.
+  The owner accepted the `descriptor_sha256` position explicitly as part of
+  PCDN-51: it is the same file and the same hash as the member fingerprint.
+- `/workspaces/0/members/13/manifest_sha256` (`core/Cargo.toml`): replace
+  `158570fcf65dc9e9058835c6a7eaa8fd867a07833bfcaad89117a71ce1d514b4` with
+  `fe55da6c80342e061e7509ea215807e2161b884a96d8ed9a02646cb1ffceffb5`.
+- `/workspaces/0/members/47/manifest_sha256` (`widgets/Cargo.toml`): replace
+  `e90d1cf024333b4e25ed8ace714ee7126efa506640781a418aa270db7a5fbfab` with
+  `64d7ca39de613de7b5ebd8d255c5bdbb324d3b69a4ce762d04f2ffe9c20390ca`.
+- `/workspaces/0/members/13/targets`: insert `core/tests/fontdue_cache.rs`
+  and `core/tests/renderer_defaults.rs` in sorted position, giving 31 targets.
+- `/workspaces/0/members/0/shared_files/0/sha256` (root `README.md`): replace
+  `48d1ccf7e63162a23ccd73c29d54aff5cb6c28592cd178846637122ce7763974` with
+  `b58e583ed6cca1265750647dad3faefdc54cf9334e7f83728e5eec51e96ba3a2`,
+  the bounded README postimage. An intermediate unpushed postimage,
+  `1f8d4aadda1391d032fafa21bbe89f8a559bece21af04c9af82ed1fae9a01b5c`, was
+  superseded by the wording correction below and is not an admitted value.
+
+`/workspaces/0/members/14/shared_files/0/sha256` (`crates/ratatui-rlvgl/README.md`)
+stays at `abaaae02071900015cd8b363151f27f7874abfc62bb137636dd9b3a431553ab5`.
+That README is packaged into the published `ratatui-rlvgl` 0.1.2
+(`readme = "README.md"`), so changing it trips Gate P's version-drift check
+for a crate this release does not bump. Its stale tense waits for the bridge's
+next release. An earlier postimage,
+`f7379815bf82ab332ff11bad0bec9b95cbfdfe9504227dc1c19b716b7d9dccb0`, is
+withdrawn and not admitted.
+
+Every other policy byte and structural value remains exact. Preserve the
+finite root48/native42 contexts, every other descriptor/member/target/shared-
+file identity and the strict raw drift guards. These are exact admissions, not
+automatic checksum maintenance; a later manifest, target or README change
+still needs its own owning admission.
+
+Update only release statements. In `README.md`, the current-status section
+records released v0.2.7/A2 and v0.2.8 as immutable, scopes the candidate
+disclaimer to the v0.2.9 allocations and points at the v0.2.8 maintenance
+guide; the install example requires `rlvgl = "0.2"`. Add
+`docs/releases/v0.2.9.md` (Unreleased) and a short `docs/releases/v0.2.8.md`
+for the released tag, and index both in `docs/releases/README.md`. In
+`docs/CHANGELOG.md`, add a v0.2.9 entry and turn the "Unreleased —
+owned-bridge maintenance" entry into the released v0.2.8 entry, keeping its
+substance. Reframe `docs/releases/owned-bridge-maintenance.md` as the released
+v0.2.8 guide with minimal tense and framing edits; this supersedes, for that
+guide only, amendment 0.1.12's instruction to label it Unreleased, which
+applied before publication. Put the published-package recipe in
+`docs/ratatui-tutorial/README.md`, which no crate packages, in the present
+tense; change nothing else in it. Earlier amendment entries, dated
+snapshots, other release notes and receipts remain byte-for-byte as they are.
+
+Record this owning amendment and its AGENTS mirror before adopting the
+manifest, lock, receipt and documentation postimages. Regenerate only
+`docs/spec-index/index/crates-ci.json` and
+`docs/spec-index/index/_manifest.json` with the unchanged canonical generator.
+Those four governing paths, the three manifests, the two lockfiles, the
+receipt, `README.md`, `docs/CHANGELOG.md`, `docs/releases/README.md`,
+`docs/releases/owned-bridge-maintenance.md`, `docs/releases/v0.2.8.md`,
+`docs/releases/v0.2.9.md` and `docs/ratatui-tutorial/README.md` are the
+complete seventeen-path boundary. No source, test, checker, workflow, compiler
+profile, Ratatui or vendor/parent pin change follows, and no file packaged by a
+crate that this release does not bump may change.
+
+The changed manifests and root README are package inputs: their new bytes still
+require fresh exact-source Gate P qualification, including newest-nightly
+checks, full pre-commit/pre-publish, Stage31 and all three consumers, before
+publication through the existing protected route. No tag, registry
+publication, parent gitlink change, hardware or phase closure is claimed here.
+Stop for any new PCDN.
+
+#### Rationale
+
+Four squash merges landed after v0.2.8: #228 fixes a newest-nightly Clippy
+failure (`clippy::new_instead_of_clear`) in `rlvgl-widgets`; #229, #230 and
+#231, contributed by thouters (Thomas Langewouters), fix the default
+`Renderer::stroke_line_aa` clip and speed up arc rasterization and fontdue text
+rendering in `rlvgl-core`. Publishing them needs new versions for the two
+changed crates and an umbrella release that requires them. #229 and #231 add
+`core/tests/renderer_defaults.rs` and `core/tests/fontdue_cache.rs`, which Gate
+P's `P-WORKSPACE-TARGETS` guard rejects until the receipt lists them. The
+version bumps change three manifest fingerprints, and root `Cargo.toml` is
+also the workspace descriptor, so its one new hash appears at both receipt
+positions. The README update changes its admitted shared-file fingerprint.
+Tag `v0.2.8` and its five packages are published, but the README, CHANGELOG,
+maintenance guide and tutorial recipe still described them as an unreleased
+candidate. Hosted Gate P on the first postimage reported version drift for
+`ratatui-rlvgl` v0.1.2 because the bridge README is part of that published
+package, so the owner withdrew that one edit rather than bump the bridge.
+
+### 0.1.45 — 2026-12-23 — amended
+
+**Author:** Claude, recording I. Abbott's decisions of 2026-12-23 (PCDN-52)
+**Change kind:** editorial
+**Touches:** §15 numbering of the v0.2.9 entry (now 0.1.44, PCDN-51); the
+history of the 0.3.0 candidate; no gate, invariant, version, receipt or workflow
+**Summary:** Records how the unreleased 0.3.0 candidate is brought onto `main`,
+by replaying its commits one at a time, and which side of the PCDN-45 / 0.1.26
+number clash is renumbered.
+
+#### Direction
+
+The owner said on 2026-12-22: "We then base out v0.3.0 on the last v0.2.x one we
+exhaust the useful external incorporations, retaining contribution via merge
+commit." On 2026-12-23 the owner said: "The run is published - let's rebase for
+the v0.3.0 branch".
+
+#### PCDN-52 — decisions
+
+- **(a) Method.** Asked how the candidate should be brought onto `main`, the
+  owner chose "Replay commit by commit" (2026-12-23). The option read: "A true
+  rebase: all 62 commits are re-applied on top of main for a linear history.
+  Conflicts recur across the 26 commits that touch conflicting files, every
+  candidate commit id changes, and the 43 citations in the errata and concepts
+  documents have to be rewritten to the new ids." Rejected: "Merge main in
+  (Recommended)".
+- **(b) Numbering.** `main` and the candidate had used PCDN-45 and amendment
+  0.1.26 for different decisions. The owner chose "Renumber the v0.2.9 pair
+  (Recommended)" (2026-12-23). The option read: "Main's v0.2.9 entry becomes
+  PCDN-51 and amendment 0.1.44, the next free numbers, with a note at each place
+  saying it was cited as PCDN-45 and 0.1.26 at tag v0.2.9. The candidate's 16
+  amendments and 4 PCDNs keep their numbers, so its commit subjects stay true."
+  Rejected: "Renumber the candidate".
+
+#### Consequences
+
+- The replay starts from `main` at `87d6a1f`, which carries v0.2.9, v0.2.10 and
+  v0.2.11, plus this commit. Every candidate commit gets a new id. Each replayed
+  commit keeps its author, author date, subject and message; citations of other
+  candidate commits, in documents and in messages, are rewritten to the new ids.
+- A rewritten citation names the replayed counterpart of the commit that was
+  cited. Test and bench evidence recorded in the candidate's documents was
+  gathered on the original commits, not on their replayed counterparts.
+- The map from old to new commit ids is kept in the 0.3.0 release record.
+- The branch `release/v0.1.9` on GitHub, at `0750c59`, remains as the archive of
+  the original ids.
+- Candidate amendments 0.1.26 to 0.1.41 and PCDN-45 to PCDN-48 keep their
+  numbers and take their place before 0.1.42. Until the replay adds them, those
+  numbers have no entry in this document.
+- Tag `v0.2.9`, its release notes inside the tag and published commit subjects
+  are not changed; they keep citing PCDN-45 and 0.1.26.
+
+This commit changes governance text only: this document, `AGENTS.md`,
+`docs/releases/v0.2.9.md` and the regenerated spec index. No published crate
+packages any of them. It qualifies no release; what the replay leaves to
+reconcile needs its own amendment.
+
+#### Rationale
+
+The candidate's pair is cited far more often than the v0.2.9 pair and appears in
+its commit subjects, which a renumbering could not correct without rewriting
+them. The v0.2.9 pair is cited in few places on `main`, and a note at each keeps
+the published tag's citations resolvable.
+
+### 0.1.46 — 2026-12-23 — drafted
+
+**Author:** Claude, proposing PCDN-53 for I. Abbott's decision
+**Change kind:** semantic
+**Touches:** §5 item 7 (vendor-toolchain jobs; membership of two `build` steps);
+`scripts/ci_lanes.json`, `scripts/ci_lanes.py`, `scripts/test_ci_lanes.py`;
+`.github/workflows/ci.yml`; `scripts/msrv_floor_pending.json`; two receipt
+values; the ESP32-S3 example lockfile; release documents
+**Summary:** Records the replay of the 0.3.0 candidate onto `main` (0.1.45) and
+proposes how the points where the two lines disagree are reconciled. Drafted and
+unratified: nothing below the record takes effect until PCDN-53 is accepted.
+
+#### Record of the replay
+
+- The replay starts at `661e8ef`, the commit of 0.1.44 and 0.1.45, on `main` at
+  `87d6a1f`. All 62 candidate commits of `release/v0.1.9` and the formatting
+  commit `4dd9029`, which existed only locally, were processed in order. 62 were
+  replayed and one was dropped: `f5ae1bc` has the same tree as `826b1c7`, already
+  on `main`. The last replayed commit is `5477af1`.
+- Git reported conflicts in 45 commits, 30 of them outside the generated spec
+  index. No library source conflicted. The index was regenerated at every commit
+  and is clean at every commit.
+- The tip was compared with git's own one-step merge of the same two sides.
+  Outside the 16 paths that merge conflicts in, it differs only by rewritten
+  commit ids, the regenerated index and the formatting of `4dd9029`.
+- Two replayed subjects differ from the originals, because they cite a commit id:
+  `e8ff665` (was `7505fa8`) and `1a6ec71` (was `75d9c44`).
+- The old-to-new id map is `sha-map.tsv` in the parent workspace, under
+  `outputs/rlvgl-v030-rebase/`, until (f) places it in the 0.3.0 release record.
+- Judgment calls. Where the candidate's text would have been false on this branch,
+  the replayed commit keeps `main`'s statement beside the candidate's: `README.md`
+  and `docs/CHANGELOG.md` keep the v0.2.9 to v0.2.11 history; the v0.2.8 guide
+  keeps its released framing and gets a separate 0.3.0 section; the two rows for
+  v0.2.8 in the release index are one row; `rlvgl-core` is written as 0.2.9; the
+  "What's New in 0.2.5" section is not restored. v0.2.11 is described as tagged
+  and released on GitHub on 2026-12-23, with crates.io publication in progress at
+  the time of writing. In `ci.yml`, `main`'s two `build` steps follow the lane
+  step and its Xtensa job follows `build`, all three unchanged.
+- The receipt tables of 0.1.33, 0.1.37, 0.1.38, 0.1.40 and 0.1.41 record the
+  original commits. The replayed commits have the same values except for the two
+  files both lines changed. Root `Cargo.toml` (descriptor and member 0) is
+  `0cb7a4dd8ba92963f4ef51d340c121d028c02627703557b70c93c54b619d601d` at `54880ff`,
+  `e12cb7a8a780e5a1ec39a2208b718feb42c6f5dde00d8e5f4f52b1501a70cc90` at `ba3d57a`
+  and `c2d1d5533fe2dc3de49f63b7c2287a8cd8158bd88910c2dcb0ce0ed1de425af8` at
+  `8ae024c`. Root `README.md` is
+  `1ff914834604c3064d8ac729c527b5fca406b5327b72c33ec6952cab2a3dc9e8` at `54880ff`.
+  The `main`-side targets and the `platform/README.md` value of 0.1.42 are kept.
+
+#### Problem
+
+At `5477af1` these checks fail, each because the two lines meet:
+
+| Check | Failure | Starts at |
+|---|---|---|
+| `ci_lanes.py check`, `test_ci_lanes.py` (`test_real_workflows_hold`) | `ci.yml/build: invokes cargo directly; run it as a lane unit` | `9327525` (was `604ca12`) |
+| `msrv_floor.py`, `test_msrv_floor.py` (`test_real_record_matches_the_manifests`) | `rlvgl-core is now 0.2.9 (pending record: 0.2.8)` | `ba3d57a` (was `fada180`) |
+| Gate P receipt validator | `P-WORKSPACE-SHARED: README.md`, and `platform/README.md` | `cf6d15d` (was `0750c59`) |
+| ESP32-S3 example with `--locked` | the lockfile names `rlvgl-platform` 0.2.8 and `rlvgl-widgets` 0.2.7 | `54880ff` (was `c824275`) |
+
+The receipt failure is inherited: `0750c59` changed both READMEs without an
+admission and fails the same way on the original branch. The Xtensa job
+`esp32s3-st7789` fails no check, but item 7 says every unit CI runs belongs to
+exactly one set, and none of the four sets fits it.
+
+#### PCDN-53 — decisions requested
+
+- **(a) `main`'s two `build` steps.** Recommended: register both as intersection
+  units of job `build` and remove the two steps from `ci.yml`. They then run on
+  both lanes. Neither uses a nightly feature, so INV-C8 excludes the nightly-only
+  set. The example declares `rust-version = "1.100"`, which the current stable
+  (1.100.1) and every later one satisfies. Alternative: keep them as direct steps
+  and exempt them in the checker, which restates commands in a workflow and
+  leaves them unchecked on stable. PANEL `GATE-007` and `GATE-018` call them
+  explicit CI steps; the commands still run in job `build`, and PANEL records the
+  new form in its own status notes.
+- **(b) The Xtensa job.** Recommended: a small `vendor_toolchain` record in
+  `scripts/ci_lanes.json`, outside the four sets, and a checker rule that refuses
+  any job that runs Cargo without either lane units or such a record. The checker
+  does not see such a job today, so any job could bypass item 7 by calling Cargo
+  directly. Alternatives: a text-only exemption in item 7, which nothing checks;
+  or a `not_build_units` entry, which would be false because the job compiles.
+- **(c) `rlvgl-core` in the pending record.** Recommended: change its entry from
+  0.2.8 to 0.2.9. 0.2.9 was published from `main` without a declared floor, so
+  adding one now would fail the Gate P drift check (CRATES-CI ERRATA-006); the
+  package declares the floor at its next version, as 0.1.37 decided for every
+  published version. It builds on Rust 1.88. Alternative: allocate `rlvgl-core`
+  0.2.10 now, only to declare the floor.
+- **(d) Receipt values.** Recommended: admit exactly the two README values below.
+  Alternative: revert the README changes of `cf6d15d`, which would restore false
+  release status.
+- **(e) Example lockfile.** Recommended: refresh it, changing only the two version
+  lines, and require the same refresh in any commit that gives a package the
+  example uses a new version. Alternative: drop `--locked`, which PANEL-00 0.7.0
+  forbids.
+- **(f) Release documents.** Recommended: the corrections listed below.
+- **(g) How the 0.3.0 pull request lands.** Recommended: as a merge commit, never
+  a squash or a rebase. This follows the owner's direction of 2026-12-22
+  ("retaining contribution via merge commit") and keeps every rewritten citation
+  resolvable. Alternative: a squash merge, which removes all cited commits from
+  `main`'s history.
+
+#### Proposed normative text (§5 item 7, Standards Action)
+
+In the first paragraph of item 7, replace "Each unit CI runs belongs to exactly
+one set:" with:
+
+> Each unit CI runs belongs to exactly one set, except a vendor-toolchain job as
+> defined below:
+
+After the paragraph that begins "Membership is recorded once", insert:
+
+> A **vendor-toolchain job** builds a target that only a vendor's compiler fork
+> supports, so neither dated cohort nor the declared floor can run it. It belongs
+> to no set and is not evidence for any lane. It MUST be recorded in
+> `scripts/ci_lanes.json` under `vendor_toolchain` with its workflow, job, exact
+> toolchain version and reason; MUST install exactly that version; MUST NOT run
+> lane units or prepare a cohort; and is subject to INV-C9. It MUST pass on the
+> exact release ref. Adding, removing or re-pinning one requires a §15 amendment
+> (Specification Required). `scripts/ci_lanes.py check` MUST refuse a job that
+> invokes Cargo and neither runs lane units nor is recorded here.
+
+At the end of item 7's declared-floor paragraph, append:
+
+> A version published before its package declared the floor is recorded in
+> `scripts/msrv_floor_pending.json` at that published version, whichever branch
+> published it.
+
+Item 6, the four sets, INV-C1 to INV-C9 and the declared floor are unchanged.
+
+#### Admitted changes if accepted
+
+- `scripts/ci_lanes.json`: two intersection units of `ci.yml` job `build`, placed
+  after `host-test`: `platform-st7789-wire`, running
+  `cargo test -p rlvgl-platform --features st7789 --test st7789_wire --target x86_64-unknown-linux-gnu --verbose`,
+  and `esp32s3-st7789-scene`, running
+  `cargo test --manifest-path examples/esp32s3-st7789/Cargo.toml --target x86_64-unknown-linux-gnu --locked --verbose`;
+  and one `vendor_toolchain` entry: `.github/workflows/ci.yml`, job
+  `esp32s3-st7789`, toolchain "esp-rs/xtensa-toolchain@v1.7.0, Xtensa Rust
+  1.100.0.0", with its reason.
+- `.github/workflows/ci.yml`: remove the steps "ST7789 host wire test (st7789
+  feature)" and "ESP32-S3 ST7789 example host scene test" from job `build`. The
+  job `esp32s3-st7789` does not change. This supersedes, for this branch, the
+  exact step admissions of 0.1.42 and 0.1.43; the commands stay the same.
+- `scripts/ci_lanes.py` and `scripts/test_ci_lanes.py`: the `vendor_toolchain`
+  rules above, with negative controls for an unrecorded job, a recorded job that
+  runs lane units, and an entry without a toolchain.
+- `scripts/msrv_floor_pending.json`: `"rlvgl-core": "0.2.9"`. The record keeps 22
+  packages.
+- `examples/esp32s3-st7789/Cargo.lock`: `rlvgl-platform` 0.2.8 → 0.3.0 and
+  `rlvgl-widgets` 0.2.7 → 0.3.0; no other line.
+- `README.md`: once crates.io shows `rlvgl` 0.2.11, replace the opening of the
+  v0.2.11 sentence with "The v0.2.11 patch release (tag `v0.2.11` at `87d6a1f`,
+  2026-12-23) published only `rlvgl` 0.2.11, and every other package kept its
+  released version. It adds a detached ESP32-S3 + ST7789 example,". No other
+  README change.
+- Exactly these receipt replacements; every other receipt byte stays exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/members/0/shared_files/0/sha256 (README.md)` | `1ff914834604c3064d8ac729c527b5fca406b5327b72c33ec6952cab2a3dc9e8` | `0259ae11bbbb0daad37629137989882651d0da2a64c2d55ed21145ec3cfe2ed7` with the README sentence above; `f4693ee9a7044e12a362527753d4e5d35af378b2bb067cba31454fda4fcf08d4` if it lands before that publication |
+| `/workspaces/0/members/41/shared_files/0/sha256 (platform/README.md)` | `33407a0e263cf30841ee94ee9f0f4877123c506d9ddf7ddab0f7b0bae43576c2` | `124424b0dc30556209bf014c8e9284b8a8207298c1e4f92f683b95b8e74c49f2` |
+
+- `docs/releases/v0.3.0.md`: the current branch and base commit in the status
+  paragraph; `rlvgl-core` 0.2.9, published in v0.2.9, in its own allocation row;
+  the ST7789 driver fixes and the ESP32-S3 example that arrive from v0.2.10 and
+  v0.2.11; 22 pending packages instead of 23; a statement that the recorded
+  verification was gathered on the original commits; the merge-commit rule and the
+  branch rename in "Before tagging"; and the old-to-new commit map.
+- `docs/CHANGELOG.md`: the candidate's branch name and v0.2.11's publication
+  state. `docs/releases/README.md` and `docs/releases/v0.2.11.md`: v0.2.11's
+  publication state. `docs/releases/owned-bridge-maintenance.md`: point to the
+  0.3.0 record for the current source, and add `rlvgl-chips-stm` 0.2.1 and
+  `rlvgl-playit` 0.2.5 to the 0.3.0 order. `docs/panel/PANEL-00-CONCEPTS.md`:
+  status notes for `GATE-007` and `GATE-018`, written by the PANEL family.
+- The `AGENTS.md` mirror and the regenerated spec index.
+
+No library source, manifest, version, root lockfile, Ratatui or vendor pin
+changes.
+
+#### Evidence
+
+Local checks in WSL on exported copies of `5477af1`, not hosted CI:
+
+- With the changes above applied to a scratch copy, the receipt validator,
+  `ci_lanes.py check` (82 units), `test_ci_lanes.py` with the new controls,
+  `test_msrv_floor.py`, `test_ci_nightly_cohort.py`, `test_publish_workflows.py`
+  and `test_crates_ci_package.py` all pass.
+- Both proposed intersection units pass on stable 1.100.1 and on
+  `nightly-2026-12-21`: 12 wire tests and 4 scene tests.
+- `cargo check --locked -p rlvgl-core` passes on Rust 1.88. The complete floor
+  lane was not run.
+- With the refreshed lockfile, the example builds for the ESP32-S3 on Xtensa Rust
+  1.100.0.0 with `--release --locked`; its source needs no change for
+  `rlvgl-platform` 0.3.0.
+- `cargo fmt --all -- --check` passes on `nightly-2026-12-21` and fails without the
+  replayed `4dd9029`.
+- By path, no package that keeps its version has a changed package input since
+  `87d6a1f`; eight packages have new versions.
+
+Not run: the workspace build, Clippy and tests, `scripts/pre-commit.sh`, the ARM
+firmware jobs and Gate P staging. The environment lacks `libudev-dev` and
+`arm-none-eabi-gcc`.
+
+#### Boundary
+
+This entry records the replay and a proposal only. It changes no code, workflow,
+script, manifest, receipt or lockfile, and the failures above remain until it is
+accepted. No tag, publication, parent gitlink, hardware result or phase closure is
+claimed.
+
+#### Rationale
+
+Each failure has one cause: `main` added CI steps, a published `rlvgl-core` and a
+locked example while the candidate added the rules that govern them. Fitting
+`main`'s additions into the candidate's rules keeps those rules whole. The
+Xtensa job is the one case the rules did not foresee, and a recorded category that
+the checker enforces is smaller and safer than an unwritten exception.
+
+### 0.1.47 — 2026-12-23 — ratified
+
+**Author:** Claude, recording I. Abbott's acceptance of PCDN-53
+**Change kind:** semantic
+**Touches:** §5 item 7 (vendor-toolchain jobs; the declared-floor paragraph);
+the changes 0.1.46 admits
+**Summary:** The owner accepted PCDN-53 as drafted: all of (a) to (g), each with
+its recommended resolution. §5 item 7 takes the text proposed in 0.1.46.
+
+#### Direction
+
+The owner was asked on 2026-12-23: "Do you ratify CRATES-CI amendment 0.1.46
+(PCDN-53) as drafted?" The owner answered: "Ratify". The accepted content is
+0.1.46 as it stands at commit `8b52286`. Before the answer, the owner was told in
+plain words that under (b) a failing Xtensa job blocks a release.
+
+#### Decisions accepted
+
+- **(a)** `main`'s two ST7789 test steps become intersection units of job
+  `build`, on both lanes, and leave `ci.yml`.
+- **(b)** The Xtensa job is recorded under `vendor_toolchain`, outside the four
+  sets, and the checker enforces the record. The job MUST pass on the exact
+  release ref.
+- **(c)** `rlvgl-core` is recorded as 0.2.9 in `scripts/msrv_floor_pending.json`.
+- **(d)** Exactly the two README receipt values of 0.1.46 are admitted.
+- **(e)** The ESP32-S3 example lockfile is refreshed, and any commit that gives a
+  package the example uses a new version refreshes it again.
+- **(f)** The release documents are corrected as 0.1.46 lists.
+- **(g)** The 0.3.0 pull request lands as a merge commit, never a squash or a
+  rebase.
+
+#### Effect and boundary
+
+This commit applies 0.1.46's normative text to §5 item 7 word for word, mirrors
+the decisions in `AGENTS.md` and regenerates the spec index. It changes nothing
+else. The changes 0.1.46 admits land in later commits, and the failures it lists
+remain until they do. No tag, publication, parent gitlink, hardware result or
+phase closure is claimed.
+
+#### Rationale
+
+Recording acceptance before implementation keeps the authority ahead of the
+change, as in 0.1.27.
+
+### 0.1.48 — 2026-12-23 — amended
+
+**Author:** Claude, recording I. Abbott's decisions of 2026-12-23 (PCDN-54)
+**Change kind:** semantic (Standards Action, ratified by the owner's answer)
+**Touches:** §5 item 7 (jobs that invoke Cargo; `not_build_units`);
+`scripts/ci_lanes.json`, `scripts/ci_lanes.py`, `scripts/test_ci_lanes.py`; the
+"Before tagging" steps of `docs/releases/v0.3.0.md`
+**Summary:** The lane checker also follows the shell scripts a workflow step
+names, the two publish jobs are recorded as non-building jobs, and the Xtensa
+job's release requirement is met for 0.3.0 by a step before tagging.
+
+#### Finding
+
+0.1.46's sentence, as ratified in 0.1.47, refuses "a job that invokes Cargo". The
+checker written for it saw only `cargo` typed in a workflow step. A survey of
+every job in the seven workflows at `e1efb48` found three jobs that invoke Cargo
+only through a script and run no lane units:
+
+| Job | Script | Cargo commands | Record at `e1efb48` |
+|---|---|---|---|
+| `publish.yml` / `publish` | `scripts/publish_changed.sh` | `cargo metadata`, `cargo publish --no-verify` | none |
+| `publish-continue.yml` / `publish` | the same script, copied to `/tmp` | the same | none |
+| `gate-p-shards.yml` / `stage` | `scripts/crates_ci_stage.sh` | `cargo metadata`, `cargo package --no-verify` | `not_build_units` |
+
+None of them compiles. The ratified sentence stands as the intent; the amendment
+makes its text and the checker agree.
+
+#### PCDN-54 — decisions
+
+- **(a) How far the checker reaches.** The owner chose "Follow scripts
+  (Recommended)". The option read: "The checker also follows shell scripts a step
+  calls, so an indirect Cargo call is caught too. The two publish jobs are
+  recorded as non-building jobs, alongside Gate P's staging job, and the rule's
+  text says such a record counts. This closes the bypass the rule was written
+  for." The question ended: "Your choice is recorded as ratifying a short
+  follow-up amendment (0.1.48)." Rejected: "Direct steps only".
+- **(b) The Xtensa job at release.** The owner chose "Pre-tag checklist step
+  (Recommended)". The option read: "The 0.3.0 'Before tagging' list gains a step:
+  run the CI workflow on the exact release commit and require it green, Xtensa
+  job included, before the tag is created. No workflow change, and a failure of
+  Espressif's download servers cannot break a publish run midway." Rejected:
+  "Publish workflow requires it".
+
+#### Admitted changes
+
+- `scripts/ci_lanes.json`: `not_build_units` entries for job `publish` of
+  `publish.yml` and of `publish-continue.yml`, each with its reason.
+- `scripts/ci_lanes.py`: the rule follows every `.sh` file under `scripts/` that a
+  step names, whether the step runs, sources or copies it, and every such file
+  those scripts name in turn. A script copied to another path or name and run
+  from there is covered, because the copying step names it. Comment lines do not
+  count.
+- `scripts/test_ci_lanes.py`: negative controls for a job that reaches Cargo only
+  through a script, for a publish job without its record, and for a copied script.
+- `docs/releases/v0.3.0.md`: the step below.
+
+**What the checker does not follow.** Python scripts, including Python embedded in
+a shell script, `make` targets, actions named by `uses:`, scripts outside
+`scripts/`, and a command name held in a variable. A job that reaches Cargo only
+that way is still bound by item 7, but the checker does not see it.
+
+#### The Xtensa job at release
+
+For 0.3.0, item 7's "MUST pass on the exact release ref" is met by a step in the
+release record, not by a workflow change: run `ci.yml` on the exact release commit
+and require every job green, the Xtensa job `esp32s3-st7789` included, before the
+tag is created. The quarantine job `stm32h747i-disco-fatfs` is the one job that
+cannot be green: item 7 makes it show its real failure and excludes it from the
+release decision while CRATES-CI ERRATA-003 is open. **The publish workflows do
+not enforce this step.** They require Gate P, which does not include the Xtensa
+job.
+
+#### Boundary
+
+This commit changes governance text only: this document, `AGENTS.md` and the
+regenerated spec index. The admitted changes land in later commits, with those of
+0.1.46. No workflow change follows from this entry. No tag, publication, parent
+gitlink, hardware result or phase closure is claimed.
+
+#### Rationale
+
+A rule that any one-line script can step around does not protect the lanes.
+Following the scripts a step names covers how the workflows reach Cargo today, and
+stating the limit keeps a passing check from being read as more than it is.
+
+### 0.1.49 — 2026-12-23 — amended
+
+**Author:** Claude, recording I. Abbott's decisions of 2026-12-23 on corrected
+facts (PCDN-54)
+**Change kind:** semantic (Standards Action, ratified by the owner's answer)
+**Touches:** §5 item 7 (`not_build_units`); 0.1.48 (Finding, PCDN-54 (a), the
+Xtensa job at release); `scripts/ci_lanes.json` reasons; annotations in 0.1.29
+and 0.1.40
+**Summary:** Corrects a false statement in 0.1.48: the publish and staging jobs do
+compile. The owner decided again how they are recorded, and how the step before
+tagging reads.
+
+#### Error corrected
+
+0.1.48's Finding says "None of them compiles." That is false. The survey behind it
+did not follow scripts that run other scripts.
+
+- `scripts/publish_changed.sh`, when it publishes `rlvgl-chips-stm`, and
+  `scripts/crates_ci_stage.sh`, when it stages that crate, run
+  `scripts/stm32_afdb_pipeline.sh`.
+- That pipeline runs `cargo test -p rlvgl-chips-stm --lib` and
+  `cargo test -p rlvgl-chips-stm --test db_format`, so it compiles.
+- 0.3.0 publishes `rlvgl-chips-stm` 0.2.1, so its publish run compiles.
+- The same pipeline is the lane unit `boards-afdb`, in the intersection set. The
+  condition 0.1.48 wrote, "compiles nothing that belongs to a lane", is therefore
+  false for all three jobs.
+
+The owner's first answer on PCDN-54 (a) was given on this wrong premise: the
+question said the publish jobs do "no compiling". The part of that answer about
+the checker's reach, "Follow scripts", does not depend on it and stands. The owner
+then decided the recording on the corrected facts. 0.1.48 is left as committed.
+
+#### Decisions
+
+- **How the three jobs are recorded.** The question began: "Correction: my last
+  question said the two publish jobs and Gate P's staging job do no compiling. That
+  was wrong." The owner chose "Record them truthfully (Recommended)". The option
+  read: "They stay recorded as non-building jobs, with the definition corrected to:
+  a job that packages or publishes and is not evidence for any lane; anything it
+  compiles must also be a lane unit. The three reasons say what the jobs really
+  compile. No workflow or release script changes." Rejected: "Remove the compile
+  step".
+- **How the step before tagging reads.** The owner chose "All green except
+  quarantine (Recommended)". The option read: "The step requires every job green,
+  the Xtensa job included, except quarantine jobs, which the lane rules already
+  exclude from the release decision. Whoever tags checks the job list, not the
+  run's overall color." Rejected: "Truly all green".
+
+#### The condition holds today
+
+Every script the three jobs run was read. The two `cargo test` commands above are
+the only ones that compile, and `boards-afdb` runs the whole pipeline on both
+lanes. The other Cargo commands are `cargo metadata`, `cargo publish --no-verify`,
+`cargo package` with `--no-verify` or `--list`, and `cargo fmt` in
+`scripts/gen_ioc_bsps.sh`; none compiles.
+
+#### Admitted changes
+
+- `scripts/ci_lanes.json`: true reasons for the three `not_build_units` entries.
+  This replaces "it never invokes rustc" in the `stage` entry, which 0.1.40 had
+  already noted as inaccurate.
+- `scripts/ci_lanes.py` and `scripts/test_ci_lanes.py`: a check, with a negative
+  control, that a script which compiles in a `not_build_units` job is run by a lane
+  unit. Its limits are those 0.1.48 lists.
+
+#### The step before tagging
+
+For 0.3.0: run `ci.yml` on the exact release commit and require every job green,
+the Xtensa job `esp32s3-st7789` included, except quarantine jobs, before the tag is
+created. Today the only quarantine job is `stm32h747i-disco-fatfs`. It is red by
+design, so the run as a whole ends red: read the job list, not the run's overall
+color. The publish workflows do not enforce this step.
+
+#### Boundary
+
+This commit changes governance text only: this document, `AGENTS.md` and the
+regenerated spec index. No workflow or release script changes. No tag,
+publication, parent gitlink, hardware result or phase closure is claimed.
+
+#### Rationale
+
+The record shows the wrong premise and its correction instead of replacing it, so
+the first answer is not read as made on true facts. Requiring a lane unit for
+anything such a job compiles keeps the record from becoming a way around the
+lanes.
+
+### 0.1.50 — 2026-12-23 — amended
+
+**Author:** Claude, recording facts for the 0.3.0 release record
+**Change kind:** editorial
+**Touches:** notes on 0.1.46 (README receipt value; v0.2.11 publication state)
+and on 0.1.49 (how the scripts were read); no gate, invariant, version, workflow
+or normative text
+**Summary:** Records which README receipt value of 0.1.46 applies, the state of
+v0.2.11's publication, and a more exact account of the reading behind 0.1.49. The
+release-document corrections that 0.1.46 (f) admits follow in the next commit.
+
+#### Notes
+
+- **How the scripts were read (0.1.49).** 0.1.49 says "Every script the three jobs
+  run was read." That is stronger than what was done.
+  `scripts/stm32_afdb_pipeline.sh` and `scripts/gen_ioc_bsps.sh` were read in
+  full. In the other shell scripts and the Python helpers, every Cargo, `rustc`
+  and subprocess call was searched for and read in context. Nothing else that
+  compiles was found. 0.1.49's decisions do not change.
+- **Root `README.md` receipt value (0.1.46, 0.1.47 (d)).** 0.1.46 lists two values
+  and ties the choice to v0.2.11's publication. `rlvgl` 0.2.11 is not on crates.io,
+  so the README keeps its text and the value admitted is
+  `f4693ee9a7044e12a362527753d4e5d35af378b2bb067cba31454fda4fcf08d4`. The
+  `platform/README.md` value is the one 0.1.46 lists, `124424b0…`. If crates.io
+  shows 0.2.11 before 0.3.0 is tagged, 0.1.46 already admits the replacement README
+  sentence together with its value, `0259ae11…`.
+- **v0.2.11's publication.** 0.1.46's record of the replay describes v0.2.11 "with
+  crates.io publication in progress at the time of writing". As of 2026-12-24
+  02:21 UTC: tag `v0.2.11` is at `87d6a1f`; its GitHub release was published at
+  2026-12-24 00:34 UTC; and crates.io's newest `rlvgl` is 0.2.10. Publish run
+  51474302033 on the tag started at 00:34 UTC and failed at 01:17 UTC in Gate P's
+  last job, at the step "Require newest nightly at Gate P completion". The
+  2026-12-24 nightly had been published at 01:14 UTC, during the run. Every other
+  Gate P job succeeded, and the `publish` job was skipped, so the run published
+  nothing.
+
+#### Boundary
+
+This commit changes governance text only: this document, `AGENTS.md` and the
+regenerated spec index. No tag, publication, parent gitlink, hardware result or
+phase closure is claimed.
+
+#### Rationale
+
+Ratified entries are not edited, so a correction to one is a new entry. A dated
+publication state can be checked and replaced; "in progress" could not.

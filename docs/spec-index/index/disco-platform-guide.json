@@ -1,11 +1,174 @@
 {
-  "edge_count": 0,
-  "edges": [],
+  "edge_count": 23,
+  "edges": [
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 13,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "SBC-INV-10"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 13,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "SBC-INV-7"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 41,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-007-ERRATA-009"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 55,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "INV-D15"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 68,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-001-ERRATA-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 123,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-001-ERRATA-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 139,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-001-ERRATA-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 181,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "INV-D12"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 361,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-002-ERRATA-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 362,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-003-ERRATA-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 395,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "INV-D10"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 456,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-003-ERRATA-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 477,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-005-ERRATA-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 502,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-004-ERRATA-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 508,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "INV-D13"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 555,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "INV-D9"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 556,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "INV-D10"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 611,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-006-ERRATA-005"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 877,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-007-ERRATA-009"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 901,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "EOQ-007-ERRATA-009"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 926,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "INV-D15"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 945,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "INV-D15"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 999,
+      "source": "docs/disco-platform-guide/ERRATA.md",
+      "target": "SBC-INV-7"
+    }
+  ],
   "family": "disco-platform-guide",
   "kind_counts": {
-    "amendment": 1
+    "amendment": 1,
+    "errata": 11
   },
-  "object_count": 1,
+  "object_count": 12,
   "objects": [
     {
       "attrs": {
@@ -32,6 +195,105 @@
       "line": 226,
       "obj_id": "docs/disco-platform-guide/03-sdram-and-fmc.md#2026-04-28@226",
       "text": "**2026-04-28 — DISCO-03: SDCLK 0b01 → 0b10 (column-aliasing fix).**"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 62,
+      "obj_id": "disco-platform-guide:ERRATA-001",
+      "text": "Unsafe block hygiene rule is normative but not mechanically enforced"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 192,
+      "obj_id": "disco-platform-guide:ERRATA-002",
+      "text": "ARM-gated platform modules receive no Clippy coverage; a deny-by-default lint is latent"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 264,
+      "obj_id": "disco-platform-guide:ERRATA-002",
+      "text": "resolution note (2026-11-14)"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 292,
+      "obj_id": "disco-platform-guide:ERRATA-003",
+      "text": "Zephyr builds always send the second panel reset pulse"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 353,
+      "obj_id": "disco-platform-guide:ERRATA-004",
+      "text": "Safe public APIs hand unchecked raw pointers to DMA engines"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 560,
+      "obj_id": "disco-platform-guide:ERRATA-005",
+      "text": "`stm32h747i-disco` example cannot pass board-target Clippy or rule 7"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 628,
+      "obj_id": "disco-platform-guide:ERRATA-006",
+      "text": "CM7 code and `rlvgl-platform` use fixed RAM the linker files assign to CM4"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 769,
+      "obj_id": "disco-platform-guide:ERRATA-007",
+      "text": "Audio scope trace is flat: SAI4's kernel clock (PLL2 P) never runs"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 836,
+      "obj_id": "disco-platform-guide:ERRATA-008",
+      "text": "Audio scope draws only the newest samples; most of the trace stays flat"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 875,
+      "obj_id": "disco-platform-guide:ERRATA-009",
+      "text": "Safe example functions hand out aliasing `&'static mut` or write through unchecked pointers"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/disco-platform-guide/ERRATA.md",
+      "family": "disco-platform-guide",
+      "kind": "errata",
+      "line": 921,
+      "obj_id": "disco-platform-guide:ERRATA-010",
+      "text": "`MicCapture::process_ready` lets safe code read the bank BDMA is writing"
     }
   ],
   "schema_version": 2

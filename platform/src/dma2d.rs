@@ -26,10 +26,12 @@ impl Dma2dBlitter {
         // Preserve any in-flight transfer when the raw peripheral is moved
         // in and out of the display wrapper between round-robin tasks.
         if regs.cr.read().bits() & Self::CR_START == 0 {
+            // SAFETY: write-1-to-clear of the DMA2D interrupt flags; IFCR_ALL sets only defined flag bits.
             regs.ifcr.write(|w| unsafe { w.bits(Self::IFCR_ALL) });
         }
         // Enable AXI dead time to avoid starving LTDC scanout.
         // DT=8 cycles between DMA2D AXI bursts gives LTDC room to read.
+        // SAFETY: AMTCR with DT = 8 and EN = 1; both fields are within their widths.
         regs.amtcr.write(|w| unsafe { w.bits((8 << 8) | 1) });
         Self { regs }
     }
@@ -43,7 +45,9 @@ impl Dma2dBlitter {
     /// The caller must ensure no other code holds the DMA2D peripheral.
     /// The DMA2D clock must already be enabled (RCC AHB3ENR bit 4).
     pub unsafe fn steal() -> Self {
-        let p = stm32h7::stm32h747cm7::Peripherals::steal();
+        // SAFETY: the caller guarantees no other code holds the DMA2D
+        // peripheral; only the DMA2D field of the stolen set is used.
+        let p = unsafe { stm32h7::stm32h747cm7::Peripherals::steal() };
         Self::new(p.DMA2D)
     }
 
@@ -91,6 +95,7 @@ impl Dma2dBlitter {
     pub fn enable_tc_interrupt(&mut self) {
         self.regs
             .cr
+            // SAFETY: read-modify-write of CR setting only the documented interrupt-enable bits.
             .modify(|r, w| unsafe { w.bits(r.bits() | Self::CR_IRQ_MASK) });
     }
 
@@ -98,6 +103,7 @@ impl Dma2dBlitter {
     pub fn disable_tc_interrupt(&mut self) {
         self.regs
             .cr
+            // SAFETY: read-modify-write of CR clearing only the documented interrupt-enable bits.
             .modify(|r, w| unsafe { w.bits(r.bits() & !Self::CR_IRQ_MASK) });
     }
 
@@ -113,6 +119,7 @@ impl Dma2dBlitter {
 
     /// Clear the transfer-complete flag.
     pub fn clear_complete(&mut self) {
+        // SAFETY: write-1-to-clear of the transfer-complete flag only.
         self.regs.ifcr.write(|w| unsafe { w.bits(Self::ISR_TC) });
     }
 
@@ -137,11 +144,13 @@ impl Dma2dBlitter {
     }
 
     fn prepare_start(&mut self) {
+        // SAFETY: write-1-to-clear of the DMA2D interrupt flags; IFCR_ALL sets only defined flag bits.
         self.regs.ifcr.write(|w| unsafe { w.bits(Self::IFCR_ALL) });
     }
 
     fn write_cr_mode(&mut self, mode: u32) {
         let irq_bits = self.regs.cr.read().bits() & Self::CR_IRQ_MASK;
+        // SAFETY: CR = one DMA2D MODE encoding plus the preserved interrupt-enable bits.
         self.regs.cr.write(|w| unsafe { w.bits(mode | irq_bits) });
     }
 
@@ -149,30 +158,71 @@ impl Dma2dBlitter {
         while self.is_in_flight() {
             cortex_m::asm::nop();
         }
+        // SAFETY: write-1-to-clear of the DMA2D interrupt flags; IFCR_ALL sets only defined flag bits.
         self.regs.ifcr.write(|w| unsafe { w.bits(Self::IFCR_ALL) });
+    }
+
+    /// Byte offset of `(x, y)` in a surface buffer, or `None` when the
+    /// `w` x `h` rectangle there is empty or does not fit inside `buf_len`
+    /// bytes with `stride`-byte lines (DISCO ERRATA-004 item H: the safe
+    /// [`Blitter`] methods must not let DMA2D reach outside a borrowed buffer).
+    #[allow(clippy::too_many_arguments)]
+    fn span_offset(
+        buf_len: usize,
+        stride: usize,
+        bpp: usize,
+        x: i32,
+        y: i32,
+        w: u32,
+        h: u32,
+    ) -> Option<usize> {
+        if x < 0 || y < 0 || w == 0 || h == 0 {
+            return None;
+        }
+        let (x, y, w, h) = (x as usize, y as usize, w as usize, h as usize);
+        let row = w.checked_mul(bpp)?;
+        let x_bytes = x.checked_mul(bpp)?;
+        if x_bytes.checked_add(row)? > stride {
+            return None;
+        }
+        let first = y.checked_mul(stride)?.checked_add(x_bytes)?;
+        let end = first
+            .checked_add((h - 1).checked_mul(stride)?)?
+            .checked_add(row)?;
+        (end <= buf_len).then_some(first)
     }
 
     fn start_fill(&mut self, dst: &mut Surface, area: Rect, color: u32) {
         let bpp = Self::pixel_size(dst.format);
-        let start = unsafe {
-            dst.buf
-                .as_mut_ptr()
-                .add((area.y as usize * dst.stride) + (area.x as usize * bpp))
-        } as u32;
+        let Some(offset) = Self::span_offset(
+            dst.buf.len(),
+            dst.stride,
+            bpp,
+            area.x,
+            area.y,
+            area.w,
+            area.h,
+        ) else {
+            return; // nothing in bounds to fill; `wait` returns at once
+        };
+        let start = dst.buf[offset..].as_mut_ptr() as u32;
         let line_offset_px = (dst.stride - (area.w as usize * bpp)) / bpp;
 
+        // SAFETY: raw `bits()` writes to DMA2D registers through the owned PAC
+        // handle. The memory addresses point inside the borrowed surfaces
+        // (`span_offset` checked the whole rectangle), and the `Blitter` method
+        // that called this waits for completion before those borrows end.
         unsafe {
             self.regs.omar.write(|w| w.bits(start));
             self.regs.ocolr.write(|w| w.bits(color));
             self.regs.oor.write(|w| w.bits(line_offset_px as u32));
-            self.regs
-                .nlr
-                .write(|w| w.bits((area.w as u32) << 16 | area.h as u32));
+            self.regs.nlr.write(|w| w.bits((area.w << 16) | area.h));
         }
         self.prepare_start();
         self.write_cr_mode(Self::CR_MODE_R2M);
         self.regs
             .cr
+            // SAFETY: sets CR.START on a fully programmed transfer; other bits are preserved.
             .modify(|r, w| unsafe { w.bits(r.bits() | Self::CR_START) });
     }
 
@@ -186,20 +236,38 @@ impl Dma2dBlitter {
         let src_bpp = Self::pixel_size(src.format);
         let dst_bpp = Self::pixel_size(dst.format);
 
-        let src_start = unsafe {
-            src.buf
-                .as_ptr()
-                .add((src_area.y as usize * src.stride) + (src_area.x as usize * src_bpp))
-        } as u32;
-        let dst_start = unsafe {
-            dst.buf
-                .as_mut_ptr()
-                .add((dst_pos.1 as usize * dst.stride) + (dst_pos.0 as usize * dst_bpp))
-        } as u32;
+        let (Some(src_offset), Some(dst_offset)) = (
+            Self::span_offset(
+                src.buf.len(),
+                src.stride,
+                src_bpp,
+                src_area.x,
+                src_area.y,
+                src_area.w,
+                src_area.h,
+            ),
+            Self::span_offset(
+                dst.buf.len(),
+                dst.stride,
+                dst_bpp,
+                dst_pos.0,
+                dst_pos.1,
+                src_area.w,
+                src_area.h,
+            ),
+        ) else {
+            return; // a rectangle is out of bounds; `wait` returns at once
+        };
+        let src_start = src.buf[src_offset..].as_ptr() as u32;
+        let dst_start = dst.buf[dst_offset..].as_mut_ptr() as u32;
 
         let src_offset_px = (src.stride - (src_area.w as usize * src_bpp)) / src_bpp;
         let dst_offset_px = (dst.stride - (src_area.w as usize * dst_bpp)) / dst_bpp;
 
+        // SAFETY: raw `bits()` writes to DMA2D registers through the owned PAC
+        // handle. The memory addresses point inside the borrowed surfaces
+        // (`span_offset` checked the whole rectangle), and the `Blitter` method
+        // that called this waits for completion before those borrows end.
         unsafe {
             self.regs.fgmar.write(|w| w.bits(src_start));
             self.regs.fgor.write(|w| w.bits(src_offset_px as u32));
@@ -213,12 +281,13 @@ impl Dma2dBlitter {
                 .write(|w| w.bits(Self::dma2d_fmt(dst.format)));
             self.regs
                 .nlr
-                .write(|w| w.bits((src_area.w as u32) << 16 | src_area.h as u32));
+                .write(|w| w.bits((src_area.w << 16) | src_area.h));
         }
         self.prepare_start();
         self.write_cr_mode(Self::CR_MODE_M2M_PFC);
         self.regs
             .cr
+            // SAFETY: sets CR.START on a fully programmed transfer; other bits are preserved.
             .modify(|r, w| unsafe { w.bits(r.bits() | Self::CR_START) });
     }
 
@@ -232,20 +301,38 @@ impl Dma2dBlitter {
         let src_bpp = Self::pixel_size(src.format);
         let dst_bpp = Self::pixel_size(dst.format);
 
-        let fg_start = unsafe {
-            src.buf
-                .as_ptr()
-                .add((src_area.y as usize * src.stride) + (src_area.x as usize * src_bpp))
-        } as u32;
-        let bg_start = unsafe {
-            dst.buf
-                .as_mut_ptr()
-                .add((dst_pos.1 as usize * dst.stride) + (dst_pos.0 as usize * dst_bpp))
-        } as u32;
+        let (Some(src_offset), Some(dst_offset)) = (
+            Self::span_offset(
+                src.buf.len(),
+                src.stride,
+                src_bpp,
+                src_area.x,
+                src_area.y,
+                src_area.w,
+                src_area.h,
+            ),
+            Self::span_offset(
+                dst.buf.len(),
+                dst.stride,
+                dst_bpp,
+                dst_pos.0,
+                dst_pos.1,
+                src_area.w,
+                src_area.h,
+            ),
+        ) else {
+            return; // a rectangle is out of bounds; `wait` returns at once
+        };
+        let fg_start = src.buf[src_offset..].as_ptr() as u32;
+        let bg_start = dst.buf[dst_offset..].as_mut_ptr() as u32;
 
         let fg_offset_px = (src.stride - (src_area.w as usize * src_bpp)) / src_bpp;
         let bg_offset_px = (dst.stride - (src_area.w as usize * dst_bpp)) / dst_bpp;
 
+        // SAFETY: raw `bits()` writes to DMA2D registers through the owned PAC
+        // handle. The memory addresses point inside the borrowed surfaces
+        // (`span_offset` checked the whole rectangle), and the `Blitter` method
+        // that called this waits for completion before those borrows end.
         unsafe {
             self.regs.fgmar.write(|w| w.bits(fg_start));
             self.regs.fgor.write(|w| w.bits(fg_offset_px as u32));
@@ -261,12 +348,13 @@ impl Dma2dBlitter {
             self.regs.oor.write(|w| w.bits(bg_offset_px as u32));
             self.regs
                 .nlr
-                .write(|w| w.bits((src_area.w as u32) << 16 | src_area.h as u32));
+                .write(|w| w.bits((src_area.w << 16) | src_area.h));
         }
         self.prepare_start();
         self.write_cr_mode(Self::CR_MODE_M2M_BLEND);
         self.regs
             .cr
+            // SAFETY: sets CR.START on a fully programmed transfer; other bits are preserved.
             .modify(|r, w| unsafe { w.bits(r.bits() | Self::CR_START) });
     }
 }
@@ -284,7 +372,13 @@ impl Dma2dBlitter {
     /// downgraded to `pub(crate)` and renamed to remove the literal
     /// `start_fill_raw` token from the public surface. Callers use the
     /// typed [`Self::start_fill_typed`] which delegates here.
-    pub(crate) fn fill_engine_raw(
+    ///
+    /// # Safety
+    ///
+    /// `dst` must be valid for writes of `height` lines of `width` pixels in
+    /// `fmt` at `dst_stride`-byte spacing, reachable by DMA2D, and not accessed
+    /// by the CPU until the transfer completes.
+    pub(crate) unsafe fn fill_engine_raw(
         &mut self,
         dst: *mut u8,
         dst_stride: u32,
@@ -295,6 +389,9 @@ impl Dma2dBlitter {
     ) {
         let bpp = Self::pixel_size(fmt) as u32;
         let line_offset_px = (dst_stride / bpp) - width;
+        // SAFETY: raw `bits()` writes to DMA2D registers through the owned PAC
+        // handle; the memory addresses come from this fn's caller, who guarantees
+        // them under its `# Safety` contract.
         unsafe {
             self.regs.omar.write(|w| w.bits(dst as u32));
             self.regs.ocolr.write(|w| w.bits(color));
@@ -307,11 +404,18 @@ impl Dma2dBlitter {
         self.write_cr_mode(Self::CR_MODE_R2M);
         self.regs
             .cr
+            // SAFETY: sets CR.START on a fully programmed transfer; other bits are preserved.
             .modify(|r, w| unsafe { w.bits(r.bits() | Self::CR_START) });
     }
 
     /// Blocking compatibility wrapper for [`Self::fill_engine_raw`].
-    pub fn fill_raw(
+    ///
+    /// # Safety
+    ///
+    /// `dst` must be valid for writes of `height` lines of `width` pixels in
+    /// `fmt` at `dst_stride`-byte spacing and reachable by DMA2D. The call
+    /// blocks until the transfer completes (DISCO ERRATA-004 item C).
+    pub unsafe fn fill_raw(
         &mut self,
         dst: *mut u8,
         dst_stride: u32,
@@ -320,7 +424,9 @@ impl Dma2dBlitter {
         color: u32,
         fmt: PixelFmt,
     ) {
-        self.fill_engine_raw(dst, dst_stride, width, height, color, fmt);
+        // SAFETY: forwarded from this fn's contract; `wait` keeps the region
+        // untouched by the CPU until the transfer completes.
+        unsafe { self.fill_engine_raw(dst, dst_stride, width, height, color, fmt) };
         self.wait();
     }
 
@@ -329,7 +435,15 @@ impl Dma2dBlitter {
     /// Step 9 of the Register-Mashing Discipline migration: visibility
     /// downgraded to `pub(crate)` and renamed. Callers use the typed
     /// [`Self::start_blit_typed`] which delegates here.
-    pub(crate) fn blit_engine_raw(
+    ///
+    /// # Safety
+    ///
+    /// `dst` must be valid for writes of `height` lines of `width` pixels in
+    /// `fmt` at `dst_stride`-byte spacing, reachable by DMA2D, and not accessed
+    /// by the CPU until the transfer completes. `src` must be valid for reads
+    /// of the same rectangle at `src_stride`-byte spacing.
+    #[allow(clippy::too_many_arguments)] // mirrors the DMA2D register set
+    pub(crate) unsafe fn blit_engine_raw(
         &mut self,
         src: *const u8,
         src_stride: u32,
@@ -343,6 +457,9 @@ impl Dma2dBlitter {
         let src_offset_px = (src_stride - width * bpp) / bpp;
         let dst_offset_px = (dst_stride - width * bpp) / bpp;
         let cm = Self::dma2d_fmt(fmt);
+        // SAFETY: raw `bits()` writes to DMA2D registers through the owned PAC
+        // handle; the memory addresses come from this fn's caller, who guarantees
+        // them under its `# Safety` contract.
         unsafe {
             self.regs.fgmar.write(|w| w.bits(src as u32));
             self.regs.fgor.write(|w| w.bits(src_offset_px));
@@ -356,11 +473,19 @@ impl Dma2dBlitter {
         self.write_cr_mode(Self::CR_MODE_M2M_PFC);
         self.regs
             .cr
+            // SAFETY: sets CR.START on a fully programmed transfer; other bits are preserved.
             .modify(|r, w| unsafe { w.bits(r.bits() | Self::CR_START) });
     }
 
     /// Blocking compatibility wrapper for [`Self::blit_engine_raw`].
-    pub fn blit_raw(
+    ///
+    /// # Safety
+    ///
+    /// `src` must be valid for reads and `dst` for writes of `height` lines of
+    /// `width` pixels in `fmt` at their strides, both reachable by DMA2D. The
+    /// call blocks until the transfer completes (DISCO ERRATA-004 item D).
+    #[allow(clippy::too_many_arguments)] // mirrors the DMA2D register set
+    pub unsafe fn blit_raw(
         &mut self,
         src: *const u8,
         src_stride: u32,
@@ -370,7 +495,9 @@ impl Dma2dBlitter {
         height: u32,
         fmt: PixelFmt,
     ) {
-        self.blit_engine_raw(src, src_stride, dst, dst_stride, width, height, fmt);
+        // SAFETY: forwarded from this fn's contract; `wait` keeps both regions
+        // untouched by the CPU until the transfer completes.
+        unsafe { self.blit_engine_raw(src, src_stride, dst, dst_stride, width, height, fmt) };
         self.wait();
     }
 
@@ -386,7 +513,15 @@ impl Dma2dBlitter {
     /// `a8_src` must be contiguous (stride == width).
     /// `dst` points to the first ARGB8888 pixel to blend onto.
     /// `dst_stride` is in bytes.
-    pub fn start_blend_a8_color(
+    ///
+    /// # Safety
+    ///
+    /// `a8_src` must be valid for reads of `width * height` bytes and `dst` for
+    /// read-modify-write of `height` lines of `width` ARGB8888 pixels at
+    /// `dst_stride`-byte spacing, both reachable by DMA2D. Neither may be touched by the CPU, nor freed, until
+    /// [`Self::poll_complete`] reports completion
+    /// (DISCO ERRATA-004 item E).
+    pub unsafe fn start_blend_a8_color(
         &mut self,
         a8_src: *const u8,
         width: u32,
@@ -397,6 +532,9 @@ impl Dma2dBlitter {
     ) {
         let dst_bpp = 4u32; // ARGB8888
         let dst_offset_px = (dst_stride - width * dst_bpp) / dst_bpp;
+        // SAFETY: raw `bits()` writes to DMA2D registers through the owned PAC
+        // handle; the source and destination addresses are guaranteed by this
+        // fn's `# Safety` contract.
         unsafe {
             // Foreground: A8 source with fixed color
             self.regs.fgmar.write(|w| w.bits(a8_src as u32));
@@ -421,6 +559,7 @@ impl Dma2dBlitter {
         self.write_cr_mode(Self::CR_MODE_M2M_BLEND);
         self.regs
             .cr
+            // SAFETY: sets CR.START on a fully programmed transfer; other bits are preserved.
             .modify(|r, w| unsafe { w.bits(r.bits() | Self::CR_START) });
     }
 
@@ -438,7 +577,15 @@ impl Dma2dBlitter {
     /// `dst`: first ARGB8888 pixel in the destination column.
     /// `dst_line_offset_px`: pixels to skip between consecutive output
     ///   rows (fb_width − 1 for a single-pixel-wide vertical column).
-    pub fn start_blend_a8_column(
+    ///
+    /// # Safety
+    ///
+    /// `a8_src` must be valid for reads of `pixel_count` bytes and `dst` for
+    /// read-modify-write of `pixel_count` ARGB8888 pixels spaced
+    /// `dst_line_offset_px + 1` pixels apart, both reachable by DMA2D. Neither may be touched by the CPU, nor freed, until
+    /// [`Self::poll_complete`] reports completion
+    /// (DISCO ERRATA-004 item E).
+    pub unsafe fn start_blend_a8_column(
         &mut self,
         a8_src: *const u8,
         pixel_count: u32,
@@ -446,6 +593,9 @@ impl Dma2dBlitter {
         dst: *mut u8,
         dst_line_offset_px: u32,
     ) {
+        // SAFETY: raw `bits()` writes to DMA2D registers through the owned PAC
+        // handle; the source and destination addresses are guaranteed by this
+        // fn's `# Safety` contract.
         unsafe {
             // Foreground: A8 source, 1 pixel per line, contiguous
             self.regs.fgmar.write(|w| w.bits(a8_src as u32));
@@ -470,11 +620,19 @@ impl Dma2dBlitter {
         self.write_cr_mode(Self::CR_MODE_M2M_BLEND);
         self.regs
             .cr
+            // SAFETY: sets CR.START on a fully programmed transfer; other bits are preserved.
             .modify(|r, w| unsafe { w.bits(r.bits() | Self::CR_START) });
     }
 
     /// Blocking compatibility wrapper for [`Self::start_blend_a8_color`].
-    pub fn blend_a8_color(
+    ///
+    /// # Safety
+    ///
+    /// `a8_src` must be valid for reads of `width * height` bytes and `dst` for
+    /// read-modify-write of `height` lines of `width` ARGB8888 pixels at
+    /// `dst_stride`-byte spacing, both reachable by DMA2D. The call blocks until the transfer completes
+    /// (DISCO ERRATA-004 item E).
+    pub unsafe fn blend_a8_color(
         &mut self,
         a8_src: *const u8,
         width: u32,
@@ -483,7 +641,9 @@ impl Dma2dBlitter {
         dst: *mut u8,
         dst_stride: u32,
     ) {
-        self.start_blend_a8_color(a8_src, width, height, fg_color, dst, dst_stride);
+        // SAFETY: forwarded from this fn's contract; `wait` returns only after
+        // the transfer completes.
+        unsafe { self.start_blend_a8_color(a8_src, width, height, fg_color, dst, dst_stride) };
         self.wait();
     }
 }
@@ -514,6 +674,11 @@ impl Dma2dBlitter {
     /// [`Self::ack_complete`] sequence; consume the token via
     /// [`InFlight::into_borrow`] and drop the borrow once the transfer
     /// has acked.
+    ///
+    /// # Panics
+    ///
+    /// If `area` is empty or does not fit the back buffer (DCB-00i). The
+    /// engine is never armed for it.
     pub fn start_fill_typed<'b, 'fb>(
         &'b mut self,
         mut dst: BorrowedForDma<'b, BackBuffer<'fb>>,
@@ -523,19 +688,18 @@ impl Dma2dBlitter {
         let dst_stride = dst.stride_bytes();
         let fmt = dst.format();
         let bpp = Self::pixel_size(fmt);
+        let offset = Self::typed_offset(&dst, bpp, area.x, area.y, area.w, area.h);
         let dst_base = dst.dma_addr().raw() as *mut u8;
-        // SAFETY: `BorrowedForDma` carries a `&mut BackBuffer` reborrow
-        // so the destination region is not aliased by any CPU-visible
-        // handle for the lifetime of the returned `InFlight`. The
-        // pointer arithmetic stays within the back buffer the borrow
-        // refers to (caller-supplied `area.x` / `area.y` are assumed
-        // non-negative and within bounds; out-of-bounds origins are a
-        // caller bug, not unsafety in this layer). Alignment was
-        // validated by `BackBuffer::dma_addr()` via `DmaAddr::from_phys`.
-        let dst_ptr =
-            unsafe { dst_base.add(area.y as usize * dst_stride as usize + area.x as usize * bpp) };
+        // SAFETY: `typed_offset` checked that the whole `area` rectangle lies
+        // inside the `stride_bytes × height` back buffer the `BorrowedForDma`
+        // reborrow refers to, so the offset stays in that allocation.
+        let dst_ptr = unsafe { dst_base.add(offset) };
         let _ = &mut dst; // bind the reborrow into this scope explicitly
-        self.fill_engine_raw(dst_ptr, dst_stride, area.w, area.h, color, fmt);
+        // SAFETY: the `BorrowedForDma` reborrow keeps the back buffer free of
+        // CPU access for the returned `InFlight`, and the rectangle was
+        // bounds-checked above. Alignment was validated by
+        // `BackBuffer::dma_addr()` via `DmaAddr::from_phys`.
+        unsafe { self.fill_engine_raw(dst_ptr, dst_stride, area.w, area.h, color, fmt) };
         InFlight::new(dst)
     }
 
@@ -547,7 +711,18 @@ impl Dma2dBlitter {
     /// migrate to typed `Texture<'a>` / `GlyphAtlas<'a>` handles in a
     /// follow-up step. The destination's borrow contract is enforced as
     /// for [`Self::start_fill_typed`].
-    pub fn start_blit_typed<'b, 'fb>(
+    ///
+    /// # Safety
+    ///
+    /// `src` must be valid for reads of `src_stride × height` bytes in the
+    /// back buffer's pixel format, reachable by DMA2D, and not written by the
+    /// CPU until the transfer completes (`poll_complete()` reports it).
+    ///
+    /// # Panics
+    ///
+    /// If the `width × height` rectangle at `dst_pos` is empty or does not fit
+    /// the back buffer (DCB-00i). The engine is never armed for it.
+    pub unsafe fn start_blit_typed<'b, 'fb>(
         &'b mut self,
         src: *const u8,
         src_stride: u32,
@@ -559,17 +734,38 @@ impl Dma2dBlitter {
         let dst_stride = dst.stride_bytes();
         let fmt = dst.format();
         let bpp = Self::pixel_size(fmt);
+        let offset = Self::typed_offset(&dst, bpp, dst_pos.0, dst_pos.1, width, height);
         let dst_base = dst.dma_addr().raw() as *mut u8;
-        // SAFETY: dst_base + offset stays within the back buffer the
-        // BorrowedForDma reborrow refers to (caller-supplied dst_pos is
-        // assumed to be inside the buffer; out-of-bounds offsets are a
-        // caller bug, not unsafety in this layer).
-        let dst_ptr = unsafe {
-            dst_base.add(dst_pos.1 as usize * dst_stride as usize + dst_pos.0 as usize * bpp)
-        };
+        // SAFETY: `typed_offset` checked that the destination rectangle lies
+        // inside the back buffer the `BorrowedForDma` reborrow refers to.
+        let dst_ptr = unsafe { dst_base.add(offset) };
         let _ = &mut dst;
-        self.blit_engine_raw(src, src_stride, dst_ptr, dst_stride, width, height, fmt);
+        // SAFETY: the destination is bounds-checked and borrowed for the
+        // returned `InFlight`; `src` meets this fn's `# Safety` contract.
+        unsafe { self.blit_engine_raw(src, src_stride, dst_ptr, dst_stride, width, height, fmt) };
         InFlight::new(dst)
+    }
+
+    /// Byte offset of a `w × h` rectangle at `(x, y)` in the borrowed back
+    /// buffer; panics when it is empty or does not fit (DCB-00i).
+    fn typed_offset(
+        dst: &BorrowedForDma<'_, BackBuffer<'_>>,
+        bpp: usize,
+        x: i32,
+        y: i32,
+        w: u32,
+        h: u32,
+    ) -> usize {
+        let stride = dst.stride_bytes() as usize;
+        let len = stride.saturating_mul(dst.height() as usize);
+        match Self::span_offset(len, stride, bpp, x, y, w, h) {
+            Some(offset) => offset,
+            None => panic!(
+                "DMA2D typed submission: {w}x{h} at ({x}, {y}) does not fit the {}x{} back buffer",
+                dst.width(),
+                dst.height()
+            ),
+        }
     }
 }
 

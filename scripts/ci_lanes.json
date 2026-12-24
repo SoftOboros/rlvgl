@@ -1,0 +1,812 @@
+{
+  "schema": 1,
+  "authority": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md section 5 item 7; INV-C8, INV-C9; floor set per section 15 0.1.35",
+  "units": [
+    {
+      "id": "host-build",
+      "set": "intersection",
+      "job": "build",
+      "run": [
+        "cargo build --workspace --verbose"
+      ]
+    },
+    {
+      "id": "host-fmt",
+      "set": "nightly-only",
+      "job": "nightly-only",
+      "run": [
+        "cargo fmt --all -- --check"
+      ],
+      "nightly_feature": "unstable rustfmt options (format_macro_matchers, imports_granularity, group_imports) in vendor/ratatui/rustfmt.toml, which cargo fmt --all applies to the local path dependencies; stable rustfmt ignores them and checks a different policy"
+    },
+    {
+      "id": "host-clippy",
+      "set": "intersection",
+      "job": "build",
+      "run": [
+        "cargo clippy --workspace -- -D warnings"
+      ]
+    },
+    {
+      "id": "host-test",
+      "set": "intersection",
+      "job": "build",
+      "run": [
+        "cargo test --workspace --target x86_64-unknown-linux-gnu --verbose -- --exact --skip ui"
+      ],
+      "excludes": [
+        {
+          "test": "ui",
+          "defined_in": "platform/tests/discipline_compile.rs",
+          "covered_by": "platform-ui-diagnostics"
+        }
+      ]
+    },
+    {
+      "id": "platform-st7789-wire",
+      "set": "intersection",
+      "job": "build",
+      "run": [
+        "cargo test -p rlvgl-platform --features st7789 --test st7789_wire --target x86_64-unknown-linux-gnu --verbose"
+      ]
+    },
+    {
+      "id": "esp32s3-st7789-scene",
+      "set": "intersection",
+      "job": "build",
+      "run": [
+        "cargo test --manifest-path examples/esp32s3-st7789/Cargo.toml --target x86_64-unknown-linux-gnu --locked --verbose"
+      ]
+    },
+    {
+      "id": "platform-ui-diagnostics",
+      "set": "nightly-only",
+      "job": "nightly-only",
+      "run": [
+        "cargo test -p rlvgl-platform --test discipline_compile"
+      ],
+      "nightly_feature": "trybuild compile-fail snapshots in platform/tests/ui/*.stderr pin newest-nightly diagnostic text (CRATES-CI-00 section 15 0.1.15 and 0.1.28)"
+    },
+    {
+      "id": "platform-discipline",
+      "set": "intersection",
+      "job": "build",
+      "env": {
+        "RLVGL_LINT_STRICT": "1",
+        "RUSTFLAGS": ""
+      },
+      "run": [
+        "cargo test -p rlvgl-platform --test discipline"
+      ]
+    },
+    {
+      "id": "host-docs",
+      "set": "nightly-only",
+      "job": "nightly-only",
+      "env": {
+        "RUSTDOCFLAGS": "--cfg docsrs --cfg nightly"
+      },
+      "run": [
+        "cargo doc --all-features --no-deps --target x86_64-unknown-linux-gnu"
+      ],
+      "nightly_feature": "the docs.rs nightly configuration (--cfg docsrs --cfg nightly), which enables feature(doc_cfg) under cfg(all(docsrs, nightly)) in core/src/lib.rs; with --no-deps only the root rlvgl crate is documented, which at this revision also builds on stable (CRATES-CI-00 section 15 0.1.29)"
+    },
+    {
+      "id": "platform-stm32-check",
+      "set": "intersection",
+      "job": "stm32h747i-disco",
+      "env": {
+        "RUSTFLAGS": ""
+      },
+      "run": [
+        "cargo check -p rlvgl-platform --lib --target thumbv7em-none-eabihf --features stm32h747i_disco,dma2d,audio,sd_storage,splash"
+      ]
+    },
+    {
+      "id": "platform-stm32-clippy",
+      "set": "intersection",
+      "job": "stm32h747i-disco",
+      "run": [
+        "RUSTFLAGS=\"\" cargo clippy -p rlvgl-platform --lib --target thumbv7em-none-eabihf --features stm32h747i_disco,dma2d,audio,sd_storage,splash -- -D warnings"
+      ]
+    },
+    {
+      "id": "platform-arm-compile-fail",
+      "set": "intersection",
+      "job": "stm32h747i-disco",
+      "run": [
+        "python3 scripts/arm_compile_fail.py"
+      ]
+    },
+    {
+      "id": "disco-firmware",
+      "set": "intersection",
+      "job": "stm32h747i-disco",
+      "env": {
+        "RUSTFLAGS": ""
+      },
+      "run": [
+        "cargo build -p rlvgl-example-disco --bin rlvgl-stm32h747i-disco --features cm7 --target thumbv7em-none-eabihf --release"
+      ]
+    },
+    {
+      "id": "disco-firmware-fatfs",
+      "set": "quarantine",
+      "job": "stm32h747i-disco-fatfs",
+      "env": {
+        "RUSTFLAGS": ""
+      },
+      "run": [
+        "cargo build -p rlvgl-example-disco --bin rlvgl-stm32h747i-disco --features cm7,sd_storage,fatfs_nostd --target thumbv7em-none-eabihf --release"
+      ],
+      "errata": "docs/crates-ci/ERRATA.md#ERRATA-003"
+    },
+    {
+      "id": "chipdb-stm",
+      "set": "intersection",
+      "job": "chipdb",
+      "setup": [
+        "tools/build_vendor.sh"
+      ],
+      "env": {
+        "RLVGL_CHIP_SRC": "chipdb/rlvgl-chips-stm/generated"
+      },
+      "run": [
+        "cargo build -p rlvgl-chips-stm"
+      ]
+    },
+    {
+      "id": "boards-afdb",
+      "set": "intersection",
+      "job": "boards",
+      "run": [
+        "bash scripts/stm32_afdb_pipeline.sh"
+      ]
+    },
+    {
+      "id": "creator-e2e",
+      "set": "intersection",
+      "workflow": "creator-e2e.yml",
+      "job": "pipeline",
+      "run": [
+        "cargo build --bin rlvgl-creator --features creator,lottie",
+        "target/debug/rlvgl-creator scan examples/assets-pack --manifest examples/assets-pack/manifest.yml",
+        "target/debug/rlvgl-creator convert examples/assets-pack --manifest examples/assets-pack/manifest.yml",
+        "target/debug/rlvgl-creator sync --out examples/assets-pack/out --manifest examples/assets-pack/manifest.yml",
+        "target/debug/rlvgl-creator scaffold examples/assets-pack/crate --manifest examples/assets-pack/manifest.yml",
+        "target/debug/rlvgl-creator vendor examples/assets-pack --out examples/assets-pack/out --allow MIT --manifest examples/assets-pack/manifest.yml"
+      ]
+    },
+    {
+      "id": "gate-p-lib",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "lib",
+      "run": [
+        "bash consumers/lib-smoke/gate_p.sh"
+      ]
+    },
+    {
+      "id": "gate-p-creator",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "creator",
+      "run": [
+        "bash consumers/creator-cli/smoke.sh"
+      ]
+    },
+    {
+      "id": "gate-p-user-sim",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "user-sim",
+      "run": [
+        "bash consumers/user-sim/gate_p.sh"
+      ]
+    },
+    {
+      "id": "gate-r-lib",
+      "set": "intersection",
+      "workflow": "gate-r.yml",
+      "job": "gate-r",
+      "env": {
+        "GATE": "r"
+      },
+      "run": [
+        "bash consumers/lib-smoke/gate_p.sh"
+      ]
+    },
+    {
+      "id": "gate-r-user-sim",
+      "set": "intersection",
+      "workflow": "gate-r.yml",
+      "job": "gate-r",
+      "env": {
+        "GATE": "r"
+      },
+      "run": [
+        "bash consumers/user-sim/gate_p.sh"
+      ]
+    },
+    {
+      "id": "gate-r-creator-install",
+      "set": "intersection",
+      "workflow": "gate-r.yml",
+      "job": "gate-r",
+      "run": [
+        "bash consumers/creator-cli/gate_r.sh"
+      ]
+    },
+    {
+      "id": "gate-p-fmt",
+      "set": "nightly-only",
+      "workflow": "gate-p-shards.yml",
+      "job": "nightly-only",
+      "run": [
+        "cargo fmt --all -- --check"
+      ],
+      "nightly_feature": "unstable rustfmt options (format_macro_matchers, imports_granularity, group_imports) in vendor/ratatui/rustfmt.toml, which cargo fmt --all applies to the local path dependencies; stable rustfmt ignores them and checks a different policy"
+    },
+    {
+      "id": "gate-p-clippy",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "RUSTFLAGS=\"\" cargo clippy --workspace -- -D warnings"
+      ]
+    },
+    {
+      "id": "gate-p-clippy-stm32",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "RUSTFLAGS=\"\" cargo clippy -p rlvgl-platform --lib --target thumbv7em-none-eabihf --features stm32h747i_disco,dma2d,audio,sd_storage,splash -- -D warnings"
+      ]
+    },
+    {
+      "id": "gate-p-arm-compile-fail",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "python3 scripts/arm_compile_fail.py"
+      ]
+    },
+    {
+      "id": "gate-p-test",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test --workspace -- --exact --skip ui"
+      ],
+      "excludes": [
+        {
+          "test": "ui",
+          "defined_in": "platform/tests/discipline_compile.rs",
+          "covered_by": "gate-p-ui-diagnostics"
+        }
+      ]
+    },
+    {
+      "id": "gate-p-ui-diagnostics",
+      "set": "nightly-only",
+      "workflow": "gate-p-shards.yml",
+      "job": "nightly-only",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl-platform --test discipline_compile"
+      ],
+      "nightly_feature": "trybuild compile-fail snapshots in platform/tests/ui/*.stderr pin newest-nightly diagnostic text (CRATES-CI-00 section 15 0.1.15 and 0.1.28)"
+    },
+    {
+      "id": "gate-p-playit-test",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl-playit"
+      ]
+    },
+    {
+      "id": "gate-p-playit-cm7",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "RUSTFLAGS=\"-C target-cpu=cortex-m7\" cargo check --target thumbv7em-none-eabihf -p rlvgl-playit"
+      ]
+    },
+    {
+      "id": "gate-p-playit-package",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "(cd playit && cargo package --list --allow-dirty)"
+      ]
+    },
+    {
+      "id": "gate-p-sim-build",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "RUSTFLAGS=\"\" cargo build -p rlvgl-example-sim"
+      ]
+    },
+    {
+      "id": "gate-p-sim-test",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl-example-sim"
+      ]
+    },
+    {
+      "id": "gate-p-creator-tests",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test --tests --features \"creator\" -p rlvgl"
+      ]
+    },
+    {
+      "id": "gate-p-disco-demo-test",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl-app-disco-demo"
+      ]
+    },
+    {
+      "id": "gate-p-disco-sim-build",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "RUSTFLAGS=\"\" cargo build -p rlvgl-example-disco-sim"
+      ]
+    },
+    {
+      "id": "gate-p-disco-sim-test",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl-example-disco-sim"
+      ]
+    },
+    {
+      "id": "gate-p-playit-node",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "TARGET_DIR=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"target_directory\"])'); HOST_TRIPLE=$(rustc -vV | sed -n 's/^host: //p'); DISCO_SIM_BIN=\"$TARGET_DIR/debug/rlvgl-disco-sim\"; if [[ ! -x \"$DISCO_SIM_BIN\" ]]; then DISCO_SIM_BIN=\"$TARGET_DIR/$HOST_TRIPLE/debug/rlvgl-disco-sim\"; fi; if [[ ! -x \"$DISCO_SIM_BIN\" ]]; then echo \"disco simulator binary not found under $TARGET_DIR\" >&2; exit 1; fi; (cd playit/node && RLVGL_DISCO_SIM_BIN=\"$DISCO_SIM_BIN\" node --test)"
+      ]
+    },
+    {
+      "id": "gate-p-docs",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "RUSTFLAGS=\"\" cargo doc --workspace --no-deps"
+      ]
+    },
+    {
+      "id": "gate-p-spec-index",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "make spec-test spec-index-check"
+      ]
+    },
+    {
+      "id": "gate-p-build-disco",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "make build-disco"
+      ]
+    },
+    {
+      "id": "gate-p-publish-dry-run",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "precommit",
+      "run": [
+        "DRY_RUN=1 scripts/publish_changed.sh HEAD~1"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-01",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RLVGL_LINT_STRICT=1 RUSTFLAGS=\"\" cargo test -p rlvgl-platform --test discipline"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-02",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl-chips-esp"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-03",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test esp_ir_roundtrip --features creator"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-04",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32c3_render --features creator,regression"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-05",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32c3_cli --features creator,regression"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-06",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32c3_compile --features compile-verify -- --test-threads=1"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-07",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo check -p rlvgl-example-beetle-esp32c3 --features esp_hal --target riscv32imc-unknown-none-elf"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-08",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo check -p rlvgl-example-beetle-esp32c3 --features bsp_pac --target riscv32imc-unknown-none-elf"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-09",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo clippy -p rlvgl-example-beetle-esp32c3 --features esp_hal --target riscv32imc-unknown-none-elf -- -D warnings"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-10",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo clippy -p rlvgl-example-beetle-esp32c3 --features bsp_pac --target riscv32imc-unknown-none-elf -- -D warnings"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-11",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32p4_render --features creator,regression"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-12",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32p4_cli --features creator"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-13",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32p4_compile --features compile-verify -- --test-threads=1"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-14",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32c6_render --features creator,regression"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-15",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32c6_cli --features creator"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-16",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32c6_compile --features compile-verify -- --test-threads=1"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-17",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32c5_render --features creator,regression"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-18",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32c5_compile --features compile-verify -- --test-threads=1"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-19",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32h2_render --features creator,regression"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-20",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32h2_compile --features compile-verify -- --test-threads=1"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-21",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32c61_render --features creator,regression"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-22",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_esp32c61_compile --features compile-verify -- --test-threads=1"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-23",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl-chips-silabs"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-24",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_silabs_slstk3701a_render --features creator,regression"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-25",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_silabs_slstk3701a_compile --features compile-verify -- --test-threads=1"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-26",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl-chips-ti"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-27",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_ti_cc1352r_render --features creator,regression"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-28",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_ti_cc1352r_compile --features compile-verify -- --test-threads=1"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-29",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl-chips-microchip"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-30",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_microchip_render --features creator,regression"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-31",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo test -p rlvgl --test bsp_microchip_compile --features compile-verify -- --test-threads=1"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-32",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo check --manifest-path examples/launchxl-cc1352r1/Cargo.toml --target thumbv7em-none-eabihf"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-33",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo check --manifest-path examples/slstk3701a/Cargo.toml --target thumbv7em-none-eabihf"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-34",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo check --manifest-path examples/feather-m4-express/Cargo.toml --target thumbv7em-none-eabihf"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-35",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo check -p rlvgl-platform --target aarch64-unknown-linux-gnu --features linux_fbdev"
+      ]
+    },
+    {
+      "id": "gate-p-supplement-36",
+      "set": "intersection",
+      "workflow": "gate-p-shards.yml",
+      "job": "supplements",
+      "run": [
+        "RUSTFLAGS=\"\" cargo check -p rlvgl-platform --target armv7-unknown-linux-gnueabihf --features linux_fbdev"
+      ]
+    },
+    {
+      "id": "gate-p-docs-nightly",
+      "set": "nightly-only",
+      "workflow": "gate-p-shards.yml",
+      "job": "nightly-only",
+      "run": [
+        "RUSTDOCFLAGS=\"--cfg docsrs --cfg nightly\" cargo doc --all-features --no-deps --target x86_64-unknown-linux-gnu"
+      ],
+      "nightly_feature": "the docs.rs nightly configuration (--cfg docsrs --cfg nightly), which enables feature(doc_cfg) under cfg(all(docsrs, nightly)) in core/src/lib.rs (CRATES-CI-00 section 15 0.1.29)"
+    },
+    {
+      "id": "floor-packages",
+      "set": "floor",
+      "job": "floor",
+      "env": {
+        "RUSTFLAGS": ""
+      },
+      "run": [
+        "python3 scripts/msrv_floor.py check"
+      ]
+    },
+    {
+      "id": "floor-platform-board",
+      "set": "floor",
+      "job": "floor",
+      "env": {
+        "RUSTFLAGS": ""
+      },
+      "run": [
+        "cargo check --locked -p rlvgl-platform --lib --target thumbv7em-none-eabihf --features stm32h747i_disco,dma2d,audio,sd_storage,splash"
+      ]
+    }
+  ],
+  "staged": [],
+  "vendor_toolchain": [
+    {
+      "workflow": ".github/workflows/ci.yml",
+      "job": "esp32s3-st7789",
+      "toolchain": "esp-rs/xtensa-toolchain@v1.7.0, Xtensa Rust 1.100.0.0",
+      "reason": "examples/esp32s3-st7789 targets xtensa-esp32s3-none-elf, which only Espressif's Rust fork compiles; neither dated cohort nor the declared floor can run it (PANEL-00 GATE-010)."
+    }
+  ],
+  "not_build_units": [
+    {
+      "workflow": ".github/workflows/gate-p-shards.yml",
+      "job": "stage",
+      "reason": "Packages only and is evidence for no lane: scripts/crates_ci_stage.sh runs cargo metadata and cargo package --no-verify, and its archives feed the consumer shards of both lanes. It compiles only when it stages rlvgl-chips-stm, whose asset pipeline (scripts/stm32_afdb_pipeline.sh) runs cargo test; lane unit boards-afdb runs that pipeline on both lanes (section 15 0.1.49)."
+    },
+    {
+      "workflow": ".github/workflows/publish.yml",
+      "job": "publish",
+      "reason": "Publishes only and is evidence for no lane: scripts/publish_changed.sh runs cargo metadata and cargo publish --no-verify. It compiles only when it publishes rlvgl-chips-stm, whose asset pipeline (scripts/stm32_afdb_pipeline.sh) runs cargo test; lane unit boards-afdb runs that pipeline on both lanes (section 15 0.1.49)."
+    },
+    {
+      "workflow": ".github/workflows/publish-continue.yml",
+      "job": "publish",
+      "reason": "Publishes only and is evidence for no lane: scripts/publish_changed.sh runs cargo metadata and cargo publish --no-verify. It compiles only when it publishes rlvgl-chips-stm, whose asset pipeline (scripts/stm32_afdb_pipeline.sh) runs cargo test; lane unit boards-afdb runs that pipeline on both lanes (section 15 0.1.49)."
+    }
+  ]
+}

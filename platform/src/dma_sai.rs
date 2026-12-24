@@ -6,6 +6,9 @@
 //!
 //! Register definitions from RM0399 Rev 4, Sections 16 and 18.
 
+// Register offsets and fields are spelled out, zeros included, to mirror the
+// reference manual one-to-one.
+#![allow(clippy::identity_op)]
 // ---------------------------------------------------------------------------
 // DMA1 register addresses
 // ---------------------------------------------------------------------------
@@ -99,12 +102,16 @@ pub struct DmaSai1Tx {
 
 impl DmaSai1Tx {
     /// Create a new (unconfigured) driver instance.
+    #[allow(clippy::new_without_default)] // a driver handle is created explicitly
     pub fn new() -> Self {
         Self { ndtr: 0 }
     }
 
     /// Enable the DMA1 peripheral clock.
     pub fn enable_clock(&self) {
+        // SAFETY: volatile access to DMA1 stream 0 (or RCC AHB1ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the stream by this driver is a correctness, not a soundness, need.
         unsafe {
             let reg = RCC_AHB1ENR as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             reg.write_volatile(reg.read_volatile() | 1); // bit 0 = DMA1EN
@@ -120,7 +127,16 @@ impl DmaSai1Tx {
     /// - `buf_bytes`: size of each buffer in bytes (must be even; transfers are 16-bit)
     ///
     /// The stream is left disabled after configuration; call `start()` to begin.
-    pub fn configure(
+    ///
+    /// # Safety
+    ///
+    /// `buf0` and `buf1` must each be valid for reads of `buf_bytes` bytes,
+    /// 2-byte aligned and reachable by DMA1. They must stay valid until
+    /// [`Self::stop`] returns, and while the stream runs the CPU may write only
+    /// the bank the engine is not reading ([`Self::current_target`]).
+    /// `periph_addr` must be the SAI1 sub-block A data register
+    /// (`Sai1::tx_data_register_addr`). DISCO ERRATA-004 item B.
+    pub unsafe fn configure(
         &mut self,
         periph_addr: u32,
         buf0: *const u8,
@@ -130,6 +146,9 @@ impl DmaSai1Tx {
         let transfers = (buf_bytes / 2) as u16; // 16-bit transfers
         self.ndtr = transfers;
 
+        // SAFETY: volatile writes to DMA1 stream 0 and DMAMUX1 registers at their
+        // fixed RM0399 addresses. The buffer and peripheral addresses programmed
+        // here are guaranteed by this fn's `# Safety` contract.
         unsafe {
             // Ensure stream is disabled
             let cr = S0CR as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -173,6 +192,9 @@ impl DmaSai1Tx {
     ///
     /// Both buffers should already contain valid audio data before calling this.
     pub fn start(&self) {
+        // SAFETY: volatile access to DMA1 stream 0 (or RCC AHB1ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the stream by this driver is a correctness, not a soundness, need.
         unsafe {
             let cr = S0CR as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             cr.write_volatile(cr.read_volatile() | CR_EN);
@@ -181,6 +203,9 @@ impl DmaSai1Tx {
 
     /// Stop DMA streaming.
     pub fn stop(&self) {
+        // SAFETY: volatile access to DMA1 stream 0 (or RCC AHB1ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the stream by this driver is a correctness, not a soundness, need.
         unsafe {
             let cr = S0CR as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             cr.write_volatile(cr.read_volatile() & !CR_EN);
@@ -194,6 +219,9 @@ impl DmaSai1Tx {
     ///
     /// CT=0 → DMA reads M0AR (buf0), CT=1 → DMA reads M1AR (buf1).
     pub fn current_target(&self) -> u8 {
+        // SAFETY: volatile access to DMA1 stream 0 (or RCC AHB1ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the stream by this driver is a correctness, not a soundness, need.
         unsafe {
             let cr = (S0CR as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             if cr & CR_CT != 0 { 1 } else { 0 }
@@ -205,16 +233,21 @@ impl DmaSai1Tx {
     /// This flag is set each time the DMA finishes one full buffer and switches
     /// to the other.
     pub fn transfer_complete(&self) -> bool {
+        // SAFETY: volatile read of the DMA1 LISR register at its fixed address.
         unsafe { (DMA1_LISR as *const u32).read_volatile() & LISR_TCIF0 != 0 } // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
     }
 
     /// Returns `true` if the half-transfer flag is set.
     pub fn half_transfer(&self) -> bool {
+        // SAFETY: volatile read of the DMA1 LISR register at its fixed address.
         unsafe { (DMA1_LISR as *const u32).read_volatile() & LISR_HTIF0 != 0 } // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
     }
 
     /// Clear the transfer-complete interrupt flag.
     pub fn clear_transfer_complete(&self) {
+        // SAFETY: volatile access to DMA1 stream 0 (or RCC AHB1ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the stream by this driver is a correctness, not a soundness, need.
         unsafe {
             (DMA1_LIFCR as *mut u32).write_volatile(LISR_TCIF0); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         }
@@ -222,6 +255,9 @@ impl DmaSai1Tx {
 
     /// Clear the half-transfer interrupt flag.
     pub fn clear_half_transfer(&self) {
+        // SAFETY: volatile access to DMA1 stream 0 (or RCC AHB1ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the stream by this driver is a correctness, not a soundness, need.
         unsafe {
             (DMA1_LIFCR as *mut u32).write_volatile(LISR_HTIF0); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         }
@@ -229,6 +265,9 @@ impl DmaSai1Tx {
 
     /// Clear all DMA stream 0 interrupt flags.
     pub fn clear_all_flags(&self) {
+        // SAFETY: volatile access to DMA1 stream 0 (or RCC AHB1ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the stream by this driver is a correctness, not a soundness, need.
         unsafe {
             (DMA1_LIFCR as *mut u32).write_volatile(LIFCR_ALL_S0); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         }

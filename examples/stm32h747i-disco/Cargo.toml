@@ -62,14 +62,14 @@ hal_sdram = ["dep:stm32-fmc"]
 backlight_pwm = []
 semihosting = ["dep:cortex-m-semihosting"]
 bsp_log = []
-zephyr = []
+zephyr = ["rlvgl-platform/zephyr"]
 adapted_cmd = []  # DSI adapted command mode (enables DMA2D M2M for star crawl)
 freertos = ["rlvgl-platform/freertos"]  # FreeRTOS kernel linked in-tree; preemptive present/render/touch tasks
 sctd = ["dep:rlvgl-app-sctd-demo"]    # SCTD-00 §7.2 — mount Tutorial Demo App (target-neutral payload swap)
 
 [dependencies]
 rlvgl-core = { path = "../../core", default-features = false }
-rlvgl-platform = { path = "../../platform", default-features = false }
+rlvgl-platform = { path = "../../platform", default-features = false, features = ["disco_diag"] }
 rlvgl-widgets = { path = "../../widgets", default-features = false }
 rlvgl-ui = { path = "../../ui", default-features = false }
 rlvgl-i18n = { path = "../../i18n" }
