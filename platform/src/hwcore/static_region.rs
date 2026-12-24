@@ -24,7 +24,10 @@
 
 use core::cell::UnsafeCell;
 use core::mem::MaybeUninit;
-use core::sync::atomic::{AtomicBool, Ordering};
+// `portable-atomic`, as in `hwcore::isr`: `core::sync::atomic::AtomicBool` has
+// no `swap` on targets without atomic read-modify-write
+// (`riscv32imc-unknown-none-elf`), and this module is built for every target.
+use portable_atomic::{AtomicBool, Ordering};
 
 /// Uninitialized storage for one `T`, meant to be placed with
 /// `#[link_section]`. Reachable only through a [`ClaimOnce`].
