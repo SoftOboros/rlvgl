@@ -3566,3 +3566,221 @@ The candidate's pair is cited far more often than the v0.2.9 pair and appears in
 its commit subjects, which a renumbering could not correct without rewriting
 them. The v0.2.9 pair is cited in few places on `main`, and a note at each keeps
 the published tag's citations resolvable.
+
+### 0.1.46 — 2026-12-23 — drafted
+
+**Author:** Claude, proposing PCDN-53 for I. Abbott's decision
+**Change kind:** semantic
+**Touches:** §5 item 7 (vendor-toolchain jobs; membership of two `build` steps);
+`scripts/ci_lanes.json`, `scripts/ci_lanes.py`, `scripts/test_ci_lanes.py`;
+`.github/workflows/ci.yml`; `scripts/msrv_floor_pending.json`; two receipt
+values; the ESP32-S3 example lockfile; release documents
+**Summary:** Records the replay of the 0.3.0 candidate onto `main` (0.1.45) and
+proposes how the points where the two lines disagree are reconciled. Drafted and
+unratified: nothing below the record takes effect until PCDN-53 is accepted.
+
+#### Record of the replay
+
+- The replay starts at `661e8ef`, the commit of 0.1.44 and 0.1.45, on `main` at
+  `87d6a1f`. All 62 candidate commits of `release/v0.1.9` and the formatting
+  commit `4dd9029`, which existed only locally, were processed in order. 62 were
+  replayed and one was dropped: `f5ae1bc` has the same tree as `826b1c7`, already
+  on `main`. The last replayed commit is `5477af1`.
+- Git reported conflicts in 45 commits, 30 of them outside the generated spec
+  index. No library source conflicted. The index was regenerated at every commit
+  and is clean at every commit.
+- The tip was compared with git's own one-step merge of the same two sides.
+  Outside the 16 paths that merge conflicts in, it differs only by rewritten
+  commit ids, the regenerated index and the formatting of `4dd9029`.
+- Two replayed subjects differ from the originals, because they cite a commit id:
+  `e8ff665` (was `7505fa8`) and `1a6ec71` (was `75d9c44`).
+- The old-to-new id map is `sha-map.tsv` in the parent workspace, under
+  `outputs/rlvgl-v030-rebase/`, until (f) places it in the 0.3.0 release record.
+- Judgment calls. Where the candidate's text would have been false on this branch,
+  the replayed commit keeps `main`'s statement beside the candidate's: `README.md`
+  and `docs/CHANGELOG.md` keep the v0.2.9 to v0.2.11 history; the v0.2.8 guide
+  keeps its released framing and gets a separate 0.3.0 section; the two rows for
+  v0.2.8 in the release index are one row; `rlvgl-core` is written as 0.2.9; the
+  "What's New in 0.2.5" section is not restored. v0.2.11 is described as tagged
+  and released on GitHub on 2026-12-23, with crates.io publication in progress at
+  the time of writing. In `ci.yml`, `main`'s two `build` steps follow the lane
+  step and its Xtensa job follows `build`, all three unchanged.
+- The receipt tables of 0.1.33, 0.1.37, 0.1.38, 0.1.40 and 0.1.41 record the
+  original commits. The replayed commits have the same values except for the two
+  files both lines changed. Root `Cargo.toml` (descriptor and member 0) is
+  `0cb7a4dd8ba92963f4ef51d340c121d028c02627703557b70c93c54b619d601d` at `54880ff`,
+  `e12cb7a8a780e5a1ec39a2208b718feb42c6f5dde00d8e5f4f52b1501a70cc90` at `ba3d57a`
+  and `c2d1d5533fe2dc3de49f63b7c2287a8cd8158bd88910c2dcb0ce0ed1de425af8` at
+  `8ae024c`. Root `README.md` is
+  `1ff914834604c3064d8ac729c527b5fca406b5327b72c33ec6952cab2a3dc9e8` at `54880ff`.
+  The `main`-side targets and the `platform/README.md` value of 0.1.42 are kept.
+
+#### Problem
+
+At `5477af1` these checks fail, each because the two lines meet:
+
+| Check | Failure | Starts at |
+|---|---|---|
+| `ci_lanes.py check`, `test_ci_lanes.py` (`test_real_workflows_hold`) | `ci.yml/build: invokes cargo directly; run it as a lane unit` | `9327525` (was `604ca12`) |
+| `msrv_floor.py`, `test_msrv_floor.py` (`test_real_record_matches_the_manifests`) | `rlvgl-core is now 0.2.9 (pending record: 0.2.8)` | `ba3d57a` (was `fada180`) |
+| Gate P receipt validator | `P-WORKSPACE-SHARED: README.md`, and `platform/README.md` | `cf6d15d` (was `0750c59`) |
+| ESP32-S3 example with `--locked` | the lockfile names `rlvgl-platform` 0.2.8 and `rlvgl-widgets` 0.2.7 | `54880ff` (was `c824275`) |
+
+The receipt failure is inherited: `0750c59` changed both READMEs without an
+admission and fails the same way on the original branch. The Xtensa job
+`esp32s3-st7789` fails no check, but item 7 says every unit CI runs belongs to
+exactly one set, and none of the four sets fits it.
+
+#### PCDN-53 — decisions requested
+
+- **(a) `main`'s two `build` steps.** Recommended: register both as intersection
+  units of job `build` and remove the two steps from `ci.yml`. They then run on
+  both lanes. Neither uses a nightly feature, so INV-C8 excludes the nightly-only
+  set. The example declares `rust-version = "1.100"`, which the current stable
+  (1.100.1) and every later one satisfies. Alternative: keep them as direct steps
+  and exempt them in the checker, which restates commands in a workflow and
+  leaves them unchecked on stable. PANEL `GATE-007` and `GATE-018` call them
+  explicit CI steps; the commands still run in job `build`, and PANEL records the
+  new form in its own status notes.
+- **(b) The Xtensa job.** Recommended: a small `vendor_toolchain` record in
+  `scripts/ci_lanes.json`, outside the four sets, and a checker rule that refuses
+  any job that runs Cargo without either lane units or such a record. The checker
+  does not see such a job today, so any job could bypass item 7 by calling Cargo
+  directly. Alternatives: a text-only exemption in item 7, which nothing checks;
+  or a `not_build_units` entry, which would be false because the job compiles.
+- **(c) `rlvgl-core` in the pending record.** Recommended: change its entry from
+  0.2.8 to 0.2.9. 0.2.9 was published from `main` without a declared floor, so
+  adding one now would fail the Gate P drift check (CRATES-CI ERRATA-006); the
+  package declares the floor at its next version, as 0.1.37 decided for every
+  published version. It builds on Rust 1.88. Alternative: allocate `rlvgl-core`
+  0.2.10 now, only to declare the floor.
+- **(d) Receipt values.** Recommended: admit exactly the two README values below.
+  Alternative: revert the README changes of `cf6d15d`, which would restore false
+  release status.
+- **(e) Example lockfile.** Recommended: refresh it, changing only the two version
+  lines, and require the same refresh in any commit that gives a package the
+  example uses a new version. Alternative: drop `--locked`, which PANEL-00 0.7.0
+  forbids.
+- **(f) Release documents.** Recommended: the corrections listed below.
+- **(g) How the 0.3.0 pull request lands.** Recommended: as a merge commit, never
+  a squash or a rebase. This follows the owner's direction of 2026-12-22
+  ("retaining contribution via merge commit") and keeps every rewritten citation
+  resolvable. Alternative: a squash merge, which removes all cited commits from
+  `main`'s history.
+
+#### Proposed normative text (§5 item 7, Standards Action)
+
+In the first paragraph of item 7, replace "Each unit CI runs belongs to exactly
+one set:" with:
+
+> Each unit CI runs belongs to exactly one set, except a vendor-toolchain job as
+> defined below:
+
+After the paragraph that begins "Membership is recorded once", insert:
+
+> A **vendor-toolchain job** builds a target that only a vendor's compiler fork
+> supports, so neither dated cohort nor the declared floor can run it. It belongs
+> to no set and is not evidence for any lane. It MUST be recorded in
+> `scripts/ci_lanes.json` under `vendor_toolchain` with its workflow, job, exact
+> toolchain version and reason; MUST install exactly that version; MUST NOT run
+> lane units or prepare a cohort; and is subject to INV-C9. It MUST pass on the
+> exact release ref. Adding, removing or re-pinning one requires a §15 amendment
+> (Specification Required). `scripts/ci_lanes.py check` MUST refuse a job that
+> invokes Cargo and neither runs lane units nor is recorded here.
+
+At the end of item 7's declared-floor paragraph, append:
+
+> A version published before its package declared the floor is recorded in
+> `scripts/msrv_floor_pending.json` at that published version, whichever branch
+> published it.
+
+Item 6, the four sets, INV-C1 to INV-C9 and the declared floor are unchanged.
+
+#### Admitted changes if accepted
+
+- `scripts/ci_lanes.json`: two intersection units of `ci.yml` job `build`, placed
+  after `host-test`: `platform-st7789-wire`, running
+  `cargo test -p rlvgl-platform --features st7789 --test st7789_wire --target x86_64-unknown-linux-gnu --verbose`,
+  and `esp32s3-st7789-scene`, running
+  `cargo test --manifest-path examples/esp32s3-st7789/Cargo.toml --target x86_64-unknown-linux-gnu --locked --verbose`;
+  and one `vendor_toolchain` entry: `.github/workflows/ci.yml`, job
+  `esp32s3-st7789`, toolchain "esp-rs/xtensa-toolchain@v1.7.0, Xtensa Rust
+  1.100.0.0", with its reason.
+- `.github/workflows/ci.yml`: remove the steps "ST7789 host wire test (st7789
+  feature)" and "ESP32-S3 ST7789 example host scene test" from job `build`. The
+  job `esp32s3-st7789` does not change. This supersedes, for this branch, the
+  exact step admissions of 0.1.42 and 0.1.43; the commands stay the same.
+- `scripts/ci_lanes.py` and `scripts/test_ci_lanes.py`: the `vendor_toolchain`
+  rules above, with negative controls for an unrecorded job, a recorded job that
+  runs lane units, and an entry without a toolchain.
+- `scripts/msrv_floor_pending.json`: `"rlvgl-core": "0.2.9"`. The record keeps 22
+  packages.
+- `examples/esp32s3-st7789/Cargo.lock`: `rlvgl-platform` 0.2.8 → 0.3.0 and
+  `rlvgl-widgets` 0.2.7 → 0.3.0; no other line.
+- `README.md`: once crates.io shows `rlvgl` 0.2.11, replace the opening of the
+  v0.2.11 sentence with "The v0.2.11 patch release (tag `v0.2.11` at `87d6a1f`,
+  2026-12-23) published only `rlvgl` 0.2.11, and every other package kept its
+  released version. It adds a detached ESP32-S3 + ST7789 example,". No other
+  README change.
+- Exactly these receipt replacements; every other receipt byte stays exact:
+
+| Receipt path | Old | New |
+|---|---|---|
+| `/workspaces/0/members/0/shared_files/0/sha256 (README.md)` | `1ff914834604c3064d8ac729c527b5fca406b5327b72c33ec6952cab2a3dc9e8` | `0259ae11bbbb0daad37629137989882651d0da2a64c2d55ed21145ec3cfe2ed7` with the README sentence above; `f4693ee9a7044e12a362527753d4e5d35af378b2bb067cba31454fda4fcf08d4` if it lands before that publication |
+| `/workspaces/0/members/41/shared_files/0/sha256 (platform/README.md)` | `33407a0e263cf30841ee94ee9f0f4877123c506d9ddf7ddab0f7b0bae43576c2` | `124424b0dc30556209bf014c8e9284b8a8207298c1e4f92f683b95b8e74c49f2` |
+
+- `docs/releases/v0.3.0.md`: the current branch and base commit in the status
+  paragraph; `rlvgl-core` 0.2.9, published in v0.2.9, in its own allocation row;
+  the ST7789 driver fixes and the ESP32-S3 example that arrive from v0.2.10 and
+  v0.2.11; 22 pending packages instead of 23; a statement that the recorded
+  verification was gathered on the original commits; the merge-commit rule and the
+  branch rename in "Before tagging"; and the old-to-new commit map.
+- `docs/CHANGELOG.md`: the candidate's branch name and v0.2.11's publication
+  state. `docs/releases/README.md` and `docs/releases/v0.2.11.md`: v0.2.11's
+  publication state. `docs/releases/owned-bridge-maintenance.md`: point to the
+  0.3.0 record for the current source, and add `rlvgl-chips-stm` 0.2.1 and
+  `rlvgl-playit` 0.2.5 to the 0.3.0 order. `docs/panel/PANEL-00-CONCEPTS.md`:
+  status notes for `GATE-007` and `GATE-018`, written by the PANEL family.
+- The `AGENTS.md` mirror and the regenerated spec index.
+
+No library source, manifest, version, root lockfile, Ratatui or vendor pin
+changes.
+
+#### Evidence
+
+Local checks in WSL on exported copies of `5477af1`, not hosted CI:
+
+- With the changes above applied to a scratch copy, the receipt validator,
+  `ci_lanes.py check` (82 units), `test_ci_lanes.py` with the new controls,
+  `test_msrv_floor.py`, `test_ci_nightly_cohort.py`, `test_publish_workflows.py`
+  and `test_crates_ci_package.py` all pass.
+- Both proposed intersection units pass on stable 1.100.1 and on
+  `nightly-2026-12-21`: 12 wire tests and 4 scene tests.
+- `cargo check --locked -p rlvgl-core` passes on Rust 1.88. The complete floor
+  lane was not run.
+- With the refreshed lockfile, the example builds for the ESP32-S3 on Xtensa Rust
+  1.100.0.0 with `--release --locked`; its source needs no change for
+  `rlvgl-platform` 0.3.0.
+- `cargo fmt --all -- --check` passes on `nightly-2026-12-21` and fails without the
+  replayed `4dd9029`.
+- By path, no package that keeps its version has a changed package input since
+  `87d6a1f`; eight packages have new versions.
+
+Not run: the workspace build, Clippy and tests, `scripts/pre-commit.sh`, the ARM
+firmware jobs and Gate P staging. The environment lacks `libudev-dev` and
+`arm-none-eabi-gcc`.
+
+#### Boundary
+
+This entry records the replay and a proposal only. It changes no code, workflow,
+script, manifest, receipt or lockfile, and the failures above remain until it is
+accepted. No tag, publication, parent gitlink, hardware result or phase closure is
+claimed.
+
+#### Rationale
+
+Each failure has one cause: `main` added CI steps, a published `rlvgl-core` and a
+locked example while the candidate added the rules that govern them. Fitting
+`main`'s additions into the candidate's rules keeps those rules whole. The
+Xtensa job is the one case the rules did not foresee, and a recorded category that
+the checker enforces is smaller and safer than an unwritten exception.

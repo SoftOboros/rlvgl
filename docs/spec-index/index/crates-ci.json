@@ -1,5 +1,5 @@
 {
-  "edge_count": 71,
+  "edge_count": 75,
   "edges": [
     {
       "edge_type": "cites",
@@ -312,6 +312,34 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
+      "line": 3638,
+      "source": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "target": "INV-C8"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 3686,
+      "source": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "target": "INV-C9"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 3697,
+      "source": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "target": "INV-C1"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 3697,
+      "source": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "target": "INV-C9"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
       "line": 62,
       "source": "docs/crates-ci/CRATES-CI-01B-STAGING-ISOLATION.md",
       "target": "INV-C1"
@@ -501,13 +529,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 69,
+    "amendment": 70,
     "errata": 6,
     "gate": 13,
     "invariant": 11,
-    "rationale": 36
+    "rationale": 37
   },
-  "object_count": 135,
+  "object_count": 137,
   "objects": [
     {
       "attrs": {
@@ -2806,6 +2834,47 @@
       "line": 3506,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.45-rationale",
       "text": "The candidate's pair is cited far more often than the v0.2.9 pair and appears in\nits commit subjects, which a renumbering could not correct without rewriting\nthem. The v0.2.9 pair is cited in few places on `main`, and a note at each keeps\nthe published tag's citations resolvable."
+    },
+    {
+      "attrs": {
+        "author": "Claude, proposing PCDN-53 for I. Abbott's decision",
+        "change_kind": "semantic",
+        "chronological_rank": 63,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-12-23",
+        "doc_entries_out_of_order": true,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": true,
+        "rev": "0.1.46",
+        "shape": "block",
+        "status": "drafted",
+        "summary": "Records the replay of the 0.3.0 candidate onto `main` (0.1.45) and",
+        "touches": [
+          "§5 item 7 (vendor-toolchain jobs; membership of two `build` steps);"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 3570,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.46",
+      "text": "Records the replay of the 0.3.0 candidate onto `main` (0.1.45) and"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "§5 item 7 (vendor-toolchain jobs; membership of two `build` steps);"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 3570,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.46-rationale",
+      "text": "Each failure has one cause: `main` added CI steps, a published `rlvgl-core` and a\nlocked example while the candidate added the rules that govern them. Fitting\n`main`'s additions into the candidate's rules keeps those rules whole. The\nXtensa job is the one case the rules did not foresee, and a recorded category that\nthe checker enforces is smaller and safer than an unwritten exception."
     },
     {
       "attrs": {
