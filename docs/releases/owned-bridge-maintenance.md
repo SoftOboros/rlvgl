@@ -6,8 +6,9 @@ owned-bridge-maintenance.md — v0.2.8 owned-bridge maintenance release, native 
 Released as tag `v0.2.8` on **2026-10-21** (see the [v0.2.8 release notes](v0.2.8.md)).
 This is the source/API guide for that maintenance release. Released v0.2.7 / A2
 remains unchanged. For the current source and its allocations, see the
-[v0.2.9 release notes](v0.2.9.md); the bridge, API, platform and Ratatui
-material below is unchanged in v0.2.9.
+[v0.3.0 release record](v0.3.0.md) and the section on that line below. The
+bridge, API, platform and Ratatui material below is unchanged in
+[v0.2.9](v0.2.9.md).
 The [October 13 family snapshot](v0.2.7-successor-family-state-20261013.md)
 retains the allocations, decisions and evidence recorded on that date. This
 guide reflects the later accepted API/core allocations; owning amendments
@@ -35,7 +36,7 @@ requirement. These five packages are the ones v0.2.8 published.
 
 The maintenance source also ships in the Unreleased 0.3.0 line
 ([release record](v0.3.0.md); DISCO ERRATA-004, owner decision EOQ-003 of
-2026-11-14; status as of **2026-11-29**). These allocations do not assert
+2026-11-14; status as of **2026-12-23**). These allocations do not assert
 registry availability or select a future release tag.
 
 | Component | 0.3.0-line version | Meaning |
@@ -52,10 +53,12 @@ registry availability or select a future release tag.
 | `rlvgl-api` | 0.2.2 | Unchanged from v0.2.8 |
 | `rlvgl-core` | 0.2.9 | Unchanged from v0.2.9 |
 
-In the existing full order this line is `rlvgl-api` 0.2.2 → `rlvgl-core` 0.2.9 →
-`ratatui-rlvgl` 0.1.2 → `rlvgl-platform` 0.3.0 → `rlvgl-widgets` 0.3.0 →
-`rlvgl-ui` 0.3.0 → `rlvgl` 0.3.0, with `rlvgl-app-demo` 0.2.6 and
-`rlvgl-app-disco-demo` 0.3.0.
+In the order of `scripts/publish_changed.sh` this line is `rlvgl-chips-stm` 0.2.1 →
+`rlvgl-api` 0.2.2 → `rlvgl-core` 0.2.9 → `ratatui-rlvgl` 0.1.2 →
+`rlvgl-playit` 0.2.5 → `rlvgl-platform` 0.3.0 → `rlvgl-widgets` 0.3.0 →
+`rlvgl-ui` 0.3.0 → `rlvgl-app-demo` 0.2.6 → `rlvgl-app-disco-demo` 0.3.0 →
+`rlvgl` 0.3.0. `rlvgl-api`, `rlvgl-core` and `ratatui-rlvgl` are already published
+at these versions, so the 0.3.0 release publishes the other eight.
 
 Current source consumers use `ratatui_core` for `Terminal`, `Buffer`, `Rect`,
 styles, text and native widget traits, and `ratatui_rlvgl` for the backend, view

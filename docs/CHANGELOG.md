@@ -9,8 +9,8 @@ CHANGELOG.md - Notes on chip & board database releases.
 
 ## Unreleased — v0.3.0 (memory-safety)
 
-Candidate on branch `release/v0.1.9`; no tag or crates.io publication yet. Full
-record: [`releases/v0.3.0.md`](releases/v0.3.0.md).
+Candidate on branch `v0.3.0`, based on v0.2.11 (`main` at `87d6a1f`); no tag or
+crates.io publication yet. Full record: [`releases/v0.3.0.md`](releases/v0.3.0.md).
 
 ### Changed (breaking) — `rlvgl-platform` 0.3.0
 - DMA-facing APIs are `unsafe fn` with `# Safety` sections:
@@ -54,9 +54,9 @@ their published versions.
 ## v0.2.11 (2026-12-23)
 
 Released v0.2.10 is preserved. Tag `v0.2.11` (commit `87d6a1f`) was released on
-GitHub on 2026-12-23, with crates.io publication in progress at the time of
-writing. It allocates only `rlvgl` 0.2.11; every other package keeps its
-released version.
+GitHub on 2026-12-23. As of 2026-12-24 02:21 UTC it is not on crates.io: the Publish
+run failed a nightly-freshness check and published nothing. It allocates only
+`rlvgl` 0.2.11; every other package keeps its released version.
 
 - Add the detached example `examples/esp32s3-st7789`: an rlvgl widget scene
   drawn in bands and flushed to an ST7789 SPI panel from an ESP32-S3 through

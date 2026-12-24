@@ -6,7 +6,7 @@ one level up at [`docs/CHANGELOG.md`](../CHANGELOG.md).
 ## Release notes
 
 - [v0.3.0.md](./v0.3.0.md) — Unreleased candidate: memory-safety release, stable/nightly CI lanes, allocations and known limitations.
-- [v0.2.11.md](./v0.2.11.md) — patch release (tag `v0.2.11`, released on GitHub 2026-12-23; crates.io publication in progress at the time of writing): detached ESP32-S3 + ST7789 example with an Xtensa compile proof and a host scene test in CI; pin and bus settings from the maxi-tools fork by Maxi Boch.
+- [v0.2.11.md](./v0.2.11.md) — patch release (tag `v0.2.11`, released on GitHub 2026-12-23; not on crates.io as of 2026-12-24 02:21 UTC): detached ESP32-S3 + ST7789 example with an Xtensa compile proof and a host scene test in CI; pin and bus settings from the maxi-tools fork by Maxi Boch.
 - [v0.2.10.md](./v0.2.10.md) — patch release (2026-12-22): `rlvgl-platform` ST7789 SPI panel driver fixes, `init` and `try_flush`, adapted from the maxi-tools fork by Maxi Boch.
 - [v0.2.9.md](./v0.2.9.md) — patch release (2026-12-22): `rlvgl-core` line-stroke fix and arc/fontdue performance contributed by thouters, newest-nightly Clippy fix in `rlvgl-widgets`.
 - [v0.2.8.md](./v0.2.8.md) — owned-bridge maintenance release (2026-10-21, tag `v0.2.8`): official Ratatui 0.30.2 with the owned `ratatui-rlvgl` bridge; package matrix and release checks in the [v0.2.8 owned-bridge maintenance guide](./owned-bridge-maintenance.md).

@@ -100,7 +100,7 @@
           "shared_files": [
             {
               "path": "README.md",
-              "sha256": "1ff914834604c3064d8ac729c527b5fca406b5327b72c33ec6952cab2a3dc9e8"
+              "sha256": "f4693ee9a7044e12a362527753d4e5d35af378b2bb067cba31454fda4fcf08d4"
             }
           ]
         },
@@ -704,7 +704,7 @@
           "shared_files": [
             {
               "path": "platform/README.md",
-              "sha256": "33407a0e263cf30841ee94ee9f0f4877123c506d9ddf7ddab0f7b0bae43576c2"
+              "sha256": "124424b0dc30556209bf014c8e9284b8a8207298c1e4f92f683b95b8e74c49f2"
             }
           ]
         },
