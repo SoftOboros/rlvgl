@@ -201,8 +201,16 @@ One owner per concept; Consumer Projects cite these, never restate them.
    toolchain version and reason; MUST install exactly that version; MUST NOT run
    lane units or prepare a cohort; and is subject to INV-C9. It MUST pass on the
    exact release ref. Adding, removing or re-pinning one requires a §15 amendment
-   (Specification Required). `scripts/ci_lanes.py check` MUST refuse a job that
-   invokes Cargo and neither runs lane units nor is recorded here.
+   (Specification Required).
+
+   A job that invokes Cargo, directly or through a shell script a step calls, MUST
+   run lane units or be recorded in `scripts/ci_lanes.json`: under
+   `vendor_toolchain`, or under `not_build_units` when it invokes Cargo but
+   compiles nothing that belongs to a lane. Each `not_build_units` entry carries
+   its reason. `scripts/ci_lanes.py check` MUST refuse any other job that invokes
+   Cargo. *(Amended 2026-12-23, §15 0.1.48. As ratified in 0.1.47 this read:
+   "`scripts/ci_lanes.py check` MUST refuse a job that invokes Cargo and neither
+   runs lane units nor is recorded here.")*
 
    Resolve the current stable channel manifest once per workflow into an
    immutable dated cohort with the same provenance, fail-closed inputs and
@@ -3841,3 +3849,88 @@ phase closure is claimed.
 
 Recording acceptance before implementation keeps the authority ahead of the
 change, as in 0.1.27.
+
+### 0.1.48 — 2026-12-23 — amended
+
+**Author:** Claude, recording I. Abbott's decisions of 2026-12-23 (PCDN-54)
+**Change kind:** semantic (Standards Action, ratified by the owner's answer)
+**Touches:** §5 item 7 (jobs that invoke Cargo; `not_build_units`);
+`scripts/ci_lanes.json`, `scripts/ci_lanes.py`, `scripts/test_ci_lanes.py`; the
+"Before tagging" steps of `docs/releases/v0.3.0.md`
+**Summary:** The lane checker also follows the shell scripts a workflow step
+names, the two publish jobs are recorded as non-building jobs, and the Xtensa
+job's release requirement is met for 0.3.0 by a step before tagging.
+
+#### Finding
+
+0.1.46's sentence, as ratified in 0.1.47, refuses "a job that invokes Cargo". The
+checker written for it saw only `cargo` typed in a workflow step. A survey of
+every job in the seven workflows at `e1efb48` found three jobs that invoke Cargo
+only through a script and run no lane units:
+
+| Job | Script | Cargo commands | Record at `e1efb48` |
+|---|---|---|---|
+| `publish.yml` / `publish` | `scripts/publish_changed.sh` | `cargo metadata`, `cargo publish --no-verify` | none |
+| `publish-continue.yml` / `publish` | the same script, copied to `/tmp` | the same | none |
+| `gate-p-shards.yml` / `stage` | `scripts/crates_ci_stage.sh` | `cargo metadata`, `cargo package --no-verify` | `not_build_units` |
+
+None of them compiles. The ratified sentence stands as the intent; the amendment
+makes its text and the checker agree.
+
+#### PCDN-54 — decisions
+
+- **(a) How far the checker reaches.** The owner chose "Follow scripts
+  (Recommended)". The option read: "The checker also follows shell scripts a step
+  calls, so an indirect Cargo call is caught too. The two publish jobs are
+  recorded as non-building jobs, alongside Gate P's staging job, and the rule's
+  text says such a record counts. This closes the bypass the rule was written
+  for." The question ended: "Your choice is recorded as ratifying a short
+  follow-up amendment (0.1.48)." Rejected: "Direct steps only".
+- **(b) The Xtensa job at release.** The owner chose "Pre-tag checklist step
+  (Recommended)". The option read: "The 0.3.0 'Before tagging' list gains a step:
+  run the CI workflow on the exact release commit and require it green, Xtensa
+  job included, before the tag is created. No workflow change, and a failure of
+  Espressif's download servers cannot break a publish run midway." Rejected:
+  "Publish workflow requires it".
+
+#### Admitted changes
+
+- `scripts/ci_lanes.json`: `not_build_units` entries for job `publish` of
+  `publish.yml` and of `publish-continue.yml`, each with its reason.
+- `scripts/ci_lanes.py`: the rule follows every `.sh` file under `scripts/` that a
+  step names, whether the step runs, sources or copies it, and every such file
+  those scripts name in turn. A script copied to another path or name and run
+  from there is covered, because the copying step names it. Comment lines do not
+  count.
+- `scripts/test_ci_lanes.py`: negative controls for a job that reaches Cargo only
+  through a script, for a publish job without its record, and for a copied script.
+- `docs/releases/v0.3.0.md`: the step below.
+
+**What the checker does not follow.** Python scripts, including Python embedded in
+a shell script, `make` targets, actions named by `uses:`, scripts outside
+`scripts/`, and a command name held in a variable. A job that reaches Cargo only
+that way is still bound by item 7, but the checker does not see it.
+
+#### The Xtensa job at release
+
+For 0.3.0, item 7's "MUST pass on the exact release ref" is met by a step in the
+release record, not by a workflow change: run `ci.yml` on the exact release commit
+and require every job green, the Xtensa job `esp32s3-st7789` included, before the
+tag is created. The quarantine job `stm32h747i-disco-fatfs` is the one job that
+cannot be green: item 7 makes it show its real failure and excludes it from the
+release decision while CRATES-CI ERRATA-003 is open. **The publish workflows do
+not enforce this step.** They require Gate P, which does not include the Xtensa
+job.
+
+#### Boundary
+
+This commit changes governance text only: this document, `AGENTS.md` and the
+regenerated spec index. The admitted changes land in later commits, with those of
+0.1.46. No workflow change follows from this entry. No tag, publication, parent
+gitlink, hardware result or phase closure is claimed.
+
+#### Rationale
+
+A rule that any one-line script can step around does not protect the lanes.
+Following the scripts a step names covers how the workflows reach Cargo today, and
+stating the limit keeps a passing check from being read as more than it is.

@@ -517,6 +517,16 @@ Admit exactly the two README receipt values and the release-document corrections
 0.1.46 lists. The 0.3.0 pull request lands as a merge commit, never a squash or
 rebase. No library source, manifest, version, root lockfile or pin change.
 
+Owner-decided PCDN-54, [CRATES-CI §15 amendment 0.1.48](docs/crates-ci/CRATES-CI-00-CONCEPTS.md):
+a workflow job that invokes Cargo, directly or through a shell script a step
+calls, runs lane units or is recorded in `scripts/ci_lanes.json` under
+`vendor_toolchain` or, when it compiles nothing that belongs to a lane, under
+`not_build_units` with its reason (both `publish` jobs, Gate P `stage`).
+`scripts/ci_lanes.py check` follows `.sh` files under `scripts/` that a step
+names; it does not follow Python or `make`. Before tagging 0.3.0, run `ci.yml` on
+the exact release commit and require every job green, the Xtensa job included,
+except the quarantined fatfs job; the publish workflows do not enforce this.
+
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
 clippy, doc tests, `no_std` cross-compilation, and `cargo package` dry runs all
