@@ -1,5 +1,5 @@
 {
-  "edge_count": 12,
+  "edge_count": 17,
   "edges": [
     {
       "edge_type": "cites",
@@ -81,6 +81,41 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
+      "line": 7,
+      "source": "docs/concepts/LPAR-ERRATA.md",
+      "target": "SBC-INV-10"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 7,
+      "source": "docs/concepts/LPAR-ERRATA.md",
+      "target": "SBC-INV-7"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 31,
+      "source": "docs/concepts/LPAR-ERRATA.md",
+      "target": "EOQ-001-ERRATA-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 49,
+      "source": "docs/concepts/LPAR-ERRATA.md",
+      "target": "EOQ-001-ERRATA-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 113,
+      "source": "docs/concepts/LPAR-ERRATA.md",
+      "target": "EOQ-001-ERRATA-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
       "line": 227,
       "source": "docs/concepts/README.md",
       "target": "INV-SCTD02-1"
@@ -89,9 +124,9 @@
   "family": "concepts",
   "kind_counts": {
     "amendment": 5,
-    "errata": 2
+    "errata": 3
   },
-  "object_count": 7,
+  "object_count": 8,
   "objects": [
     {
       "attrs": {
@@ -214,6 +249,15 @@
       "line": 45,
       "obj_id": "concepts:ERRATA-001",
       "text": "Read-only smoke requires temperature configuration"
+    },
+    {
+      "attrs": {},
+      "doc": "docs/concepts/LPAR-ERRATA.md",
+      "family": "concepts",
+      "kind": "errata",
+      "line": 43,
+      "obj_id": "concepts:ERRATA-001",
+      "text": "LPAR-09 builds its FATFS source on an adapter that has never compiled"
     },
     {
       "attrs": {

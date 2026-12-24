@@ -1,13 +1,21 @@
 {
-  "edge_count": 0,
-  "edges": [],
+  "edge_count": 1,
+  "edges": [
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 808,
+      "source": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
+      "target": "EOQ-001-ERRATA-001"
+    }
+  ],
   "family": "lpar",
   "kind_counts": {
-    "amendment": 77,
+    "amendment": 78,
     "gate": 195,
     "term": 229
   },
-  "object_count": 501,
+  "object_count": 502,
   "objects": [
     {
       "attrs": {
@@ -4272,6 +4280,32 @@
       "line": 792,
       "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md#2026-06-12@792",
       "text": "**2026-06-12** — Reviewer fix folded in, then ratified by owner instruction"
+    },
+    {
+      "attrs": {
+        "author": null,
+        "change_kind": null,
+        "chronological_rank": 3,
+        "commits": null,
+        "conformant_change_kind": null,
+        "conformant_status": false,
+        "date": "2026-12-24",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "inferred",
+        "has_rationale": false,
+        "rationale_required": null,
+        "rev": null,
+        "shape": "legacy-bullet",
+        "status": "drafted, not ratified",
+        "summary": "**2026-12-24** — **Drafted, not ratified.** Proposed amendment for owner",
+        "touches": null
+      },
+      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
+      "family": "lpar",
+      "kind": "amendment",
+      "line": 807,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md#2026-12-24@807",
+      "text": "**2026-12-24** — **Drafted, not ratified.** Proposed amendment for owner"
     },
     {
       "attrs": {

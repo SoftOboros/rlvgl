@@ -804,3 +804,62 @@ None at this time.
   Evidence verified: `AssetSource`/`AssetManager`/`AssetRead` have zero
   consumers (safe to extend); `BlockDevice` is locked by the platform SD
   adapters. Implementation unblocked.
+- **2026-12-24** — **Drafted, not ratified.** Proposed amendment for owner
+  decision `EOQ-001-ERRATA-001` ([LPAR ERRATA-001](LPAR-ERRATA.md)). Change kind:
+  semantic. Until the owner ratifies it, §0 to §14 stand as written and nothing
+  below takes effect.
+
+  *Finding.* The FATFS adapter this document builds on,
+  `platform/src/sd_fatfs_adapter.rs` (`FatfsBlockStream`,
+  `mount_and_list_assets`), has never compiled. It needs `fatfs` 0.3 without
+  `std`, which requires `core_io`, and `core_io`'s build script rejects every
+  compiler newer than March 2021. The one CI job that builds it masked its exit
+  status until the 0.3.0 line. The 2026-06-12 entry above took the file's presence
+  as evidence that it worked. LPAR ERRATA-001 has the citations.
+
+  *Proposed changes, applied to the sections only on ratification:*
+
+  1. **§0, "BlockDevice implementors" row.** The sentence about the FATFS adapter
+     is removed. `DiscoSdBlockDevice` and `SimBlockDevice` remain the call sites
+     LPAR-09 MUST NOT break.
+  2. **§5.A, the `FatfsBlockStream` bullet.** It says the adapter "is correct and
+     working; LPAR-09 reuses it". That bullet is withdrawn. In its place: no
+     bridge between `BlockDevice` and a FAT filesystem layer builds today, and
+     `FatfsAssetSource` provides its own (§5.E).
+  3. **§5.B, `Fatfs` row, and §3, "FATFS source" row.** The `no_std` claim changes
+     from "Yes (`no_std + alloc`)" to "Not decided (§5.G)". The notes read
+     "Runtime path; via `BlockDevice` and a stream that `FatfsAssetSource` owns".
+     The variant `AssetPath::Fatfs(String)` and its feature gate are unchanged.
+  4. **§5.E, FATFS source.** `FatfsAssetSource` still holds a
+     `&mut dyn BlockDevice`, mounts the FAT volume read-only, opens a new stream
+     for each `open` call and returns the file as a `Vec<u8>`. It owns its stream
+     over `BlockDevice`; the references to `FatfsBlockStream` and
+     `mount_and_list_assets` are removed. Its error semantics are unchanged.
+  5. **§5.G, `FatfsAssetSource` row.** `no_std + alloc` changes from "Yes" to "Not
+     decided". With the `fatfs` crate the source builds only with `std`. A FAT
+     implementation that builds without `std` MUST be chosen by a later §15
+     amendment before a `no_std` FATFS source is implemented. This amendment
+     chooses none.
+  6. **§10, adapter row.** Relationship becomes "Withdrawn"; decision becomes
+     "Removed from `rlvgl-platform` in 0.3.0 under CRATES-CI-00 §15 0.1.51
+     (PCDN-55). Not a building block."
+  7. **§12, `FatfsAssetSource` item.** It reads: "`FatfsAssetSource` wraps
+     `&mut dyn BlockDevice`; gated behind the `fatfs` feature; builds with `std`.
+     A `no_std` build is out of scope until §5.G names a FAT implementation."
+  8. **§2.1, §3 (`BlockDevice` row), §4, §6, §7, §8, §13 and §14.** Mentions of
+     the adapter as existing code are marked as withdrawn, with a pointer to this
+     entry. §14's write-support item keeps its meaning: the read-only mount
+     assumption now belongs to `FatfsAssetSource`. No other meaning changes.
+
+  *Unchanged.* `BlockDevice`, `AssetSource`, `AssetRead`, `AssetManager`,
+  `AssetPath::Fatfs`, `SourceKind::Fatfs`, every other source kind, the cache
+  policy, `core/src/plugins/fatfs.rs`, and the `fatfs` features of `rlvgl-core`,
+  `rlvgl-platform` and `rlvgl`. No frozen enum gains or loses a value.
+
+  *Dependency.* This amendment and CRATES-CI-00 §15 0.1.51 are ratified together
+  or not at all: 0.1.51 removes the code, and this entry removes the document's
+  reliance on it. If either is refused, the adapter and the quarantine job stay
+  as they are and LPAR ERRATA-001 stays open.
+
+  *Not claimed.* No code, manifest or test changes here. `FatfsAssetSource`
+  remains unimplemented, and LPAR-16's FATFS fixture remains open.

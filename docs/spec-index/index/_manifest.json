@@ -45,7 +45,7 @@
     "chips-microchip": 72,
     "chips-silabs": 53,
     "chips-ti": 31,
-    "concepts": 7,
+    "concepts": 8,
     "cpy": 334,
     "crates-ci": 145,
     "creator": 10,
@@ -55,7 +55,7 @@
     "font": 57,
     "input": 13,
     "ki2c": 90,
-    "lpar": 501,
+    "lpar": 502,
     "mpy": 381,
     "panel": 66,
     "qt-support": 64,
@@ -66,6 +66,6 @@
     "wld": 80
   },
   "schema_version": 2,
-  "total_edges": 1960,
-  "total_objects": 2457
+  "total_edges": 1966,
+  "total_objects": 2459
 }
