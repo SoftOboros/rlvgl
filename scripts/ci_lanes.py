@@ -37,11 +37,18 @@ NIGHTLY_MARKERS = (
     (re.compile(r"RUSTC_BOOTSTRAP"), "RUSTC_BOOTSTRAP"),
 )
 DIRECT_CARGO = re.compile(r"(^|[\s;&|(])cargo\s")
+# Cargo as a command in a shell script; `cargo = ...` in embedded Python is not one.
+SCRIPT_CARGO = re.compile(r"(^|[\s;&|(])cargo\s+[^\s=,]")
+CARGO_COMMAND = re.compile(r"[\s;&|(]?cargo\s+(?:[+-]\S*\s+)*(?P<command>[a-z][\w-]*)")
+WHOLE_SCRIPT = re.compile(r"(?:bash\s+)?(?P<path>scripts/[\w./-]+\.sh)")
+SHELL_SCRIPT = re.compile(r"[\w.-]+\.sh\b")
 LANE_CALL = re.compile(r"ci_lanes\.py[\"']?\s+run\s+(?P<args>[^\n]*)")
 PREPARE = re.compile(r"setup-ci-env\.sh[\"']?\s+prepare\b")
 STABLE_FLAG = re.compile(r"--channel\s+stable\b")
 # The floor lane installs the declared rust-version instead of a dated cohort.
 FLOOR_PREPARE = re.compile(r"msrv_floor\.py[\"']?\s+prepare\b")
+# An exact release such as 1.100.0.0 or v1.7.0; a bare channel name is not one.
+EXACT_VERSION = re.compile(r"\d+(?:\.\d+){2,}")
 ERRATA_REF = re.compile(r"(?P<path>[^#]+)#(?P<id>ERRATA-\d{3})")
 
 
@@ -196,6 +203,14 @@ def validate_doc(doc, root=ROOT, deep=True):
                 errors.append("%s entry %r needs a workflow, a job and a reason" % (kind, entry))
             elif deep and not (root / entry["workflow"]).is_file():
                 errors.append("%s entry %r names a missing workflow" % (kind, entry))
+    for entry in doc.get("vendor_toolchain", []):
+        if not all(isinstance(entry.get(k), str) and entry[k].strip()
+                   for k in ("workflow", "job", "toolchain", "reason")):
+            errors.append("vendor_toolchain entry %r needs a workflow, a job, a toolchain and a reason" % entry)
+        elif not EXACT_VERSION.search(entry["toolchain"]):
+            errors.append("vendor_toolchain entry %r needs an exact toolchain version" % entry)
+        elif deep and not (root / entry["workflow"]).is_file():
+            errors.append("vendor_toolchain entry %r names a missing workflow" % entry)
     sets_by_job = {}
     for item in units:
         sets_by_job.setdefault((workflow_of(item), item.get("job")), set()).add(item.get("set"))
@@ -208,6 +223,59 @@ def validate_doc(doc, root=ROOT, deep=True):
 
 def step_texts(job):
     return [step.get("run", "") for step in job.get("steps", []) if isinstance(step, dict)]
+
+
+def uncommented(text):
+    return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+
+
+def compiles(text):
+    """Whether shell text runs a Cargo command that may compile. An unknown command counts."""
+    for line in re.sub(r"\\\n", " ", uncommented(text)).splitlines():
+        if line.split(None, 1)[:1] in (["echo"], ["printf"]):
+            continue
+        for match in SCRIPT_CARGO.finditer(line):
+            command = CARGO_COMMAND.match(line, match.start())
+            command = command and command["command"]
+            packs = command in ("package", "publish") and re.search(r"\s--(no-verify|list)\b", line)
+            if command not in ("metadata", "fmt") and not packs:
+                return True
+    return False
+
+
+def cargo_scripts(texts, root):
+    """Shell scripts through which steps reach Cargo (CRATES-CI-00 section 15 0.1.48).
+
+    Follows each `.sh` file under `scripts/` that a step names, whether it runs, sources
+    or copies it, and those that such a script names in turn. Does not follow Python,
+    `make`, `uses:` actions or scripts kept elsewhere.
+    """
+    paths = {}
+    for path in sorted((Path(root) / "scripts").rglob("*.sh")):
+        paths.setdefault(path.name, []).append(path)
+    found, seen = [], set()
+    queue = [name for text in texts for name in SHELL_SCRIPT.findall(uncommented(text))]
+    while queue:
+        name = queue.pop(0)
+        if name in seen:
+            continue
+        seen.add(name)
+        for path in paths.get(name, []):
+            body = uncommented(path.read_text(encoding="utf-8"))
+            if SCRIPT_CARGO.search(body):
+                found.append(path.relative_to(root).as_posix())
+            queue += SHELL_SCRIPT.findall(body)
+    return found
+
+
+def installs(job, toolchain):
+    """Whether the job's actions and their inputs name every exact version of a toolchain."""
+    named = set()
+    for step in job.get("steps", []):
+        if isinstance(step, dict) and step.get("uses"):
+            values = [step["uses"]] + list((step.get("with") or {}).values())
+            named.update(v for text in values for v in EXACT_VERSION.findall(str(text)))
+    return set(EXACT_VERSION.findall(toolchain)) <= named
 
 
 MATRIX_REF = re.compile(r"^[\"']?\$\{\{\s*matrix\.(?P<key>[A-Za-z0-9_-]+)\s*\}\}[\"']?$")
@@ -242,7 +310,12 @@ def validate_workflows(doc, load_yaml, root=ROOT):
                  for path in sorted((Path(root) / ".github" / "workflows").glob("*.yml"))}
     staged = {(workflow_of(s), s.get("job"))
               for s in doc.get("staged", []) + doc.get("not_build_units", [])}
+    not_build = {(workflow_of(s), s.get("job")) for s in doc.get("not_build_units", [])}
+    vendor = {(workflow_of(v), v.get("job")): v for v in doc.get("vendor_toolchain", [])}
     units = doc["units"]
+    # Scripts a unit runs whole. One run with arguments or variables (DRY_RUN=1) may skip its compile.
+    lane_scripts = {match["path"] for u in units if u["set"] in ("intersection", "nightly-only")
+                    for match in map(WHOLE_SCRIPT.fullmatch, u["run"]) if match}
     nightly_covered, stable_covered, floor_covered = set(), set(), set()
     for name, document in workflows.items():
         jobs = document.get("jobs") or {}
@@ -263,6 +336,27 @@ def validate_workflows(doc, load_yaml, root=ROOT):
             if prepares and not calls and not exempt:
                 errors.append("%s/%s: prepares a compiler but runs no lane units and is not staged"
                               % (name, job_id))
+            if (name, job_id) in vendor:
+                if calls or prepares or floor_prepares:
+                    errors.append("%s/%s: a vendor-toolchain job runs no lane units and prepares no "
+                                  "cohort" % (name, job_id))
+                if not installs(job, str(vendor[name, job_id].get("toolchain"))):
+                    errors.append("%s/%s: does not install the recorded vendor toolchain" % (name, job_id))
+            elif not calls and not {(name, job_id), (name, "*")} & not_build:
+                through = cargo_scripts(texts, root)
+                if through or any(DIRECT_CARGO.search(t) for t in texts):
+                    errors.append("%s/%s: invokes cargo%s without lane units or a vendor_toolchain or "
+                                  "not_build_units record"
+                                  % (name, job_id, " through " + ", ".join(through) if through else ""))
+            if (name, job_id) in not_build:
+                if any(compiles(t) for t in texts):
+                    errors.append("%s/%s: a not_build_units job compiles in a step; run it as a lane unit"
+                                  % (name, job_id))
+                for script in cargo_scripts(texts, root):
+                    if (script not in lane_scripts
+                            and compiles((Path(root) / script).read_text(encoding="utf-8"))):
+                        errors.append("%s/%s: a not_build_units job compiles through %s, which no lane unit "
+                                      "runs" % (name, job_id, script))
             if calls:
                 for text in texts:
                     if "ci_lanes.py" in text or "setup-ci-env.sh" in text:
@@ -334,6 +428,9 @@ def validate_workflows(doc, load_yaml, root=ROOT):
             errors.append("staged workflow %s does not exist" % workflow)
         elif job_id != "*" and job_id not in (workflows[workflow].get("jobs") or {}):
             errors.append("staged job %s/%s does not exist" % (workflow, job_id))
+    for workflow, job_id in sorted(vendor, key=str):
+        if job_id not in (workflows.get(workflow, {}).get("jobs") or {}):
+            errors.append("vendor-toolchain job %s/%s does not exist" % (workflow, job_id))
     return sorted(set(errors), key=errors.index)
 
 

@@ -179,10 +179,6 @@ jobs:
         run: make spec-test spec-index-check
       - name: Nightly lane units (scripts/ci_lanes.json)
         run: python3 scripts/ci_lanes.py run --channel nightly --job build
-      - name: ST7789 host wire test (st7789 feature)
-        run: cargo test -p rlvgl-platform --features st7789 --test st7789_wire --target x86_64-unknown-linux-gnu --verbose
-      - name: ESP32-S3 ST7789 example host scene test
-        run: cargo test --manifest-path examples/esp32s3-st7789/Cargo.toml --target x86_64-unknown-linux-gnu --locked --verbose
 
   esp32s3-st7789:
     needs: nightly-cohort

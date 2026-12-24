@@ -14,7 +14,7 @@
     "rlvgl-chips-rp2040": "0.2.0",
     "rlvgl-chips-silabs": "0.2.1",
     "rlvgl-chips-ti": "0.2.1",
-    "rlvgl-core": "0.2.8",
+    "rlvgl-core": "0.2.9",
     "rlvgl-decomp": "0.2.3",
     "rlvgl-device-pcm3168a": "0.2.5",
     "rlvgl-device-ptn3460": "0.2.5",

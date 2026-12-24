@@ -43,6 +43,22 @@
       ]
     },
     {
+      "id": "platform-st7789-wire",
+      "set": "intersection",
+      "job": "build",
+      "run": [
+        "cargo test -p rlvgl-platform --features st7789 --test st7789_wire --target x86_64-unknown-linux-gnu --verbose"
+      ]
+    },
+    {
+      "id": "esp32s3-st7789-scene",
+      "set": "intersection",
+      "job": "build",
+      "run": [
+        "cargo test --manifest-path examples/esp32s3-st7789/Cargo.toml --target x86_64-unknown-linux-gnu --locked --verbose"
+      ]
+    },
+    {
       "id": "platform-ui-diagnostics",
       "set": "nightly-only",
       "job": "nightly-only",
@@ -768,11 +784,29 @@
     }
   ],
   "staged": [],
+  "vendor_toolchain": [
+    {
+      "workflow": ".github/workflows/ci.yml",
+      "job": "esp32s3-st7789",
+      "toolchain": "esp-rs/xtensa-toolchain@v1.7.0, Xtensa Rust 1.100.0.0",
+      "reason": "examples/esp32s3-st7789 targets xtensa-esp32s3-none-elf, which only Espressif's Rust fork compiles; neither dated cohort nor the declared floor can run it (PANEL-00 GATE-010)."
+    }
+  ],
   "not_build_units": [
     {
       "workflow": ".github/workflows/gate-p-shards.yml",
       "job": "stage",
-      "reason": "scripts/crates_ci_stage.sh runs only cargo metadata and cargo package --no-verify; it never invokes rustc, so its archives are compiler-independent and feed the consumer shards of both lanes."
+      "reason": "Packages only and is evidence for no lane: scripts/crates_ci_stage.sh runs cargo metadata and cargo package --no-verify, and its archives feed the consumer shards of both lanes. It compiles only when it stages rlvgl-chips-stm, whose asset pipeline (scripts/stm32_afdb_pipeline.sh) runs cargo test; lane unit boards-afdb runs that pipeline on both lanes (section 15 0.1.49)."
+    },
+    {
+      "workflow": ".github/workflows/publish.yml",
+      "job": "publish",
+      "reason": "Publishes only and is evidence for no lane: scripts/publish_changed.sh runs cargo metadata and cargo publish --no-verify. It compiles only when it publishes rlvgl-chips-stm, whose asset pipeline (scripts/stm32_afdb_pipeline.sh) runs cargo test; lane unit boards-afdb runs that pipeline on both lanes (section 15 0.1.49)."
+    },
+    {
+      "workflow": ".github/workflows/publish-continue.yml",
+      "job": "publish",
+      "reason": "Publishes only and is evidence for no lane: scripts/publish_changed.sh runs cargo metadata and cargo publish --no-verify. It compiles only when it publishes rlvgl-chips-stm, whose asset pipeline (scripts/stm32_afdb_pipeline.sh) runs cargo test; lane unit boards-afdb runs that pipeline on both lanes (section 15 0.1.49)."
     }
   ]
 }
