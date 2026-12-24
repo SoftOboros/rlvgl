@@ -4072,3 +4072,137 @@ phase closure is claimed.
 
 Ratified entries are not edited, so a correction to one is a new entry. A dated
 publication state can be checked and replaced; "in progress" could not.
+
+### 0.1.51 — 2026-12-24 — drafted
+
+**Author:** Claude, proposing PCDN-55 for I. Abbott's decision
+**Change kind:** semantic
+**Touches:** §5 item 7 membership (the quarantine member; one proposed
+intersection unit); ERRATA-003; `platform/Cargo.toml`,
+`platform/src/lib.rs`, `platform/src/sd_fatfs_adapter.rs`;
+`examples/stm32h747i-disco/Cargo.toml`; `.github/workflows/ci.yml`;
+`scripts/ci_lanes.json`, `scripts/test_ci_lanes.py`; root `Cargo.lock`; manifest
+and file receipts; release and package documents
+**Summary:** Proposes to remove the `fatfs_nostd` feature and its adapter from
+`rlvgl-platform` 0.3.0, which resolves ERRATA-003 by removing what cannot build.
+Drafted and unratified: nothing below takes effect until PCDN-55 is accepted
+together with the LPAR-09 amendment of the same date.
+
+#### Finding
+
+On pull request #235 the hosted `ci.yml` run 51581773433 passed every job except
+the quarantine member `disco-firmware-fatfs`, which exited 101. The owner asked
+why a job that used to be green now fails, and then asked what a repair would
+take.
+
+- **The job never passed.** On `main` it is `continue-on-error: true` and its
+  build ends with `|| true` (ERRATA-003). This line removed both masks under
+  0.1.27.
+  The masks date from the commit that added the job, `07240d0` (2026-04-08).
+- **The feature cannot build on any released crate.** `fatfs_nostd` enables
+  `fatfs` 0.3 without `std` (`platform/Cargo.toml:57`, `:82`). `fatfs` 0.3.6
+  (January 2023) is the newest release and, without `std`, requires `core_io`.
+  `core_io`'s newest release is `0.1.20210325`; its build script rejects every
+  compiler newer than March 2021.
+- **The code behind it is one module with no caller.**
+  `platform/src/sd_fatfs_adapter.rs` (160 lines) exports `FatfsBlockStream` and
+  `mount_and_list_assets`. Nothing in the workspace calls either. The DISCO
+  example reads FAT volumes through `embedded-sdmmc` under `sd_storage`. The
+  module also imports `core_io` directly, which `rlvgl-platform` does not declare
+  as a dependency; by inspection that would not resolve even if `core_io` built.
+- **A ratified document relies on it.** LPAR-09 names the adapter as a building
+  block of a FATFS asset source that is not implemented yet. That is recorded as
+  [LPAR ERRATA-001](../concepts/LPAR-ERRATA.md), with a drafted LPAR-09 §15
+  amendment that withdraws the reliance.
+- **It is published.** `rlvgl-platform` 0.2.8 on crates.io carries the feature.
+  Removing a Cargo feature is a breaking change. `rlvgl-platform` 0.3.0 is
+  already a breaking release (0.1.33); after it is published, removal would need
+  the next breaking version.
+
+#### PCDN-55 — decisions requested
+
+- **(a) Remove the feature and the adapter.** Recommended. In
+  `platform/Cargo.toml`, remove the optional `fatfs` dependency that carries
+  `core_io` (line 57) and the feature `fatfs_nostd` (line 82). Delete
+  `platform/src/sd_fatfs_adapter.rs` and its two `cfg` blocks in
+  `platform/src/lib.rs`. The separate `fatfs` feature, which forwards to
+  `rlvgl-core`, and the `fatfs` dev-dependency stay.
+  Alternatives:
+  - *Leave it quarantined.* `ci.yml` stays red on every commit, and removal later
+    is a breaking change.
+  - *Rewrite the adapter on `embedded-sdmmc`.* That is new code with no caller,
+    needs LPAR-09 to choose a FAT implementation first, and needs a bench round to
+    be evidence of anything.
+  - *Patch `core_io`.* A `[patch]` section does not reach users of a published
+    crate, and the missing dependency declaration remains.
+- **(b) The example.** Recommended: remove `fatfs_nostd` from
+  `examples/stm32h747i-disco/Cargo.toml` and the build command that names it
+  from the example's README and `docs/CROSS-TESTING.md`. The example is not
+  published.
+- **(c) The quarantine member.** Recommended: remove unit `disco-firmware-fatfs`
+  from `scripts/ci_lanes.json` and job `stm32h747i-disco-fatfs` from `ci.yml`.
+  The quarantine set stays defined in §5 item 7 and becomes empty. The checker
+  already refuses a quarantine unit whose errata is resolved. The tests in
+  `scripts/test_ci_lanes.py` that use this unit and this job as their subject are
+  rewritten onto a synthetic quarantine unit and another real job, and each MUST
+  be shown to go red when the masking it guards against is introduced.
+- **(d) Keep the SD firmware build covered.** The removed unit was the only one
+  that builds the example with `sd_storage`. Recommended: add intersection unit
+  `disco-firmware-sd` to job `stm32h747i-disco`, building
+  `--features cm7,sd_storage`. It is admitted only if it passes on both lanes in
+  the CI image before the implementing commit; if it does not, it is not added
+  and the result is recorded. Moving a unit into the intersection set is Expert
+  Review under item 7. Alternative: accept the lost coverage; `rlvgl-platform`'s
+  own board check and Clippy units still build `sd_storage`.
+- **(e) Receipts and lockfile.** Recommended: admit exactly the receipt
+  replacements that (a), (b) and (f) cause, for these paths only:
+  `rlvgl-platform`'s manifest, `platform/src/lib.rs` and `platform/README.md`,
+  and `rlvgl-example-disco`'s manifest. The implementing entry lists each old and
+  new value, as 0.1.38 did; every other receipt byte stays exact. Root
+  `Cargo.lock` loses `core_io` and whatever only `core_io` required; no other
+  package version changes.
+- **(f) Documents.** Recommended: `platform/OPTIONS.md` and `platform/README.md`
+  drop the feature. The 0.3.0 release record lists the removal under breaking
+  changes, drops the known limitation, and its "Before tagging" step 7 no longer
+  names an exception. `docs/CHANGELOG.md` records the removal. ERRATA-003 moves
+  to 🟢 once the hosted run is recorded. Historical mentions stay as written:
+  earlier §15 entries, the v0.1.9 changelog line, `docs/concepts/DCB-02c-A.md`
+  and the generated CPY evidence.
+- **(g) Coupling with LPAR-09.** Recommended: this entry and the LPAR-09 §15
+  amendment of 2026-12-24 are ratified together or not at all, and the removal is
+  implemented only after both.
+
+#### Normative text
+
+§5 item 7 is unchanged. The quarantine set keeps its definition and has no
+member. If (d) is accepted, `disco-firmware-sd` is an intersection unit like any
+other. No invariant, gate, version allocation or declared floor changes.
+
+#### Verification planned
+
+None of this has been run. After ratification, before the pull request is
+updated:
+
+- The firmware units, `disco-firmware-sd` included if (d) is accepted, pass on
+  both lanes in the CI image.
+- `scripts/ci_lanes.py check` and `scripts/test_ci_lanes.py` pass, and each
+  rewritten test is shown red with its fault injected, then green.
+- `cargo metadata --locked` passes for the root workspace, and root `Cargo.lock`
+  has no `core_io` package.
+- The Gate P receipt validator passes with exactly the replacements of (e).
+- Hosted `ci.yml` on the pull request is green in every job, with no quarantine
+  exception, and Gate P is green.
+
+#### Boundary
+
+This entry is a proposal only. It changes no code, workflow, script, manifest,
+receipt or lockfile. The quarantine job stays red until the removal lands. No
+tag, publication, parent gitlink, hardware result or phase closure is claimed.
+
+#### Rationale
+
+A feature that has never built, has no caller and depends on a crate abandoned
+in 2021 is not something a repair can restore. Removing it in the release that
+is already breaking costs users nothing they could have used. Adding a working
+FAT feature later is not a breaking change, so removal closes no door, and it
+lets the release gate read "every job green" without an exception.

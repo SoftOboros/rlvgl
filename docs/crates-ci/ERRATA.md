@@ -18,6 +18,7 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | EOQ id | Errata | Ask |
 | --- | --- | --- |
+| `EOQ-006-ERRATA-003` | `ERRATA-003` | Open 2026-12-24: do you accept PCDN-55 (CRATES-CI-00 §15 0.1.51, drafted), which resolves this entry by removing the `fatfs_nostd` feature and its adapter from `rlvgl-platform` 0.3.0, together with the LPAR-09 amendment of the same date ([LPAR ERRATA-001](../concepts/LPAR-ERRATA.md))? |
 | `EOQ-005-ERRATA-006` | `ERRATA-006` | Resolved by owner 2026-11-14: PCDN-48 option (a) (CRATES-CI-00 §15 0.1.37), declare at each package's next version; `rlvgl-playit` 0.2.5. |
 | `EOQ-004-ERRATA-005` | `ERRATA-005` | Resolved by owner 2026-11-14: PCDN-47 accepted as recommended (CRATES-CI-00 §15 0.1.35). In-repo fix and floor lane pending; published 0.2.4 keeps 1.85 until a new `rlvgl-playit` version is allocated and published. |
 | `EOQ-003-ERRATA-003` | `ERRATA-003` | Resolved by owner 2026-11-14: PCDN-45 accepted (CRATES-CI-00 §15 0.1.27); the fatfs build becomes a quarantine member under INV-C9. Workflow change and the `core_io` repair pending. |
@@ -314,6 +315,12 @@ the quarantine set.
 PCDN-45, proposed in CRATES-CI-00 §15 0.1.26 and accepted in 0.1.27;
 EOQ-003-ERRATA-003 resolved 2026-11-14. DISCO ERRATA-002 records the related gap in
 target Clippy coverage for ARM-gated platform modules.
+
+2026-12-24: the `core_io` repair this entry left open is taken up by CRATES-CI-00
+§15 0.1.51 (PCDN-55, drafted, `EOQ-006-ERRATA-003`). It proposes removal, not
+repair: `fatfs` 0.3.6 has no build without `std` except through `core_io`, the
+adapter has no caller, and no CI run has ever compiled it. The entry stays 🟡
+and the unit stays in the quarantine set until that is ratified and implemented.
 
 ## Maintenance
 
