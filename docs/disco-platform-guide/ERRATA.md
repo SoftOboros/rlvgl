@@ -338,6 +338,13 @@ only without `zephyr`. Board-target Clippy with `-D warnings` passes with and
 without `zephyr` on stable 1.100.0 and nightly 1.102.0 (docker-vm, local).
 The Zephyr bench round is still outstanding.
 
+Correction, 2026-12-24: the fix above left `rlvgl-creator`'s APP-05e template
+emitting `zephyr = []`, so a generated Zephyr project would not have enabled
+the platform feature. Test `app_05e_h747_zephyr_feature_graph_matches_reference`
+failed in Gate P unit `gate-p-creator-tests` on both lanes at `bb0eca0`, and on
+the original candidate. `c10a17b` makes the template match the reference
+manifest; the unit passes on both lanes at `c10a17b` (CI image, local).
+
 ### Tracking
 
 Found while fixing ERRATA-002 (`10b6509`). Related: the FT5336 note in
@@ -739,6 +746,17 @@ host Clippy pass on both lanes. The CM7 release image with `audio` links on
 both lanes with `.sram4_dma` (2,048 bytes) at `0x3800_0800` and
 `.sram4_scratch` (2,160 bytes) at `0x3800_1000`; the CM7 image without `audio`
 and the CM4 image link. The bench round is not done.
+
+Correction, 2026-12-24: stage A's `ClaimOnce` took its flag from
+`core::sync::atomic` and called `swap`, which does not exist on targets
+without atomic read-modify-write. `rlvgl-platform` therefore did not build for
+`riscv32imc-unknown-none-elf`: Gate P units `gate-p-supplement-07` and `-09`
+(check and Clippy of `rlvgl-example-beetle-esp32c3 --features esp_hal`) failed
+on both lanes at `bb0eca0`, and on the original candidate. The stage A evidence
+above covered only the host and the STM32 board target. `c4e05e5` takes the
+flag from `portable-atomic`, as `hwcore::isr` does. At `c10a17b` both units
+pass on both lanes, the host tests pass, and the CM7 release firmware builds
+(CI image, local).
 
 ### Tracking
 
