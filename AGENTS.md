@@ -504,6 +504,19 @@ Candidate commit ids change: cite the new ids. The old-to-new map is kept in the
 original ids; never rewrite that branch. Governance text only; it admits no
 version, receipt, workflow or release change.
 
+Owner-accepted PCDN-53 admits only [CRATES-CI §15 amendments 0.1.46 and 0.1.47](docs/crates-ci/CRATES-CI-00-CONCEPTS.md):
+the 0.3.0 replay onto main is reconciled. Main's two ST7789 tests become
+intersection units of `ci.yml` job `build` and leave the workflow. A job that
+needs a vendor's compiler fork is recorded under `vendor_toolchain` in
+`scripts/ci_lanes.json` (workflow, job, exact toolchain, reason); it runs no lane
+units, prepares no cohort, and MUST pass on the exact release ref; adding,
+removing or re-pinning one needs a §15 amendment. `rlvgl-core` is pending at
+published 0.2.9. Any commit that gives a package used by
+`examples/esp32s3-st7789` a new version refreshes that example's `Cargo.lock`.
+Admit exactly the two README receipt values and the release-document corrections
+0.1.46 lists. The 0.3.0 pull request lands as a merge commit, never a squash or
+rebase. No library source, manifest, version, root lockfile or pin change.
+
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
 clippy, doc tests, `no_std` cross-compilation, and `cargo package` dry runs all

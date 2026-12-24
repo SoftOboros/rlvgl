@@ -173,7 +173,8 @@ One owner per concept; Consumer Projects cite these, never restate them.
 
 7. Owner-accepted PCDN-45 adds compiler lanes beside item 6, which is
    unchanged. A *build unit* is one package × target × feature set ×
-   compiler-invoking command. Each unit CI runs belongs to exactly one set:
+   compiler-invoking command. Each unit CI runs belongs to exactly one set,
+   except a vendor-toolchain job as defined below:
 
    - **Intersection set** — MUST pass on both the current-stable cohort and the
      newest-nightly cohort.
@@ -192,6 +193,16 @@ One owner per concept; Consumer Projects cite these, never restate them.
    nightly feature (Specification Required). Moving a unit into the
    intersection set is Expert Review. Adding a quarantine member requires its
    errata entry first.
+
+   A **vendor-toolchain job** builds a target that only a vendor's compiler fork
+   supports, so neither dated cohort nor the declared floor can run it. It belongs
+   to no set and is not evidence for any lane. It MUST be recorded in
+   `scripts/ci_lanes.json` under `vendor_toolchain` with its workflow, job, exact
+   toolchain version and reason; MUST install exactly that version; MUST NOT run
+   lane units or prepare a cohort; and is subject to INV-C9. It MUST pass on the
+   exact release ref. Adding, removing or re-pinning one requires a §15 amendment
+   (Specification Required). `scripts/ci_lanes.py check` MUST refuse a job that
+   invokes Cargo and neither runs lane units nor is recorded here.
 
    Resolve the current stable channel manifest once per workflow into an
    immutable dated cohort with the same provenance, fail-closed inputs and
@@ -220,7 +231,9 @@ One owner per concept; Consumer Projects cite these, never restate them.
    lane. The floor lane is required on pull requests and at release. A change
    that needs a newer compiler or standard-library API than the declared floor
    MUST raise the floor through this section first. See §15 amendments 0.1.34,
-   0.1.35 and 0.1.37.
+   0.1.35 and 0.1.37. A version published before its package declared the floor is
+   recorded in `scripts/msrv_floor_pending.json` at that published version,
+   whichever branch published it.
 
 ## §6 Frozen decision — Staged Registry mechanism (Specification Required)
 
@@ -3784,3 +3797,47 @@ locked example while the candidate added the rules that govern them. Fitting
 `main`'s additions into the candidate's rules keeps those rules whole. The
 Xtensa job is the one case the rules did not foresee, and a recorded category that
 the checker enforces is smaller and safer than an unwritten exception.
+
+### 0.1.47 — 2026-12-23 — ratified
+
+**Author:** Claude, recording I. Abbott's acceptance of PCDN-53
+**Change kind:** semantic
+**Touches:** §5 item 7 (vendor-toolchain jobs; the declared-floor paragraph);
+the changes 0.1.46 admits
+**Summary:** The owner accepted PCDN-53 as drafted: all of (a) to (g), each with
+its recommended resolution. §5 item 7 takes the text proposed in 0.1.46.
+
+#### Direction
+
+The owner was asked on 2026-12-23: "Do you ratify CRATES-CI amendment 0.1.46
+(PCDN-53) as drafted?" The owner answered: "Ratify". The accepted content is
+0.1.46 as it stands at commit `8b52286`. Before the answer, the owner was told in
+plain words that under (b) a failing Xtensa job blocks a release.
+
+#### Decisions accepted
+
+- **(a)** `main`'s two ST7789 test steps become intersection units of job
+  `build`, on both lanes, and leave `ci.yml`.
+- **(b)** The Xtensa job is recorded under `vendor_toolchain`, outside the four
+  sets, and the checker enforces the record. The job MUST pass on the exact
+  release ref.
+- **(c)** `rlvgl-core` is recorded as 0.2.9 in `scripts/msrv_floor_pending.json`.
+- **(d)** Exactly the two README receipt values of 0.1.46 are admitted.
+- **(e)** The ESP32-S3 example lockfile is refreshed, and any commit that gives a
+  package the example uses a new version refreshes it again.
+- **(f)** The release documents are corrected as 0.1.46 lists.
+- **(g)** The 0.3.0 pull request lands as a merge commit, never a squash or a
+  rebase.
+
+#### Effect and boundary
+
+This commit applies 0.1.46's normative text to §5 item 7 word for word, mirrors
+the decisions in `AGENTS.md` and regenerates the spec index. It changes nothing
+else. The changes 0.1.46 admits land in later commits, and the failures it lists
+remain until they do. No tag, publication, parent gitlink, hardware result or
+phase closure is claimed.
+
+#### Rationale
+
+Recording acceptance before implementation keeps the authority ahead of the
+change, as in 0.1.27.
