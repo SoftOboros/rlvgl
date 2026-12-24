@@ -536,13 +536,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 73,
+    "amendment": 74,
     "errata": 6,
     "gate": 13,
     "invariant": 11,
-    "rationale": 40
+    "rationale": 41
   },
-  "object_count": 143,
+  "object_count": 145,
   "objects": [
     {
       "attrs": {
@@ -3009,6 +3009,47 @@
       "line": 3943,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.49-rationale",
       "text": "The record shows the wrong premise and its correction instead of replacing it, so\nthe first answer is not read as made on true facts. Requiring a lane unit for\nanything such a job compiles keeps the record from becoming a way around the\nlanes."
+    },
+    {
+      "attrs": {
+        "author": "Claude, recording facts for the 0.3.0 release record",
+        "change_kind": "editorial",
+        "chronological_rank": 67,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-12-23",
+        "doc_entries_out_of_order": true,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": false,
+        "rev": "0.1.50",
+        "shape": "block",
+        "status": "amended",
+        "summary": "Records which README receipt value of 0.1.46 applies, the state of",
+        "touches": [
+          "notes on 0.1.46 (README receipt value; v0.2.11 publication state)"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 4029,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.50",
+      "text": "Records which README receipt value of 0.1.46 applies, the state of"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "notes on 0.1.46 (README receipt value; v0.2.11 publication state)"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 4029,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.50-rationale",
+      "text": "Ratified entries are not edited, so a correction to one is a new entry. A dated\npublication state can be checked and replaced; \"in progress\" could not."
     },
     {
       "attrs": {

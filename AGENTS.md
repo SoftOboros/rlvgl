@@ -516,6 +516,8 @@ published 0.2.9. Any commit that gives a package used by
 Admit exactly the two README receipt values and the release-document corrections
 0.1.46 lists. The 0.3.0 pull request lands as a merge commit, never a squash or
 rebase. No library source, manifest, version, root lockfile or pin change.
+[§15 0.1.50](docs/crates-ci/CRATES-CI-00-CONCEPTS.md) (editorial) records that
+the root README value is `f4693ee9…` while crates.io lacks `rlvgl` 0.2.11.
 
 Owner-decided PCDN-54, [CRATES-CI §15 amendments 0.1.48 and 0.1.49](docs/crates-ci/CRATES-CI-00-CONCEPTS.md):
 a workflow job that invokes Cargo, directly or through a shell script a step

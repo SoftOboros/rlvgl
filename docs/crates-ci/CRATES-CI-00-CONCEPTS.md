@@ -4025,3 +4025,50 @@ The record shows the wrong premise and its correction instead of replacing it, s
 the first answer is not read as made on true facts. Requiring a lane unit for
 anything such a job compiles keeps the record from becoming a way around the
 lanes.
+
+### 0.1.50 — 2026-12-23 — amended
+
+**Author:** Claude, recording facts for the 0.3.0 release record
+**Change kind:** editorial
+**Touches:** notes on 0.1.46 (README receipt value; v0.2.11 publication state)
+and on 0.1.49 (how the scripts were read); no gate, invariant, version, workflow
+or normative text
+**Summary:** Records which README receipt value of 0.1.46 applies, the state of
+v0.2.11's publication, and a more exact account of the reading behind 0.1.49. The
+release-document corrections that 0.1.46 (f) admits follow in the next commit.
+
+#### Notes
+
+- **How the scripts were read (0.1.49).** 0.1.49 says "Every script the three jobs
+  run was read." That is stronger than what was done.
+  `scripts/stm32_afdb_pipeline.sh` and `scripts/gen_ioc_bsps.sh` were read in
+  full. In the other shell scripts and the Python helpers, every Cargo, `rustc`
+  and subprocess call was searched for and read in context. Nothing else that
+  compiles was found. 0.1.49's decisions do not change.
+- **Root `README.md` receipt value (0.1.46, 0.1.47 (d)).** 0.1.46 lists two values
+  and ties the choice to v0.2.11's publication. `rlvgl` 0.2.11 is not on crates.io,
+  so the README keeps its text and the value admitted is
+  `f4693ee9a7044e12a362527753d4e5d35af378b2bb067cba31454fda4fcf08d4`. The
+  `platform/README.md` value is the one 0.1.46 lists, `124424b0…`. If crates.io
+  shows 0.2.11 before 0.3.0 is tagged, 0.1.46 already admits the replacement README
+  sentence together with its value, `0259ae11…`.
+- **v0.2.11's publication.** 0.1.46's record of the replay describes v0.2.11 "with
+  crates.io publication in progress at the time of writing". As of 2026-12-24
+  02:21 UTC: tag `v0.2.11` is at `87d6a1f`; its GitHub release was published at
+  2026-12-24 00:34 UTC; and crates.io's newest `rlvgl` is 0.2.10. Publish run
+  51474302033 on the tag started at 00:34 UTC and failed at 01:17 UTC in Gate P's
+  last job, at the step "Require newest nightly at Gate P completion". The
+  2026-12-24 nightly had been published at 01:14 UTC, during the run. Every other
+  Gate P job succeeded, and the `publish` job was skipped, so the run published
+  nothing.
+
+#### Boundary
+
+This commit changes governance text only: this document, `AGENTS.md` and the
+regenerated spec index. No tag, publication, parent gitlink, hardware result or
+phase closure is claimed.
+
+#### Rationale
+
+Ratified entries are not edited, so a correction to one is a new entry. A dated
+publication state can be checked and replaced; "in progress" could not.
