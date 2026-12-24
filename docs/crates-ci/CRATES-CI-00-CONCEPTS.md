@@ -205,12 +205,15 @@ One owner per concept; Consumer Projects cite these, never restate them.
 
    A job that invokes Cargo, directly or through a shell script a step calls, MUST
    run lane units or be recorded in `scripts/ci_lanes.json`: under
-   `vendor_toolchain`, or under `not_build_units` when it invokes Cargo but
-   compiles nothing that belongs to a lane. Each `not_build_units` entry carries
-   its reason. `scripts/ci_lanes.py check` MUST refuse any other job that invokes
-   Cargo. *(Amended 2026-12-23, §15 0.1.48. As ratified in 0.1.47 this read:
+   `vendor_toolchain`, or under `not_build_units`. A `not_build_units` job
+   packages or publishes and is not evidence for any lane; anything it compiles
+   MUST also be a lane unit. Each `not_build_units` entry carries its reason.
+   `scripts/ci_lanes.py check` MUST refuse any other job that invokes Cargo.
+   *(Amended 2026-12-23, §15 0.1.48. As ratified in 0.1.47 this read:
    "`scripts/ci_lanes.py check` MUST refuse a job that invokes Cargo and neither
-   runs lane units nor is recorded here.")*
+   runs lane units nor is recorded here." Corrected 2026-12-23, §15 0.1.49. In
+   0.1.48 the `not_build_units` condition read: "when it invokes Cargo but compiles
+   nothing that belongs to a lane".)*
 
    Resolve the current stable channel manifest once per workflow into an
    immutable dated cohort with the same provenance, fail-closed inputs and
@@ -2365,7 +2368,9 @@ stated precisely in `scripts/ci_lanes.json`.
 - **Not a build unit:** Gate P `stage` runs only `cargo metadata` and
   `cargo package --no-verify`; it never invokes rustc. Its archives are
   compiler-independent and feed the consumer shards of both lanes. Recorded
-  under `not_build_units` with that reason.
+  under `not_build_units` with that reason. *(Annotation, 2026-12-23, §15 0.1.49:
+  "it never invokes rustc" is inaccurate. Staging `rlvgl-chips-stm` runs
+  `scripts/stm32_afdb_pipeline.sh`, which runs `cargo test`.)*
 - **Still staged:** Gate P `precommit` and `supplements`. Their commands live in
   `scripts/pre-commit.sh` and `scripts/gate_p_supplements.sh` and mix
   intersection and nightly-only commands. Giving them a stable lane without
@@ -2936,7 +2941,7 @@ the unreadable STM database of 0.2.0, and admits the producer guard.
 so the version is the only way the fixed database reaches users. Out of scope
 and recorded only: Gate P's `stage` job is listed in `scripts/ci_lanes.json` as
 never invoking rustc, but its asset preparation runs this pipeline, which runs
-`cargo test`.
+`cargo test`. *(Annotation, 2026-12-23: §15 0.1.49 admits the corrected reason.)*
 
 ### 0.1.41 — 2026-11-14 — amended
 
@@ -3934,3 +3939,89 @@ gitlink, hardware result or phase closure is claimed.
 A rule that any one-line script can step around does not protect the lanes.
 Following the scripts a step names covers how the workflows reach Cargo today, and
 stating the limit keeps a passing check from being read as more than it is.
+
+### 0.1.49 — 2026-12-23 — amended
+
+**Author:** Claude, recording I. Abbott's decisions of 2026-12-23 on corrected
+facts (PCDN-54)
+**Change kind:** semantic (Standards Action, ratified by the owner's answer)
+**Touches:** §5 item 7 (`not_build_units`); 0.1.48 (Finding, PCDN-54 (a), the
+Xtensa job at release); `scripts/ci_lanes.json` reasons; annotations in 0.1.29
+and 0.1.40
+**Summary:** Corrects a false statement in 0.1.48: the publish and staging jobs do
+compile. The owner decided again how they are recorded, and how the step before
+tagging reads.
+
+#### Error corrected
+
+0.1.48's Finding says "None of them compiles." That is false. The survey behind it
+did not follow scripts that run other scripts.
+
+- `scripts/publish_changed.sh`, when it publishes `rlvgl-chips-stm`, and
+  `scripts/crates_ci_stage.sh`, when it stages that crate, run
+  `scripts/stm32_afdb_pipeline.sh`.
+- That pipeline runs `cargo test -p rlvgl-chips-stm --lib` and
+  `cargo test -p rlvgl-chips-stm --test db_format`, so it compiles.
+- 0.3.0 publishes `rlvgl-chips-stm` 0.2.1, so its publish run compiles.
+- The same pipeline is the lane unit `boards-afdb`, in the intersection set. The
+  condition 0.1.48 wrote, "compiles nothing that belongs to a lane", is therefore
+  false for all three jobs.
+
+The owner's first answer on PCDN-54 (a) was given on this wrong premise: the
+question said the publish jobs do "no compiling". The part of that answer about
+the checker's reach, "Follow scripts", does not depend on it and stands. The owner
+then decided the recording on the corrected facts. 0.1.48 is left as committed.
+
+#### Decisions
+
+- **How the three jobs are recorded.** The question began: "Correction: my last
+  question said the two publish jobs and Gate P's staging job do no compiling. That
+  was wrong." The owner chose "Record them truthfully (Recommended)". The option
+  read: "They stay recorded as non-building jobs, with the definition corrected to:
+  a job that packages or publishes and is not evidence for any lane; anything it
+  compiles must also be a lane unit. The three reasons say what the jobs really
+  compile. No workflow or release script changes." Rejected: "Remove the compile
+  step".
+- **How the step before tagging reads.** The owner chose "All green except
+  quarantine (Recommended)". The option read: "The step requires every job green,
+  the Xtensa job included, except quarantine jobs, which the lane rules already
+  exclude from the release decision. Whoever tags checks the job list, not the
+  run's overall color." Rejected: "Truly all green".
+
+#### The condition holds today
+
+Every script the three jobs run was read. The two `cargo test` commands above are
+the only ones that compile, and `boards-afdb` runs the whole pipeline on both
+lanes. The other Cargo commands are `cargo metadata`, `cargo publish --no-verify`,
+`cargo package` with `--no-verify` or `--list`, and `cargo fmt` in
+`scripts/gen_ioc_bsps.sh`; none compiles.
+
+#### Admitted changes
+
+- `scripts/ci_lanes.json`: true reasons for the three `not_build_units` entries.
+  This replaces "it never invokes rustc" in the `stage` entry, which 0.1.40 had
+  already noted as inaccurate.
+- `scripts/ci_lanes.py` and `scripts/test_ci_lanes.py`: a check, with a negative
+  control, that a script which compiles in a `not_build_units` job is run by a lane
+  unit. Its limits are those 0.1.48 lists.
+
+#### The step before tagging
+
+For 0.3.0: run `ci.yml` on the exact release commit and require every job green,
+the Xtensa job `esp32s3-st7789` included, except quarantine jobs, before the tag is
+created. Today the only quarantine job is `stm32h747i-disco-fatfs`. It is red by
+design, so the run as a whole ends red: read the job list, not the run's overall
+color. The publish workflows do not enforce this step.
+
+#### Boundary
+
+This commit changes governance text only: this document, `AGENTS.md` and the
+regenerated spec index. No workflow or release script changes. No tag,
+publication, parent gitlink, hardware result or phase closure is claimed.
+
+#### Rationale
+
+The record shows the wrong premise and its correction instead of replacing it, so
+the first answer is not read as made on true facts. Requiring a lane unit for
+anything such a job compiles keeps the record from becoming a way around the
+lanes.

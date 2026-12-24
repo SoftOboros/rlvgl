@@ -517,15 +517,19 @@ Admit exactly the two README receipt values and the release-document corrections
 0.1.46 lists. The 0.3.0 pull request lands as a merge commit, never a squash or
 rebase. No library source, manifest, version, root lockfile or pin change.
 
-Owner-decided PCDN-54, [CRATES-CI §15 amendment 0.1.48](docs/crates-ci/CRATES-CI-00-CONCEPTS.md):
+Owner-decided PCDN-54, [CRATES-CI §15 amendments 0.1.48 and 0.1.49](docs/crates-ci/CRATES-CI-00-CONCEPTS.md):
 a workflow job that invokes Cargo, directly or through a shell script a step
 calls, runs lane units or is recorded in `scripts/ci_lanes.json` under
-`vendor_toolchain` or, when it compiles nothing that belongs to a lane, under
-`not_build_units` with its reason (both `publish` jobs, Gate P `stage`).
-`scripts/ci_lanes.py check` follows `.sh` files under `scripts/` that a step
-names; it does not follow Python or `make`. Before tagging 0.3.0, run `ci.yml` on
-the exact release commit and require every job green, the Xtensa job included,
-except the quarantined fatfs job; the publish workflows do not enforce this.
+`vendor_toolchain` or `not_build_units`. A `not_build_units` job (both `publish`
+jobs, Gate P `stage`) packages or publishes and is not evidence for any lane;
+anything it compiles MUST also be a lane unit, and its reason says what it
+compiles. 0.1.49 corrects 0.1.48, which wrongly said these jobs compile nothing:
+publishing or staging `rlvgl-chips-stm` runs `scripts/stm32_afdb_pipeline.sh`
+(`cargo test`; lane unit `boards-afdb`). `scripts/ci_lanes.py check` follows `.sh`
+files under `scripts/` that a step names; it does not follow Python or `make`.
+Before tagging 0.3.0, run `ci.yml` on the exact release commit and require every
+job green, the Xtensa job included, except quarantine jobs. Read the job list, not
+the run's overall color; the publish workflows do not enforce this.
 
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
