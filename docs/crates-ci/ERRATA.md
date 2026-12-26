@@ -18,7 +18,7 @@ in [CLAUDE.md](../../CLAUDE.md) and [the compatibility map](../spec-index/SBC-CO
 
 | EOQ id | Errata | Ask |
 | --- | --- | --- |
-| `EOQ-006-ERRATA-003` | `ERRATA-003` | Open 2026-12-24: do you accept PCDN-55 (CRATES-CI-00 §15 0.1.51, drafted), which resolves this entry by removing the `fatfs_nostd` feature and its adapter from `rlvgl-platform` 0.3.0, together with the LPAR-09 amendment of the same date ([LPAR ERRATA-001](../concepts/LPAR-ERRATA.md))? |
+| `EOQ-006-ERRATA-003` | `ERRATA-003` | Resolved by owner 2026-12-26: PCDN-55 accepted as drafted (CRATES-CI-00 §15 0.1.51, acceptance 0.1.52), together with the LPAR-09 amendment of 2026-12-24 ([LPAR ERRATA-001](../concepts/LPAR-ERRATA.md)). Removal of the `fatfs_nostd` feature, its adapter and the quarantine unit pending. |
 | `EOQ-005-ERRATA-006` | `ERRATA-006` | Resolved by owner 2026-11-14: PCDN-48 option (a) (CRATES-CI-00 §15 0.1.37), declare at each package's next version; `rlvgl-playit` 0.2.5. |
 | `EOQ-004-ERRATA-005` | `ERRATA-005` | Resolved by owner 2026-11-14: PCDN-47 accepted as recommended (CRATES-CI-00 §15 0.1.35). In-repo fix and floor lane pending; published 0.2.4 keeps 1.85 until a new `rlvgl-playit` version is allocated and published. |
 | `EOQ-003-ERRATA-003` | `ERRATA-003` | Resolved by owner 2026-11-14: PCDN-45 accepted (CRATES-CI-00 §15 0.1.27); the fatfs build becomes a quarantine member under INV-C9. Workflow change and the `core_io` repair pending. |
@@ -270,12 +270,12 @@ CRATES-CI-00 §15 0.1.28 (initial lane membership).
 
 ## ERRATA-003 — fatfs firmware CI job cannot fail
 
-**Status:** 🟡 diagnosed — owner disposition accepted (PCDN-45, CRATES-CI-00 §15
-0.1.27); quarantine workflow change and `core_io` repair pending
+**Status:** 🟡 diagnosed — quarantine member since PCDN-45 (CRATES-CI-00 §15
+0.1.27); removal of the feature accepted (PCDN-55, 0.1.52), not yet implemented
 **First seen:** 2026-11-14
 **Owning phase:** CRATES-CI-00 §5; `.github/workflows/ci.yml` job
 `stm32h747i-disco-fatfs`
-**EOQ:** `EOQ-003-ERRATA-003`
+**EOQ:** `EOQ-003-ERRATA-003`, `EOQ-006-ERRATA-003`
 
 ### Symptom
 
@@ -321,6 +321,10 @@ target Clippy coverage for ARM-gated platform modules.
 repair: `fatfs` 0.3.6 has no build without `std` except through `core_io`, the
 adapter has no caller, and no CI run has ever compiled it. The entry stays 🟡
 and the unit stays in the quarantine set until that is ratified and implemented.
+
+2026-12-26: the owner accepted PCDN-55 ("Ratify"; CRATES-CI-00 §15 0.1.52).
+`EOQ-006-ERRATA-003` resolved. The entry stays 🟡 until the removal lands and a
+hosted run without a quarantine member is recorded.
 
 ## Maintenance
 

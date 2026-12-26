@@ -28,7 +28,10 @@ historical issues beyond the entry below.
 
 | EOQ id | Errata | Ask |
 | --- | --- | --- |
-| `EOQ-001-ERRATA-001` | `ERRATA-001` | Do you ratify the LPAR-09 §15 amendment drafted 2026-12-24, which withdraws `platform/src/sd_fatfs_adapter.rs` as a building block of the FATFS source and leaves the choice of a FAT implementation that builds without `std` to a later amendment? |
+| *(none)* | — | — |
+
+`EOQ-001-ERRATA-001` asked whether the owner ratifies the LPAR-09 §15 amendment
+drafted 2026-12-24. The owner answered "Ratify" on 2026-12-26; see ERRATA-001.
 
 ---
 
@@ -36,17 +39,17 @@ historical issues beyond the entry below.
 
 | Id | Title | Status | Phase | First seen |
 | --- | --- | --- | --- | --- |
-| `ERRATA-001` | LPAR-09 builds its FATFS source on an adapter that has never compiled | ⚪ | LPAR-09 §0, §5.A, §5.B, §5.E, §5.G, §10, §12 | 2026-12-24 |
+| `ERRATA-001` | LPAR-09 builds its FATFS source on an adapter that has never compiled | 🟡 | LPAR-09 §0, §5.A, §5.B, §5.E, §5.G, §10, §12 | 2026-12-24 |
 
 ---
 
 ## ERRATA-001 — LPAR-09 builds its FATFS source on an adapter that has never compiled
 
-**Status:** ⚪ deviation-pending-ratification — LPAR-09 §15 amendment drafted
-2026-12-24, not ratified
+**Status:** 🟡 diagnosed — LPAR-09 §15 amendment ratified and applied
+2026-12-26; removal of the adapter pending under CRATES-CI-00 §15 0.1.52
 **First seen:** 2026-12-24
 **Owning phase:** LPAR-09, [asset and filesystem sources](LPAR-09-ASSET-FILESYSTEM.md)
-**EOQ:** `EOQ-001-ERRATA-001`
+**EOQ:** `EOQ-001-ERRATA-001` (resolved 2026-12-26)
 
 ### Symptom
 
@@ -110,18 +113,18 @@ include `std` (`core/Cargo.toml:21`, `:48`), so §5.G's `no_std + alloc` row for
 
 ### Fix
 
-Proposed, pending `EOQ-001-ERRATA-001`:
+Ratified by the owner on 2026-12-26 (`EOQ-001-ERRATA-001`):
 
 1. LPAR-09 §15 amendment, drafted in the same change as this entry. It withdraws
    `platform/src/sd_fatfs_adapter.rs` as a building block. `FatfsAssetSource`
    stays in scope. The FAT implementation it uses without `std` is left open and
    needs a later §15 amendment before a `no_std` FATFS source is implemented.
-2. If that amendment and CRATES-CI §15 0.1.51 (PCDN-55) are both ratified, the
-   adapter module and the `fatfs_nostd` feature are removed in `rlvgl-platform`
-   0.3.0, which is already a breaking release. CRATES-CI owns that change.
+2. CRATES-CI §15 0.1.51 (PCDN-55) was ratified with it (0.1.52): the adapter
+   module and the `fatfs_nostd` feature are removed in `rlvgl-platform` 0.3.0,
+   which is already a breaking release. CRATES-CI owns that change.
 
-Neither is implemented until both are ratified. Nothing in this entry changes
-code, a manifest or LPAR-09's normative sections.
+Item 1 is applied to LPAR-09 §0 to §14 in the ratification commit. Item 2 is
+not implemented at that commit.
 
 ### Verification
 
@@ -137,9 +140,10 @@ Record the resolving commits and the hosted run before changing the status.
 
 ### Tracking
 
-- LPAR-09 §15, entry of 2026-12-24 (drafted, not ratified).
+- LPAR-09 §15, entries of 2026-12-24 (drafted) and 2026-12-26 (ratified and
+  applied).
 - [CRATES-CI ERRATA-003](../crates-ci/ERRATA.md) and CRATES-CI-00 §15 0.1.51
-  (PCDN-55, drafted).
+  (PCDN-55, drafted) and 0.1.52 (ratified).
 - The affected acceptance items elsewhere stay as they are: LPAR-16 §6 and §14
   already record the FATFS fixture as open because `FatfsAssetSource` is
   unimplemented.

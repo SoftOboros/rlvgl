@@ -4206,3 +4206,68 @@ in 2021 is not something a repair can restore. Removing it in the release that
 is already breaking costs users nothing they could have used. Adding a working
 FAT feature later is not a breaking change, so removal closes no door, and it
 lets the release gate read "every job green" without an exception.
+
+### 0.1.52 — 2026-12-26 — ratified
+
+**Author:** Claude, recording I. Abbott's acceptance of PCDN-55
+**Change kind:** semantic
+**Touches:** §5 item 7 membership (the quarantine member; one conditional
+intersection unit); ERRATA-003; the changes 0.1.51 admits
+**Summary:** The owner accepted PCDN-55 as drafted: all of (a) to (g), each with
+its recommended resolution, together with the LPAR-09 §15 amendment of
+2026-12-24. The text of §5 item 7 is unchanged.
+
+#### Direction
+
+The owner was asked: "Do you ratify PCDN-55 together with the LPAR-09 amendment,
+as drafted?" The owner answered on 2026-12-26: "Ratify". The accepted content is
+0.1.51 as it stands at commit `d4548d7`, and the LPAR-09 §15 entry of 2026-12-24
+as it stands at commit `5fecf65`. Before the answer, the owner was told in plain
+words:
+
+- the removal is a breaking change in `rlvgl-platform` 0.3.0;
+- (d) had not been verified, and the unit is not added if the build fails;
+- implementation needs further commits, a push on the owner's word and a full
+  CI run on pull request #235 before the merge.
+
+#### Decisions accepted
+
+- **(a)** `rlvgl-platform` loses the optional `fatfs` dependency that carries
+  `core_io`, the feature `fatfs_nostd`, `platform/src/sd_fatfs_adapter.rs` and
+  its two `cfg` blocks in `platform/src/lib.rs`. The `fatfs` feature that
+  forwards to `rlvgl-core` and the `fatfs` dev-dependency stay.
+- **(b)** The DISCO example loses its `fatfs_nostd` feature, and the build
+  command that names it leaves the example's README and
+  `docs/CROSS-TESTING.md`.
+- **(c)** Unit `disco-firmware-fatfs` leaves `scripts/ci_lanes.json` and job
+  `stm32h747i-disco-fatfs` leaves `ci.yml`. The quarantine set stays defined and
+  has no member. The tests that used this unit and job are rewritten, and each
+  MUST be shown red with its fault injected.
+- **(d)** Intersection unit `disco-firmware-sd` (`--features cm7,sd_storage`) is
+  added to job `stm32h747i-disco` only if it passes on both lanes in the CI
+  image before the implementing commit. If it does not pass, it is not added and
+  the result is recorded.
+- **(e)** Receipt replacements are admitted for exactly four paths:
+  `rlvgl-platform`'s manifest, `platform/src/lib.rs`, `platform/README.md` and
+  `rlvgl-example-disco`'s manifest. The entry that follows the implementation
+  lists each old and new value. Root `Cargo.lock` loses `core_io` and whatever
+  only `core_io` required; no other package version changes.
+- **(f)** The documents are updated as 0.1.51 lists. ERRATA-003 moves to 🟢 only
+  once a hosted run without a quarantine member is recorded.
+- **(g)** This acceptance and the LPAR-09 acceptance are recorded in the same
+  commit.
+
+#### Effect and boundary
+
+This commit records the acceptance, mirrors it in `AGENTS.md`, applies the
+LPAR-09 amendment to LPAR-09 §0 to §14, updates the CRATES-CI and LPAR errata
+logs and regenerates the spec index. It changes no code, workflow, script,
+manifest, receipt or lockfile. The removal lands in later commits that cite
+ERRATA-003 and LPAR ERRATA-001, and the quarantine job stays red until it does.
+None of the verification 0.1.51 plans has been run at this commit. No tag,
+publication, parent gitlink, hardware result or phase closure is claimed.
+
+#### Rationale
+
+Recording acceptance before implementation keeps the authority ahead of the
+change, as in 0.1.27 and 0.1.47.

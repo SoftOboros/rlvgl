@@ -1,21 +1,28 @@
 {
-  "edge_count": 1,
+  "edge_count": 2,
   "edges": [
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 808,
+      "line": 818,
+      "source": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
+      "target": "EOQ-001-ERRATA-001"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
+      "line": 885,
       "source": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "target": "EOQ-001-ERRATA-001"
     }
   ],
   "family": "lpar",
   "kind_counts": {
-    "amendment": 78,
+    "amendment": 79,
     "gate": 195,
     "term": 229
   },
-  "object_count": 502,
+  "object_count": 503,
   "objects": [
     {
       "attrs": {
@@ -3817,7 +3824,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 133,
+      "line": 136,
       "obj_id": "lpar:term:`assetsource`",
       "text": "As defined in `core/src/fs.rs:64`; used without modification. The canonical source trait over which LPAR-09 lays the path-addressing and source-kind model."
     },
@@ -3829,7 +3836,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 134,
+      "line": 137,
       "obj_id": "lpar:term:`assetread`",
       "text": "As defined in `core/src/fs.rs:49`; used without modification. Streaming byte reader with `read`, `seek`, `len`."
     },
@@ -3841,7 +3848,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 135,
+      "line": 138,
       "obj_id": "lpar:term:`assetmanager<s>`",
       "text": "As defined in `core/src/fs.rs:87`; extended. Typed loading helper that wraps an `AssetSource`. LPAR-09 adds image-load and font-load helpers to it."
     },
@@ -3853,9 +3860,9 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 136,
+      "line": 139,
       "obj_id": "lpar:term:`blockdevice`",
-      "text": "As defined in `core/src/fs.rs:22`; used without modification. Sector-based block storage; consumed by `FatfsBlockStream` to reach a FAT volume."
+      "text": "As defined in `core/src/fs.rs:22`; used without modification. Sector-based block storage; consumed by `FatfsAssetSource` to reach a FAT volume (§5.E; the `FatfsBlockStream` named here before is withdrawn, §15, 2026-12-24)."
     },
     {
       "attrs": {
@@ -3865,7 +3872,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 137,
+      "line": 140,
       "obj_id": "lpar:term:source kind",
       "text": "One of four compile-time-distinct asset source categories: `Embedded`, `Fatfs`, `Simulator`, `Memory`. See §5.B."
     },
@@ -3877,7 +3884,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 138,
+      "line": 141,
       "obj_id": "lpar:term:`assetpath`",
       "text": "A typed value that names an asset within a specific source kind: `AssetPath::Embedded(&str)`, `AssetPath::Fatfs(&str)`, `AssetPath::Sim(&str)` (std-gated), `AssetPath::Memory(&str)`. The drive-letter dispatch analog for Rust. See §5.B."
     },
@@ -3889,7 +3896,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 139,
+      "line": 142,
       "obj_id": "lpar:term:`assethandle`",
       "text": "An opaque token combining a `CacheHandle` (LPAR-08) and an `AssetPath`, representing a source-backed image that has been registered with the cache but whose decoded pixels may or may not be present. Added as `ImageData::Asset(AssetHandle)` variant. See §5.C."
     },
@@ -3901,7 +3908,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 140,
+      "line": 143,
       "obj_id": "lpar:term:`imagedata::asset`",
       "text": "The reserved `#[non_exhaustive]` variant of `core::image::ImageData` that holds an `AssetHandle`. LPAR-08 mandated its existence as owned by LPAR-09; adding it requires a LPAR-08 §15 Standards Action amendment."
     },
@@ -3913,7 +3920,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 141,
+      "line": 144,
       "obj_id": "lpar:term:embedded source",
       "text": "Static asset bytes linked into the binary via `include_bytes!`. Lookup is a `match` on a `&str` symbol name against a static table generated at build time. Infallible once compiled; `AssetError` cannot occur."
     },
@@ -3925,9 +3932,9 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 142,
+      "line": 145,
       "obj_id": "lpar:term:fatfs source",
-      "text": "Assets on a FAT volume reached through `BlockDevice` + `FatfsBlockStream` + `fatfs` crate. Fallible (device errors, file-not-found). `no_std + alloc`, gated behind the `fatfs` feature."
+      "text": "Assets on a FAT volume reached through `BlockDevice` and a stream that `FatfsAssetSource` owns. Fallible (device errors, file-not-found). Whether it builds without `std` is not decided (§5.G). Gated behind the `fatfs` feature."
     },
     {
       "attrs": {
@@ -3937,7 +3944,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 143,
+      "line": 146,
       "obj_id": "lpar:term:simulator source",
       "text": "Assets on the host filesystem, resolved via `std::fs::File`. Fallible. `std`-only; gated behind a `sim` or `std` feature. Intended for simulator builds only."
     },
@@ -3949,7 +3956,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 144,
+      "line": 147,
       "obj_id": "lpar:term:memory source",
       "text": "Assets in a statically or heap-allocated `&[(name, &[u8])]` map. Useful for in-test asset injection and for RAM-resident pre-loaded content. `no_std + alloc`."
     },
@@ -3961,7 +3968,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 145,
+      "line": 148,
       "obj_id": "lpar:term:`imagecache` concrete",
       "text": "The concrete `no_std + alloc` implementation of `ImageCache<'a>` from LPAR-08: a fixed-size LRU ring buffer keyed by `CacheHandle`, evicting the least-recently-used decoded entry when full."
     },
@@ -3973,7 +3980,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 146,
+      "line": 149,
       "obj_id": "lpar:term:cache key",
       "text": "The `(AssetPath, PixelFormat)` tuple identifying an entry in the image cache. Matches LVGL's `lv_image_cache_data_t` intent: cache key is the source identity, not the pixel address."
     },
@@ -3985,7 +3992,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 147,
+      "line": 150,
       "obj_id": "lpar:term:decode plugin boundary",
       "text": "The point at which source bytes pass from LPAR-09's lookup path to a codec plugin (`png::decode`, `jpeg::decode`, etc.) that returns pixel data. LPAR-09 owns everything up to this boundary; the decode plugins are existing code consumed after the bytes are in hand."
     },
@@ -3997,7 +4004,7 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "term",
-      "line": 148,
+      "line": 151,
       "obj_id": "lpar:term:`lv_fs_drv_t`",
       "text": "LVGL's per-driver registration struct (letter + callbacks); adapted here as an `AssetSource` trait object registered in an `AssetRegistry`. Drive letters are not adopted verbatim; see §5.B."
     },
@@ -4009,8 +4016,8 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "gate",
-      "line": 641,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:641",
+      "line": 650,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:650",
       "text": "LPAR-08 §15 Standards Action amendment for `ImageData::Asset(AssetHandle)`"
     },
     {
@@ -4021,57 +4028,9 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "gate",
-      "line": 643,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:643",
+      "line": 652,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:652",
       "text": "`AssetPath` enum defined in `core/src/asset.rs` (or `core/src/fs.rs`)"
-    },
-    {
-      "attrs": {
-        "checked": false,
-        "cited_ids": []
-      },
-      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
-      "family": "lpar",
-      "kind": "gate",
-      "line": 645,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:645",
-      "text": "`AssetHandle { cache: CacheHandle, path: AssetPath }` struct defined;"
-    },
-    {
-      "attrs": {
-        "checked": false,
-        "cited_ids": []
-      },
-      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
-      "family": "lpar",
-      "kind": "gate",
-      "line": 647,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:647",
-      "text": "`AssetRegistry` struct defined; holds up to `ASSET_REGISTRY_MAX_SOURCES`"
-    },
-    {
-      "attrs": {
-        "checked": false,
-        "cited_ids": []
-      },
-      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
-      "family": "lpar",
-      "kind": "gate",
-      "line": 650,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:650",
-      "text": "`EmbeddedAssetSource::new(table: &'static [(&'static str, &'static [u8])])`"
-    },
-    {
-      "attrs": {
-        "checked": false,
-        "cited_ids": []
-      },
-      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
-      "family": "lpar",
-      "kind": "gate",
-      "line": 653,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:653",
-      "text": "`MemoryAssetSource` compiles; `no_std + alloc`; same contract as embedded."
     },
     {
       "attrs": {
@@ -4083,7 +4042,7 @@
       "kind": "gate",
       "line": 654,
       "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:654",
-      "text": "`FatfsAssetSource` wraps `&mut dyn BlockDevice`; gated behind `fatfs`"
+      "text": "`AssetHandle { cache: CacheHandle, path: AssetPath }` struct defined;"
     },
     {
       "attrs": {
@@ -4093,9 +4052,9 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "gate",
-      "line": 657,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:657",
-      "text": "`SimAssetSource` compiles behind `sim`/`std` feature; does NOT compile"
+      "line": 656,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:656",
+      "text": "`AssetRegistry` struct defined; holds up to `ASSET_REGISTRY_MAX_SOURCES`"
     },
     {
       "attrs": {
@@ -4107,7 +4066,7 @@
       "kind": "gate",
       "line": 659,
       "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:659",
-      "text": "`SlotCache<N>` implements `ImageCache<'static>` (or lifetime-erased"
+      "text": "`EmbeddedAssetSource::new(table: &'static [(&'static str, &'static [u8])])`"
     },
     {
       "attrs": {
@@ -4117,9 +4076,9 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "gate",
-      "line": 661,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:661",
-      "text": "`AssetManager<S>` gains at least one typed helper:"
+      "line": 662,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:662",
+      "text": "`MemoryAssetSource` compiles; `no_std + alloc`; same contract as embedded."
     },
     {
       "attrs": {
@@ -4131,7 +4090,7 @@
       "kind": "gate",
       "line": 663,
       "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:663",
-      "text": "`ImageData::Asset(AssetHandle)` variant present in `core/src/image.rs`;"
+      "text": "`FatfsAssetSource` wraps `&mut dyn BlockDevice`; gated behind the `fatfs`"
     },
     {
       "attrs": {
@@ -4143,6 +4102,54 @@
       "kind": "gate",
       "line": 666,
       "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:666",
+      "text": "`SimAssetSource` compiles behind `sim`/`std` feature; does NOT compile"
+    },
+    {
+      "attrs": {
+        "checked": false,
+        "cited_ids": []
+      },
+      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
+      "family": "lpar",
+      "kind": "gate",
+      "line": 668,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:668",
+      "text": "`SlotCache<N>` implements `ImageCache<'static>` (or lifetime-erased"
+    },
+    {
+      "attrs": {
+        "checked": false,
+        "cited_ids": []
+      },
+      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
+      "family": "lpar",
+      "kind": "gate",
+      "line": 670,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:670",
+      "text": "`AssetManager<S>` gains at least one typed helper:"
+    },
+    {
+      "attrs": {
+        "checked": false,
+        "cited_ids": []
+      },
+      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
+      "family": "lpar",
+      "kind": "gate",
+      "line": 672,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:672",
+      "text": "`ImageData::Asset(AssetHandle)` variant present in `core/src/image.rs`;"
+    },
+    {
+      "attrs": {
+        "checked": false,
+        "cited_ids": []
+      },
+      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
+      "family": "lpar",
+      "kind": "gate",
+      "line": 675,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:675",
       "text": "`resolve_image` correctly dispatches to decode plugins by extension/magic;"
     },
     {
@@ -4153,57 +4160,9 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "gate",
-      "line": 669,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:669",
+      "line": 678,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:678",
       "text": "Decode plugin dispatch gates plugin calls behind their feature flags;"
-    },
-    {
-      "attrs": {
-        "checked": false,
-        "cited_ids": []
-      },
-      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
-      "family": "lpar",
-      "kind": "gate",
-      "line": 671,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:671",
-      "text": "Existing `BlockDevice` implementors (`DiscoSdBlockDevice`,"
-    },
-    {
-      "attrs": {
-        "checked": false,
-        "cited_ids": []
-      },
-      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
-      "family": "lpar",
-      "kind": "gate",
-      "line": 673,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:673",
-      "text": "All new `core/` types compile under `no_std + alloc` (except `SimAssetSource`)."
-    },
-    {
-      "attrs": {
-        "checked": false,
-        "cited_ids": []
-      },
-      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
-      "family": "lpar",
-      "kind": "gate",
-      "line": 674,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:674",
-      "text": "`cargo test --workspace`, `cargo fmt --all -- --check`, and"
-    },
-    {
-      "attrs": {
-        "checked": false,
-        "cited_ids": []
-      },
-      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
-      "family": "lpar",
-      "kind": "gate",
-      "line": 676,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:676",
-      "text": "LPAR-16 conformance fixtures: embedded source lookup (hit + miss),"
     },
     {
       "attrs": {
@@ -4215,6 +4174,54 @@
       "kind": "gate",
       "line": 680,
       "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:680",
+      "text": "Existing `BlockDevice` implementors (`DiscoSdBlockDevice`,"
+    },
+    {
+      "attrs": {
+        "checked": false,
+        "cited_ids": []
+      },
+      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
+      "family": "lpar",
+      "kind": "gate",
+      "line": 682,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:682",
+      "text": "All new `core/` types compile under `no_std + alloc` (except `SimAssetSource`)."
+    },
+    {
+      "attrs": {
+        "checked": false,
+        "cited_ids": []
+      },
+      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
+      "family": "lpar",
+      "kind": "gate",
+      "line": 683,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:683",
+      "text": "`cargo test --workspace`, `cargo fmt --all -- --check`, and"
+    },
+    {
+      "attrs": {
+        "checked": false,
+        "cited_ids": []
+      },
+      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
+      "family": "lpar",
+      "kind": "gate",
+      "line": 685,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:685",
+      "text": "LPAR-16 conformance fixtures: embedded source lookup (hit + miss),"
+    },
+    {
+      "attrs": {
+        "checked": false,
+        "cited_ids": []
+      },
+      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
+      "family": "lpar",
+      "kind": "gate",
+      "line": 689,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:689",
       "text": "Public APIs in publishable crates have doc comments."
     },
     {
@@ -4225,8 +4232,8 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "gate",
-      "line": 681,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:681",
+      "line": 690,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md:gate:690",
       "text": "`docs/CHANGELOG.md` and crate manifests updated for publishable crates"
     },
     {
@@ -4251,8 +4258,8 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "amendment",
-      "line": 787,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md#2026-06-12@787",
+      "line": 797,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md#2026-06-12@797",
       "text": "**2026-06-12** — LPAR-09 drafted from code evidence: `core/src/fs.rs`,"
     },
     {
@@ -4277,8 +4284,8 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "amendment",
-      "line": 792,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md#2026-06-12@792",
+      "line": 802,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md#2026-06-12@802",
       "text": "**2026-06-12** — Reviewer fix folded in, then ratified by owner instruction"
     },
     {
@@ -4303,9 +4310,35 @@
       "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
       "family": "lpar",
       "kind": "amendment",
-      "line": 807,
-      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md#2026-12-24@807",
+      "line": 817,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md#2026-12-24@817",
       "text": "**2026-12-24** — **Drafted, not ratified.** Proposed amendment for owner"
+    },
+    {
+      "attrs": {
+        "author": null,
+        "change_kind": null,
+        "chronological_rank": 4,
+        "commits": null,
+        "conformant_change_kind": null,
+        "conformant_status": true,
+        "date": "2026-12-26",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "inferred",
+        "has_rationale": false,
+        "rationale_required": null,
+        "rev": null,
+        "shape": "legacy-bullet",
+        "status": "ratified",
+        "summary": "**2026-12-26** — **Ratified.** The owner was asked: \"Do you ratify PCDN-55",
+        "touches": null
+      },
+      "doc": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md",
+      "family": "lpar",
+      "kind": "amendment",
+      "line": 876,
+      "obj_id": "docs/concepts/LPAR-09-ASSET-FILESYSTEM.md#2026-12-26@876",
+      "text": "**2026-12-26** — **Ratified.** The owner was asked: \"Do you ratify PCDN-55"
     },
     {
       "attrs": {

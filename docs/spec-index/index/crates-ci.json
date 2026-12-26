@@ -1,5 +1,5 @@
 {
-  "edge_count": 78,
+  "edge_count": 80,
   "edges": [
     {
       "edge_type": "cites",
@@ -515,6 +515,13 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
+      "line": 278,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-006-ERRATA-003"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
       "line": 302,
       "source": "docs/crates-ci/ERRATA.md",
       "target": "INV-C9"
@@ -536,6 +543,13 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
+      "line": 326,
+      "source": "docs/crates-ci/ERRATA.md",
+      "target": "EOQ-006-ERRATA-003"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
       "line": 35,
       "source": "docs/crates-ci/README.md",
       "target": "INV-C2"
@@ -550,13 +564,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 75,
+    "amendment": 76,
     "errata": 6,
     "gate": 13,
     "invariant": 11,
-    "rationale": 42
+    "rationale": 43
   },
-  "object_count": 147,
+  "object_count": 149,
   "objects": [
     {
       "attrs": {
@@ -3105,6 +3119,47 @@
       "line": 4076,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.51-rationale",
       "text": "A feature that has never built, has no caller and depends on a crate abandoned\nin 2021 is not something a repair can restore. Removing it in the release that\nis already breaking costs users nothing they could have used. Adding a working\nFAT feature later is not a breaking change, so removal closes no door, and it\nlets the release gate read \"every job green\" without an exception."
+    },
+    {
+      "attrs": {
+        "author": "Claude, recording I. Abbott's acceptance of PCDN-55",
+        "change_kind": "semantic",
+        "chronological_rank": 69,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-12-26",
+        "doc_entries_out_of_order": true,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": true,
+        "rev": "0.1.52",
+        "shape": "block",
+        "status": "ratified",
+        "summary": "The owner accepted PCDN-55 as drafted: all of (a) to (g), each with",
+        "touches": [
+          "§5 item 7 membership (the quarantine member; one conditional"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 4210,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.52",
+      "text": "The owner accepted PCDN-55 as drafted: all of (a) to (g), each with"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "§5 item 7 membership (the quarantine member; one conditional"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 4210,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.52-rationale",
+      "text": "Recording acceptance before implementation keeps the authority ahead of the\nchange, as in 0.1.27 and 0.1.47."
     },
     {
       "attrs": {

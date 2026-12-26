@@ -95,21 +95,21 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 31,
+      "line": 33,
       "source": "docs/concepts/LPAR-ERRATA.md",
       "target": "EOQ-001-ERRATA-001"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 49,
+      "line": 52,
       "source": "docs/concepts/LPAR-ERRATA.md",
       "target": "EOQ-001-ERRATA-001"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 113,
+      "line": 116,
       "source": "docs/concepts/LPAR-ERRATA.md",
       "target": "EOQ-001-ERRATA-001"
     },
@@ -255,7 +255,7 @@
       "doc": "docs/concepts/LPAR-ERRATA.md",
       "family": "concepts",
       "kind": "errata",
-      "line": 43,
+      "line": 46,
       "obj_id": "concepts:ERRATA-001",
       "text": "LPAR-09 builds its FATFS source on an adapter that has never compiled"
     },

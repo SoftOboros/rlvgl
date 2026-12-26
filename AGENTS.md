@@ -533,6 +533,22 @@ Before tagging 0.3.0, run `ci.yml` on the exact release commit and require every
 job green, the Xtensa job included, except quarantine jobs. Read the job list, not
 the run's overall color; the publish workflows do not enforce this.
 
+Owner-accepted PCDN-55, [CRATES-CI §15 amendments 0.1.51 and 0.1.52](docs/crates-ci/CRATES-CI-00-CONCEPTS.md),
+with the LPAR-09 §15 amendment of 2026-12-24: `rlvgl-platform` 0.3.0 drops the
+`fatfs_nostd` feature, the optional `core_io`-based `fatfs` dependency behind it
+and `platform/src/sd_fatfs_adapter.rs`, which never compiled. The `fatfs`
+feature that forwards to `rlvgl-core` stays. The DISCO example drops its
+`fatfs_nostd` feature. Quarantine unit `disco-firmware-fatfs` and job
+`stm32h747i-disco-fatfs` are removed; the quarantine set stays defined and is
+empty. Intersection unit `disco-firmware-sd` (`cm7,sd_storage`) joins job
+`stm32h747i-disco` only if it passes on both lanes in the CI image first.
+Admit receipt replacements only for `rlvgl-platform`'s manifest,
+`platform/src/lib.rs`, `platform/README.md` and `rlvgl-example-disco`'s
+manifest, each listed old and new in the implementing entry. Do not build a
+FATFS source on the removed adapter: a FAT implementation that builds without
+`std` needs a later LPAR-09 §15 amendment. No version, declared floor or pin
+change. Until the removal lands, the code and the quarantine job are unchanged.
+
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify
 clippy, doc tests, `no_std` cross-compilation, and `cargo package` dry runs all
