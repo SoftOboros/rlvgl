@@ -69,23 +69,50 @@ class MembershipRecordTests(unittest.TestCase):
         unit(doc, "host-build")["env"] = {"RUSTDOCFLAGS": "--cfg nightly"}
         self.assertRefused(doc, "INV-C8")
 
-    def test_quarantine_cites_an_open_errata_entry(self):
+    # The real record has no quarantine member since CRATES-CI-00 section 15 0.1.51,
+    # so the quarantine controls make their own unit and their own errata entry.
+    QUARANTINE = {"id": "synthetic-quarantine", "set": "quarantine", "job": "synthetic-quarantine",
+                  "run": ["exit 3"], "errata": "docs/synthetic/ERRATA.md#ERRATA-901"}
+
+    def quarantine_errors(self, status, **changes):
+        """Errors about one synthetic quarantine unit added to the real record.
+
+        `status` is the status line of its errata entry; None leaves the entry out.
+        A change set to None removes that key from the unit.
+        """
+        member = dict(self.QUARANTINE, **changes)
         doc = copy.deepcopy(self.doc)
-        unit(doc, "disco-firmware-fatfs")["errata"] = "docs/crates-ci/ERRATA.md#ERRATA-999"
-        self.assertRefused(doc, "must cite an existing errata")
-        doc = copy.deepcopy(self.doc)
-        del unit(doc, "disco-firmware-fatfs")["errata"]
-        self.assertRefused(doc, "must cite an existing errata")
+        doc["units"].append({k: v for k, v in member.items() if v is not None})
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            target = root / "docs/crates-ci/ERRATA.md"
-            target.parent.mkdir(parents=True)
-            text = (ROOT / "docs/crates-ci/ERRATA.md").read_text(encoding="utf-8")
-            head, tail = text.split("## ERRATA-003 ", 1)
-            resolved = tail.replace("**Status:** \U0001F7E1", "**Status:** \U0001F7E2", 1)
-            target.write_text(head + "## ERRATA-003 " + resolved, encoding="utf-8")
-            shutil.copytree(ROOT / "platform/tests", root / "platform/tests")
-            self.assertRefused(self.doc, "cited errata is resolved", root)
+            log = Path(temp) / "docs/synthetic/ERRATA.md"
+            log.parent.mkdir(parents=True)
+            entry = "" if status is None else "\n## ERRATA-901 \u2014 synthetic\n\n**Status:** %s\n" % status
+            log.write_text("# ERRATA\n" + entry, encoding="utf-8")
+            return [e for e in lanes.validate_doc(doc, temp) if "synthetic-quarantine" in e]
+
+    def test_quarantine_cites_an_open_errata_entry(self):
+        for status in ("\U0001F7E1 diagnosed", "\U0001F534 open"):
+            self.assertEqual(self.quarantine_errors(status), [], status)
+        for label, errors in (
+                ("no such entry", self.quarantine_errors(None)),
+                ("no errata key", self.quarantine_errors("\U0001F7E1 diagnosed", errata=None)),
+                ("no entry id", self.quarantine_errors("\U0001F7E1 diagnosed",
+                                                       errata="docs/synthetic/ERRATA.md"))):
+            with self.subTest(label=label):
+                self.assertEqual(errors, ["unit 'synthetic-quarantine': quarantine unit must cite an "
+                                          "existing errata entry"])
+        self.assertEqual(self.quarantine_errors("\U0001F7E2 resolved"),
+                         ["unit 'synthetic-quarantine': cited errata is resolved; leave quarantine"])
+
+    def test_only_quarantine_units_cite_errata(self):
+        self.assertEqual(self.quarantine_errors("\U0001F7E1 diagnosed", set="intersection", run=["true"]),
+                         ["unit 'synthetic-quarantine': only quarantine units cite errata"])
+
+    def test_quarantine_failure_is_reported(self):
+        # INV-C9: a quarantine unit runs with its real exit status.
+        with tempfile.TemporaryDirectory() as temp, mock.patch("sys.stdout"):
+            self.assertEqual(lanes.execute([dict(self.QUARANTINE)], "nightly", cwd=temp), 1)
+            self.assertEqual(lanes.execute([dict(self.QUARANTINE, run=["true"])], "nightly", cwd=temp), 0)
 
     def test_skipped_test_is_unique_and_covered(self):
         doc = copy.deepcopy(self.doc)
@@ -102,14 +129,20 @@ class MembershipRecordTests(unittest.TestCase):
             self.assertRefused(self.doc, "test name is not unique", root)
 
     def test_lane_selection(self):
-        stable = {u["id"] for u in lanes.select(self.doc, "stable")}
-        nightly = {u["id"] for u in lanes.select(self.doc, "nightly")}
-        by_set = {s: {u["id"] for u in self.doc["units"] if u["set"] == s} for s in lanes.SETS}
-        floor = {u["id"] for u in lanes.select(self.doc, "floor")}
+        real = {s: [u for u in self.doc["units"] if u["set"] == s] for s in lanes.SETS}
+        self.assertTrue(all(real[s] for s in lanes.SETS if s != "quarantine"))
+        doc = copy.deepcopy(self.doc)
+        doc["units"].append(dict(self.QUARANTINE))
+        stable = {u["id"] for u in lanes.select(doc, "stable")}
+        nightly = {u["id"] for u in lanes.select(doc, "nightly")}
+        by_set = {s: {u["id"] for u in doc["units"] if u["set"] == s} for s in lanes.SETS}
+        floor = {u["id"] for u in lanes.select(doc, "floor")}
         self.assertEqual(stable, by_set["intersection"])
-        self.assertEqual(nightly, {u["id"] for u in self.doc["units"]} - by_set["floor"])
+        self.assertEqual(nightly, {u["id"] for u in doc["units"]} - by_set["floor"])
         self.assertEqual(floor, by_set["floor"])
         self.assertFalse(stable & (by_set["nightly-only"] | by_set["quarantine"]))
+        self.assertEqual(by_set["quarantine"], {"synthetic-quarantine"})
+        self.assertIn("synthetic-quarantine", nightly)
         self.assertTrue(all(by_set[s] for s in lanes.SETS))
 
     def test_floor_units_use_no_nightly_feature(self):
@@ -173,15 +206,23 @@ class WorkflowTests(unittest.TestCase):
     def test_real_workflows_hold(self):
         self.assertEqual(lanes.validate_workflows(self.doc, LOAD_YAML, ROOT), [])
 
+    # INV-C9 controls. Their subject is the firmware job; the fatfs job that first
+    # carried both masks was removed under CRATES-CI-00 section 15 0.1.51.
+    FIRMWARE_CALL = "python3 scripts/ci_lanes.py run --channel nightly --job stm32h747i-disco"
+
     def test_masked_results_are_refused(self):
-        self.mutate("  stm32h747i-disco-fatfs:\n    needs: nightly-cohort\n",
-                    "  stm32h747i-disco-fatfs:\n    needs: nightly-cohort\n    continue-on-error: true\n")
-        self.assertRefused("INV-C9")
+        self.mutate("  stm32h747i-disco:\n    needs: nightly-cohort\n",
+                    "  stm32h747i-disco:\n    needs: nightly-cohort\n    continue-on-error: true\n")
+        self.assertRefused("ci.yml/stm32h747i-disco: continue-on-error masks the job result (INV-C9)")
+
+    def test_masked_step_is_refused(self):
+        self.mutate("        run: " + self.FIRMWARE_CALL + "\n",
+                    "        run: " + self.FIRMWARE_CALL + "\n        continue-on-error: true\n")
+        self.assertRefused("ci.yml/stm32h747i-disco: step continue-on-error (INV-C9)")
 
     def test_or_true_is_refused(self):
-        self.mutate("python3 scripts/ci_lanes.py run --channel nightly --job stm32h747i-disco-fatfs",
-                    "python3 scripts/ci_lanes.py run --channel nightly --job stm32h747i-disco-fatfs || true")
-        self.assertRefused("INV-C9")
+        self.mutate(self.FIRMWARE_CALL + "\n", self.FIRMWARE_CALL + " || true\n")
+        self.assertRefused("ci.yml/stm32h747i-disco: `|| true` masks a step (INV-C9)")
 
     def test_membership_is_not_restated(self):
         self.mutate("      - name: Nightly lane units (scripts/ci_lanes.json)\n"

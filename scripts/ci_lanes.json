@@ -119,6 +119,17 @@
       ]
     },
     {
+      "id": "disco-firmware-sd",
+      "set": "intersection",
+      "job": "stm32h747i-disco",
+      "env": {
+        "RUSTFLAGS": ""
+      },
+      "run": [
+        "cargo build -p rlvgl-example-disco --bin rlvgl-stm32h747i-disco --features cm7,sd_storage --target thumbv7em-none-eabihf --release"
+      ]
+    },
+    {
       "id": "disco-firmware",
       "set": "intersection",
       "job": "stm32h747i-disco",
@@ -128,18 +139,6 @@
       "run": [
         "cargo build -p rlvgl-example-disco --bin rlvgl-stm32h747i-disco --features cm7 --target thumbv7em-none-eabihf --release"
       ]
-    },
-    {
-      "id": "disco-firmware-fatfs",
-      "set": "quarantine",
-      "job": "stm32h747i-disco-fatfs",
-      "env": {
-        "RUSTFLAGS": ""
-      },
-      "run": [
-        "cargo build -p rlvgl-example-disco --bin rlvgl-stm32h747i-disco --features cm7,sd_storage,fatfs_nostd --target thumbv7em-none-eabihf --release"
-      ],
-      "errata": "docs/crates-ci/ERRATA.md#ERRATA-003"
     },
     {
       "id": "chipdb-stm",

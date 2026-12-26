@@ -28,6 +28,11 @@ crates.io publication yet. Full record: [`releases/v0.3.0.md`](releases/v0.3.0.m
   implementation skips them instead (DCB-00i).
 - The `stm32h747i_disco` module writes fixed-address diagnostics only with
   the new `disco_diag` feature (DISCO ERRATA-006).
+- Removed the `fatfs_nostd` feature and its module `sd_fatfs_adapter`
+  (`FatfsBlockStream`, `mount_and_list_assets`). It never built: it needs
+  `core_io`, which no compiler since March 2021 accepts. For FAT volumes on the
+  board, use `sd_storage`. The `fatfs` feature is unchanged
+  (CRATES-CI ERRATA-003, LPAR ERRATA-001).
 
 ### Added
 - `hwcore::static_region::{StaticRegion, ClaimOnce}` for linker-placed buffers

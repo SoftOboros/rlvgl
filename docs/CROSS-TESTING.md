@@ -60,11 +60,11 @@ The current CI workflow executes tests on the host target only, but cross-target
     --features "cm7" \
     --target thumbv7em-none-eabihf
 
-  SD + FATFS smoke (no_std adapter; CI marked allow-failure due to `core_io` on newer rustc):
+  SD storage build (FAT volumes through `embedded-sdmmc`; CI unit `disco-firmware-sd`):
 
   cargo build -p rlvgl-example-disco \
     --bin rlvgl-stm32h747i-disco \
-    --features "cm7,sd_storage,fatfs_nostd" \
+    --features "cm7,sd_storage" \
     --target thumbv7em-none-eabihf
   ```
 

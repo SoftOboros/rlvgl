@@ -274,39 +274,6 @@ jobs:
             target/thumbv7em-none-eabihf/release/rlvgl-stm32h747i-disco
             size.txt
 
-  # Quarantine member (CRATES-CI ERRATA-003): expected red until the
-  # fatfs_nostd build is repaired; never masked (INV-C9).
-  stm32h747i-disco-fatfs:
-    needs: nightly-cohort
-    runs-on: ubuntu-latest
-    container:
-      image: docker.io/iraa/rlvgl:latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.nightly-cohort.outputs.source_sha }}
-          fetch-depth: 0
-          submodules: recursive
-      - name: Download immutable producer cohort
-        uses: actions/download-artifact@v4
-        with:
-          artifact-ids: ${{ needs.nightly-cohort.outputs.artifact_id }}
-          merge-multiple: true
-          path: ${{ runner.temp }}/rlvgl-nightly-cohort
-      - name: Prepare build environment
-        shell: bash
-        run: |
-          bash scripts/setup-ci-env.sh prepare \
-            --cohort "$RUNNER_TEMP/rlvgl-nightly-cohort/cohort.json" \
-            --manifest "$RUNNER_TEMP/rlvgl-nightly-cohort/channel-rust-nightly.toml" \
-            --expected-manifest-sha "${{ needs.nightly-cohort.outputs.manifest_sha256 }}" \
-            --source-sha "${{ needs.nightly-cohort.outputs.source_sha }}" \
-            --workflow-sha "${{ needs.nightly-cohort.outputs.workflow_sha }}"
-      - name: Install target
-        run: rustup target add thumbv7em-none-eabihf
-      - name: Nightly lane units (scripts/ci_lanes.json)
-        run: python3 scripts/ci_lanes.py run --channel nightly --job stm32h747i-disco-fatfs
-
   chipdb:
     needs: nightly-cohort
     runs-on: ubuntu-latest

@@ -25,7 +25,7 @@ backends used during desktop development.
 - `uefi`: UEFI GOP display + keyboard + serial transport for pre-OS runtimes
 - `stm32h747i_disco`: board-specific hardware support for the flagship demo
   target
-- `dma2d`, `audio`, `sd_storage`, `fatfs_nostd`, `splash`: optional embedded
+- `dma2d`, `audio`, `sd_storage`, `splash`: optional embedded
   subsystems layered onto that board support
 - `disco_diag`: fixed-address bring-up diagnostics on STM32H747I-DISCO (D3
   SRAM4 `0x3800_0000..0x07FF` and D1 `0x2407_0000..0x01FF`), read with
