@@ -595,7 +595,7 @@
           "shared_files": [
             {
               "path": "examples/stm32h747i-disco/README.md",
-              "sha256": "8dd50f2cb9eaa6263625dd26215b88c6f9c8450196eac192d810efd028b50c6f"
+              "sha256": "60a18a0d385fe865cd96fac40089cfd61499e159a37f956d064435d09d0de16a"
             }
           ]
         },

@@ -4386,3 +4386,46 @@ or phase closure is claimed.
 
 Two decisions of one ratified entry disagreed. The owner chose between them;
 the implementer did not.
+
+### 0.1.55 — 2026-12-27 — amended
+
+**Author:** Claude, recording the change PCDN-56 admits
+**Change kind:** editorial
+**Touches:** note on 0.1.54 (the receipt value);
+`examples/stm32h747i-disco/README.md`; no gate, invariant, version, workflow or
+normative text
+**Summary:** Lists the receipt value replaced for the DISCO example's README and
+says what the README's SD section now contains. With this commit 0.1.51 (b) is
+complete.
+
+#### Notes
+
+- **Receipt value (0.1.54).** One value in
+  `scripts/crates_ci_workspace_contexts.json` is replaced:
+
+  | Path | Old | New |
+  |---|---|---|
+  | `examples/stm32h747i-disco/README.md` (shared file) | `8dd50f2cb9eaa6263625dd26215b88c6f9c8450196eac192d810efd028b50c6f` | `60a18a0d385fe865cd96fac40089cfd61499e159a37f956d064435d09d0de16a` |
+
+  Before the commit every receipt path was compared with its file. Only this
+  one differed.
+- **The README's SD section.**
+  - The build command is `--features "cm7,sd_storage"`.
+  - It says FAT volumes are read through `embedded-sdmmc` and that the example's
+    storage browser lists the card.
+  - It says `fatfs_nostd` and `sd_fatfs_adapter` were removed in 0.3.0.
+- **One removal beyond the build command.** The section listed three on-screen
+  indicators: `asset: <name>`, `SD: no assets` and `SD: mount/list failed`. No
+  source under `examples/stm32h747i-disco`, `examples/apps` or `platform/src`
+  prints any of them. They described the path that never built, so the list is
+  removed and the section says so.
+
+#### Boundary
+
+This commit changes that README, its one receipt value, this document and the
+regenerated spec index. Nothing else has been run at this commit. No tag,
+publication, parent gitlink, hardware result or phase closure is claimed.
+
+#### Rationale
+
+0.1.54 requires the entry after the change to list the new value.

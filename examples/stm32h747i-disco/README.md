@@ -147,21 +147,20 @@ st-flash write firmware.bin 0x08000000
 
 ## Optional: SD Assets
 
-- Enable the no_std FATFS adapter and the SD block device when building:
+- Enable the SD block device and FAT access when building:
 
 ```bash
 cargo build -p rlvgl-example-disco \
     --bin rlvgl-stm32h747i-disco \
-    --features "cm7,sd_storage,fatfs_nostd" \
+    --features "cm7,sd_storage" \
     --target thumbv7em-none-eabihf --release
 ```
 
 - The `DiscoSdBlockDevice` driver (SDMMC1 + DMA + D‑Cache hygiene) is available
-  behind the above features. A lightweight `fatfs` adapter is included in the
-  platform crate (`sd_fatfs_adapter`).
-
-### On‑screen indicators
-
-- `asset: <name>`: FAT mounted and `/assets` contains entries; up to 4 are shown.
-- `SD: no assets`: FAT mounted but `/assets` (or root) is empty.
-- `SD: mount/list failed`: FAT mount or directory listing failed (check pins/clock/SD card).
+  behind the above features. FAT volumes are read through `embedded-sdmmc`
+  (`SdMmcBlockDev` in the platform crate), and the example's storage browser
+  lists the card (`src/device_storage.rs`).
+- The `fatfs_nostd` feature and its `sd_fatfs_adapter` module were removed in
+  0.3.0. They never built. The on‑screen `asset:` and `SD:` indicators that this
+  section used to describe belonged to that path; the example has no such
+  indicators.

@@ -564,13 +564,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 78,
+    "amendment": 79,
     "errata": 6,
     "gate": 13,
     "invariant": 11,
-    "rationale": 45
+    "rationale": 46
   },
-  "object_count": 153,
+  "object_count": 155,
   "objects": [
     {
       "attrs": {
@@ -3242,6 +3242,47 @@
       "line": 4345,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.54-rationale",
       "text": "Two decisions of one ratified entry disagreed. The owner chose between them;\nthe implementer did not."
+    },
+    {
+      "attrs": {
+        "author": "Claude, recording the change PCDN-56 admits",
+        "change_kind": "editorial",
+        "chronological_rank": 72,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-12-27",
+        "doc_entries_out_of_order": true,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": false,
+        "rev": "0.1.55",
+        "shape": "block",
+        "status": "amended",
+        "summary": "Lists the receipt value replaced for the DISCO example's README and",
+        "touches": [
+          "note on 0.1.54 (the receipt value);"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 4390,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.55",
+      "text": "Lists the receipt value replaced for the DISCO example's README and"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "note on 0.1.54 (the receipt value);"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 4390,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.55-rationale",
+      "text": "0.1.54 requires the entry after the change to list the new value."
     },
     {
       "attrs": {
