@@ -270,8 +270,8 @@ CRATES-CI-00 §15 0.1.28 (initial lane membership).
 
 ## ERRATA-003 — fatfs firmware CI job cannot fail
 
-**Status:** 🟡 diagnosed — quarantine member since PCDN-45 (CRATES-CI-00 §15
-0.1.27); removal of the feature accepted (PCDN-55, 0.1.52), not yet implemented
+**Status:** 🟡 diagnosed — the feature, its adapter and the quarantine unit were
+removed in `cbd6ca6` (PCDN-55, CRATES-CI-00 §15 0.1.52); hosted run not yet recorded
 **First seen:** 2026-11-14
 **Owning phase:** CRATES-CI-00 §5; `.github/workflows/ci.yml` job
 `stm32h747i-disco-fatfs`
@@ -325,6 +325,10 @@ and the unit stays in the quarantine set until that is ratified and implemented.
 2026-12-26: the owner accepted PCDN-55 ("Ratify"; CRATES-CI-00 §15 0.1.52).
 `EOQ-006-ERRATA-003` resolved. The entry stays 🟡 until the removal lands and a
 hosted run without a quarantine member is recorded.
+
+2026-12-27: the removal landed in `cbd6ca6`. CRATES-CI-00 §15 0.1.53 lists the
+receipt values and the checks run in the CI image; 0.1.54 (PCDN-56) admits one
+more receipt value, for the DISCO example's README. No hosted run yet.
 
 ## Maintenance
 

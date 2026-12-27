@@ -4271,3 +4271,118 @@ publication, parent gitlink, hardware result or phase closure is claimed.
 
 Recording acceptance before implementation keeps the authority ahead of the
 change, as in 0.1.27 and 0.1.47.
+
+### 0.1.53 — 2026-12-27 — amended
+
+**Author:** Claude, recording the implementation of PCDN-55
+**Change kind:** editorial
+**Touches:** notes on 0.1.51 and 0.1.52 (the receipt values of (e); the result
+of (d); the tests of (c); one part of (b) left undone); no gate, invariant,
+version, workflow or normative text
+**Summary:** Records what commit `cbd6ca6` did under PCDN-55, each receipt value
+it replaced, what was checked, and two errors in 0.1.51 (e).
+
+#### Notes
+
+- **Receipt values ((e)).** `cbd6ca6` replaced three values in
+  `scripts/crates_ci_workspace_contexts.json`:
+
+  | Path | Old | New |
+  |---|---|---|
+  | `platform/Cargo.toml` (manifest) | `e80eaef702449798cab4d0c6c89b6e9bbe99dd450ebf46543b63034811c91647` | `bc16b03a5afdcf45db5118995251f575a49d2c81bce0f74f5cb33430b46622ba` |
+  | `platform/README.md` (shared file) | `124424b0dc30556209bf014c8e9284b8a8207298c1e4f92f683b95b8e74c49f2` | `5f1504557856e6df1463d61076a9e1f6c02ae35ff2231480eef2f7d31ff52170` |
+  | `examples/stm32h747i-disco/Cargo.toml` (manifest) | `34aa3202b2958d1b68282dfe71bdadba97003fe4003dd920dea2123279f783ea` | `f9d3bcc80b6c85c171f3ec430aaf585d1c4ba00317e9579afc8e1055dcfc1ac2` |
+
+  Every other receipt byte is unchanged.
+- **Two errors in 0.1.51 (e).** Both are the author's.
+  - It lists `platform/src/lib.rs`. The receipt holds no value for that file: it
+    records each package's target paths, not their contents, and the target list
+    did not change.
+  - It omits `examples/stm32h747i-disco/README.md`, which the receipt does
+    fingerprint and which (b) tells the implementer to change. `cbd6ca6`
+    therefore left that README untouched. 0.1.54 takes it up.
+- **Lockfile ((e)).** Root `Cargo.lock` lost `core_io 0.1.20210325`,
+  `rustc_version 0.1.7`, `semver 0.1.20` and the `core_io` line under `fatfs`.
+  Nothing else in it changed.
+- **(d) admitted.** Before `cbd6ca6`, the `cm7,sd_storage` firmware build passed
+  in the CI image at `c10a17b`, whose code is the same, on `nightly-2026-12-24`
+  and on stable 1.100.1. `disco-firmware-sd` is an intersection unit of job
+  `stm32h747i-disco`. It runs ahead of `disco-firmware`, so the binary that job
+  measures and uploads is still the plain `cm7` build.
+- **(c) tests.** `scripts/test_ci_lanes.py` has 42 tests.
+  - The quarantine controls use a synthetic quarantine unit with its own errata
+    entry. The masking controls use job `stm32h747i-disco`.
+  - Three controls are new: errata cited by a unit outside quarantine, a failing
+    quarantine unit reported by the runner, and step-level `continue-on-error`.
+  - Nine guards in `scripts/ci_lanes.py` were switched off one at a time. Each
+    time exactly the test covering that guard failed, and all 42 passed again
+    once the file was restored.
+- **Checked at `cbd6ca6`, in the CI image on the build host, 2026-12-26.**
+  - `scripts/ci_lanes.py check`: 82 units, invariants hold.
+  - Every `scripts/test_*.py` passes except `test_cpy_evidence.py`, which fails
+    in the same three tests as at `c10a17b`.
+  - `ci.yml` job `stm32h747i-disco`: all five units pass on nightly and on stable.
+  - The floor lane passes on Rust 1.88, with `--locked`.
+  - Gate P staging (`scripts/crates_ci_stage.sh`) and the stage pack pass, so the
+    receipt validator accepts these replacements.
+  - `ci.yml` job `build` passes on nightly.
+- **Not run at `cbd6ca6`.** `build` on stable, the Gate P shards other than
+  staging, hosted CI, Gate R and any bench round.
+
+#### Boundary
+
+This commit changes governance text only: this document, `AGENTS.md`, the two
+errata logs and the regenerated spec index. ERRATA-003 stays 🟡 until a hosted
+run without a quarantine member is recorded. No tag, publication, parent
+gitlink, hardware result or phase closure is claimed.
+
+#### Rationale
+
+0.1.52 requires the entry after the implementation to list each receipt value.
+Ratified entries are not edited, so the two errors in 0.1.51 (e) are recorded
+here.
+
+### 0.1.54 — 2026-12-27 — amended
+
+**Author:** Claude, recording I. Abbott's decision on PCDN-56
+**Change kind:** semantic
+**Touches:** the receipt replacements 0.1.51 (e) admits (one more path);
+`examples/stm32h747i-disco/README.md`
+**Summary:** Owner-decided PCDN-56 admits one more receipt replacement, for the
+DISCO example's README, so that 0.1.51 (b) can be completed.
+
+#### Direction
+
+0.1.51 (b) removes the `fatfs_nostd` build command from the example's README.
+0.1.51 (e) admits receipt replacements "for these paths only" and does not list
+that README, which the receipt fingerprints (0.1.53). The owner was asked on
+2026-12-26:
+
+> PCDN-55 (b) says to take the removed fatfs_nostd build command out of the
+> DISCO example's README (examples/stm32h747i-disco/README.md). That README is
+> fingerprinted in the publish receipt, and my list in (e) left it out. Do you
+> admit one more receipt value, for that README only?
+
+The choices were "Admit it (Recommended)" and "Leave README as is". The owner
+answered: "Admit it (Recommended)".
+
+#### Decision
+
+- The README's SD section gives the `cm7,sd_storage` build and no longer names
+  `fatfs_nostd` or `sd_fatfs_adapter`.
+- Exactly one further receipt value is replaced: the shared-file value of
+  `examples/stm32h747i-disco/README.md` under `rlvgl-example-disco`, now
+  `8dd50f2cb9eaa6263625dd26215b88c6f9c8450196eac192d810efd028b50c6f`. The entry
+  that follows the change lists the new value.
+- Nothing else is admitted.
+
+#### Boundary
+
+This commit changes governance text only. The README and its receipt value
+change in the next commit. No tag, publication, parent gitlink, hardware result
+or phase closure is claimed.
+
+#### Rationale
+
+Two decisions of one ratified entry disagreed. The owner chose between them;
+the implementer did not.

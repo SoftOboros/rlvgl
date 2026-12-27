@@ -547,7 +547,14 @@ Admit receipt replacements only for `rlvgl-platform`'s manifest,
 manifest, each listed old and new in the implementing entry. Do not build a
 FATFS source on the removed adapter: a FAT implementation that builds without
 `std` needs a later LPAR-09 §15 amendment. No version, declared floor or pin
-change. Until the removal lands, the code and the quarantine job are unchanged.
+change. The removal landed in `cbd6ca6`; [§15 0.1.53](docs/crates-ci/CRATES-CI-00-CONCEPTS.md)
+(editorial) lists the three receipt values it replaced. The receipt holds no
+value for `platform/src/lib.rs`.
+
+Owner-decided PCDN-56, [CRATES-CI §15 amendment 0.1.54](docs/crates-ci/CRATES-CI-00-CONCEPTS.md):
+one more receipt replacement is admitted, for
+`examples/stm32h747i-disco/README.md` only, whose SD section gives the
+`cm7,sd_storage` build and no longer names `fatfs_nostd`.
 
 For changes touching publishable crates, also run the `/pre-publish` skill (or
 the phases listed in `CLAUDE.md` under "Pre-Publish Validation") to verify

@@ -46,7 +46,7 @@ drafted 2026-12-24. The owner answered "Ratify" on 2026-12-26; see ERRATA-001.
 ## ERRATA-001 — LPAR-09 builds its FATFS source on an adapter that has never compiled
 
 **Status:** 🟡 diagnosed — LPAR-09 §15 amendment ratified and applied
-2026-12-26; removal of the adapter pending under CRATES-CI-00 §15 0.1.52
+2026-12-26; adapter removed in `cbd6ca6`; hosted run not yet recorded
 **First seen:** 2026-12-24
 **Owning phase:** LPAR-09, [asset and filesystem sources](LPAR-09-ASSET-FILESYSTEM.md)
 **EOQ:** `EOQ-001-ERRATA-001` (resolved 2026-12-26)
@@ -123,8 +123,8 @@ Ratified by the owner on 2026-12-26 (`EOQ-001-ERRATA-001`):
    module and the `fatfs_nostd` feature are removed in `rlvgl-platform` 0.3.0,
    which is already a breaking release. CRATES-CI owns that change.
 
-Item 1 is applied to LPAR-09 §0 to §14 in the ratification commit. Item 2 is
-not implemented at that commit.
+Item 1 is applied to LPAR-09 §0 to §14 in the ratification commit, `be90bf8`.
+Item 2 is implemented in `cbd6ca6`.
 
 ### Verification
 
@@ -143,7 +143,10 @@ Record the resolving commits and the hosted run before changing the status.
 - LPAR-09 §15, entries of 2026-12-24 (drafted) and 2026-12-26 (ratified and
   applied).
 - [CRATES-CI ERRATA-003](../crates-ci/ERRATA.md) and CRATES-CI-00 §15 0.1.51
-  (PCDN-55, drafted) and 0.1.52 (ratified).
+  (PCDN-55, drafted), 0.1.52 (ratified) and 0.1.53 (implementation record).
+- 2026-12-27: of the verification items above, the first two hold at
+  `cbd6ca6` (root `Cargo.lock` has no `core_io`), and the lane checker passes
+  with no quarantine member. The hosted run is still to be recorded.
 - The affected acceptance items elsewhere stay as they are: LPAR-16 §6 and §14
   already record the FATFS fixture as open because `FatfsAssetSource` is
   unimplemented.

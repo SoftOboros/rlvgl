@@ -564,13 +564,13 @@
   ],
   "family": "crates-ci",
   "kind_counts": {
-    "amendment": 76,
+    "amendment": 78,
     "errata": 6,
     "gate": 13,
     "invariant": 11,
-    "rationale": 43
+    "rationale": 45
   },
-  "object_count": 149,
+  "object_count": 153,
   "objects": [
     {
       "attrs": {
@@ -3160,6 +3160,88 @@
       "line": 4210,
       "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.52-rationale",
       "text": "Recording acceptance before implementation keeps the authority ahead of the\nchange, as in 0.1.27 and 0.1.47."
+    },
+    {
+      "attrs": {
+        "author": "Claude, recording the implementation of PCDN-55",
+        "change_kind": "editorial",
+        "chronological_rank": 70,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-12-27",
+        "doc_entries_out_of_order": true,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": false,
+        "rev": "0.1.53",
+        "shape": "block",
+        "status": "amended",
+        "summary": "Records what commit `cbd6ca6` did under PCDN-55, each receipt value",
+        "touches": [
+          "notes on 0.1.51 and 0.1.52 (the receipt values of (e); the result"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 4275,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.53",
+      "text": "Records what commit `cbd6ca6` did under PCDN-55, each receipt value"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "notes on 0.1.51 and 0.1.52 (the receipt values of (e); the result"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 4275,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.53-rationale",
+      "text": "0.1.52 requires the entry after the implementation to list each receipt value.\nRatified entries are not edited, so the two errors in 0.1.51 (e) are recorded\nhere."
+    },
+    {
+      "attrs": {
+        "author": "Claude, recording I. Abbott's decision on PCDN-56",
+        "change_kind": "semantic",
+        "chronological_rank": 71,
+        "commits": null,
+        "conformant_change_kind": true,
+        "conformant_status": true,
+        "date": "2026-12-27",
+        "doc_entries_out_of_order": true,
+        "field_provenance": "declared",
+        "has_rationale": true,
+        "rationale_required": true,
+        "rev": "0.1.54",
+        "shape": "block",
+        "status": "amended",
+        "summary": "Owner-decided PCDN-56 admits one more receipt replacement, for the",
+        "touches": [
+          "the receipt replacements 0.1.51 (e) admits (one more path);"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "amendment",
+      "line": 4345,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.54",
+      "text": "Owner-decided PCDN-56 admits one more receipt replacement, for the"
+    },
+    {
+      "attrs": {
+        "motivates": [
+          "the receipt replacements 0.1.51 (e) admits (one more path);"
+        ]
+      },
+      "doc": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md",
+      "family": "crates-ci",
+      "kind": "rationale",
+      "line": 4345,
+      "obj_id": "docs/crates-ci/CRATES-CI-00-CONCEPTS.md#0.1.54-rationale",
+      "text": "Two decisions of one ratified entry disagreed. The owner chose between them;\nthe implementer did not."
     },
     {
       "attrs": {
