@@ -179,14 +179,14 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 319,
+      "line": 367,
       "source": "docs/releases/v0.3.0.md",
       "target": "EOQ-007-ERRATA-009"
     },
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
-      "line": 451,
+      "line": 499,
       "source": "docs/releases/v0.3.0.md",
       "target": "EOQ-005-ERRATA-004"
     }
