@@ -26,7 +26,6 @@ drivers, and accelerator integrations. The base crate is `no_std`.
 | `stm32h747i_disco` | Enables the STM32H747I-DISCO board support path. | Embedded ARM-only in practice. | Pulls in the largest board-specific dependency set in this crate. |
 | `experimental_dsi_host` | Opts into the experimental DSI host bring-up path. | Only meaningful with the H747 display stack. | Can affect stability more than performance; use only for bring-up and testing. |
 | `semihosting` | Enables semihosting debug output helpers. | ARM debug builds only. | Useful for diagnostics; can slow execution when heavily used. |
-| `fatfs_nostd` | Enables the `fatfs` dependency configured for `no_std`/core I/O use. | Embedded-oriented; separate from the higher-level `fatfs` forwarding feature. | Storage support adds code size and I/O cost. |
 | `sd_storage` | Enables SD/MMC-backed storage helpers. | Embedded targets with `embedded-sdmmc`. | Moderate code-size increase; runtime cost depends on storage traffic. |
 | `audio` | Enables the STM32H747 audio path. | Meaningful only with the H747 runtime. | Adds significant peripheral setup and streaming logic. |
 | `dma2d` | Enables DMA2D-accelerated drawing helpers. | STM32H747-oriented embedded feature. | Can materially improve rendering throughput at the cost of more code and hardware complexity. |

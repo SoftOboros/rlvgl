@@ -81,17 +81,54 @@ jobs:
             --source-sha "${{ steps.nightly.outputs.source_sha }}" \
             --workflow-sha "${{ steps.nightly.outputs.workflow_sha }}"
       # No staging step: Gate R consumes real crates.io. GATE=r removes
-      # any [patch] config so nothing shadows the registry.
-      - name: Lib consumer (Gate R, real crates.io)
-        run: GATE=r bash consumers/lib-smoke/gate_p.sh
-      # KNOWN-RED until v0.2.2 publishes: "0.2" resolves to 0.2.1, whose
-      # simulator path is broken (CRATES-CI-00 §15, P-INCLUDE). Kept
-      # failing on purpose — no continue-on-error, no silent skip.
-      - name: User sim consumer (Gate R, real crates.io)
-        run: GATE=r bash consumers/user-sim/gate_p.sh
-      # End-user install path: cargo install rlvgl --features creator
-      # from crates.io, then the same CLI round-trip as smoke.sh.
-      # GATE_R_FEATURES may grow creator_ui[,creator_ui_automation] once
-      # a 0.2.x that builds them is the latest published version.
-      - name: Creator CLI install (Gate R, real crates.io)
-        run: bash consumers/creator-cli/gate_r.sh
+      # any [patch] config so nothing shadows the registry. The lib, user-sim
+      # and creator-install consumers are units in scripts/ci_lanes.json.
+      - name: Gate R consumers (nightly lane, real crates.io)
+        run: python3 scripts/ci_lanes.py run --workflow gate-r.yml --channel nightly --job gate-r
+
+  # The same registry-truth consumers on current stable (section 5 item 7).
+  gate-r-stable:
+    # Only gate the workflow_run trigger on the upstream conclusion;
+    # schedule and workflow_dispatch runs always proceed.
+    if: >
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    container:
+      image: docker.io/iraa/rlvgl:latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          submodules: recursive
+      - name: Resolve immutable current stable cohort
+        id: stable
+        shell: bash
+        run: |
+          bash scripts/setup-ci-env.sh resolve --channel stable \
+            --output-dir "$RUNNER_TEMP/rlvgl-stable-cohort" \
+            --source-sha "$(git rev-parse HEAD)" \
+            --workflow-sha "$(git rev-parse HEAD)"
+      - name: Retain immutable stable cohort
+        id: stable_artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stable-cohort-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rlvgl-stable-cohort/channel-rust-stable.toml
+            ${{ runner.temp }}/rlvgl-stable-cohort/cohort.json
+          if-no-files-found: error
+      - name: Prepare build environment
+        shell: bash
+        run: |
+          bash scripts/setup-ci-env.sh prepare --channel stable \
+            --cohort "$RUNNER_TEMP/rlvgl-stable-cohort/cohort.json" \
+            --manifest "$RUNNER_TEMP/rlvgl-stable-cohort/channel-rust-stable.toml" \
+            --expected-manifest-sha "${{ steps.stable.outputs.manifest_sha256 }}" \
+            --source-sha "${{ steps.stable.outputs.source_sha }}" \
+            --workflow-sha "${{ steps.stable.outputs.workflow_sha }}"
+      - name: Gate R consumers (stable lane, real crates.io)
+        run: python3 scripts/ci_lanes.py run --workflow gate-r.yml --channel stable --job gate-r

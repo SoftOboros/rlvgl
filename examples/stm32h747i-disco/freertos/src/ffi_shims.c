@@ -28,6 +28,8 @@
  */
 /* D3 SRAM breadcrumbs to detect pre-scheduler invocations.
  * 0x3800_0600 = SVCall hit count, 0x3800_0604 = PendSV hit count.
+ * Both words are in D3_TELEM (memory.x), the telemetry region whose Rust
+ * accessors live in src/telemetry.rs (DISCO ERRATA-006); keep them in step.
  * r0/r1 are hardware-saved on the exception stack — safe to clobber
  * before branching to the real handler. No push/pop needed. */
 __attribute__( ( naked ) ) void SVCall( void )

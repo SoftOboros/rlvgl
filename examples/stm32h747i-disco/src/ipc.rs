@@ -112,7 +112,7 @@ impl EventKind {
 
 /// Raw command payload (5 × u32 = 20 bytes).
 #[repr(C)]
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Default)]
 pub struct CommandRaw {
     pub kind: u32,
     pub a: u32,
@@ -121,39 +121,15 @@ pub struct CommandRaw {
     pub d: u32,
 }
 
-impl Default for CommandRaw {
-    fn default() -> Self {
-        Self {
-            kind: 0,
-            a: 0,
-            b: 0,
-            c: 0,
-            d: 0,
-        }
-    }
-}
-
 /// Raw event payload (5 × u32 = 20 bytes).
 #[repr(C)]
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Default)]
 pub struct EventRaw {
     pub kind: u32,
     pub a: u32,
     pub b: u32,
     pub c: u32,
     pub d: u32,
-}
-
-impl Default for EventRaw {
-    fn default() -> Self {
-        Self {
-            kind: 0,
-            a: 0,
-            b: 0,
-            c: 0,
-            d: 0,
-        }
-    }
 }
 
 // ── Ring buffer structures in shared memory ─────────────────────────────────

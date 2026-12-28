@@ -1,6 +1,9 @@
 //! Hardware and simulator backends for `rlvgl`.
 #![no_std]
 #![deny(missing_docs)]
+// Register-Mashing Discipline rule 7: every unsafe block states why it is
+// sound (DISCO ERRATA-001). The `-D warnings` Clippy gates make this an error.
+#![warn(clippy::undocumented_unsafe_blocks)]
 
 extern crate alloc;
 
@@ -138,13 +141,6 @@ pub mod screen;
 ))]
 /// SD card adapter for `embedded-sdmmc` filesystem access.
 pub mod sd_emmc_adapter;
-#[cfg(all(
-    feature = "stm32h747i_disco",
-    feature = "fatfs_nostd",
-    any(target_arch = "arm", target_os = "none")
-))]
-/// No-std FATFS adapter to mount and list assets on SDMMC-backed block devices.
-pub mod sd_fatfs_adapter;
 /// AIF1ADC serializer arm-phase detector (AUDIO-01-d §3 / R3.3): host-testable
 /// classification of a captured SAI RX buffer to gate the re-arm calibration.
 pub mod serializer_arm;
@@ -247,12 +243,6 @@ pub use screen::{ColorFormat, Rotation, Screen};
     any(target_arch = "arm", target_os = "none")
 ))]
 pub use sd_emmc_adapter::{DummyTimeSource, SdMmcBlockDev};
-#[cfg(all(
-    feature = "stm32h747i_disco",
-    feature = "fatfs_nostd",
-    any(target_arch = "arm", target_os = "none")
-))]
-pub use sd_fatfs_adapter::{FatfsBlockStream, mount_and_list_assets};
 #[cfg(feature = "simulator")]
 pub use simulator::WgpuDisplay;
 #[cfg(feature = "ssd1306")]

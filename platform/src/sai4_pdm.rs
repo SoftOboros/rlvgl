@@ -10,6 +10,9 @@
 //!
 //! Register definitions from RM0399 Rev 4, Section 54.6.
 
+// Register offsets and fields are spelled out, zeros included, to mirror the
+// reference manual one-to-one.
+#![allow(clippy::identity_op)]
 // ---------------------------------------------------------------------------
 // SAI4 register offsets (from base 0x5800_5400)
 // ---------------------------------------------------------------------------
@@ -104,6 +107,7 @@ pub struct Sai4Pdm {
 
 impl Sai4Pdm {
     /// Create a new SAI4 PDM driver.
+    #[allow(clippy::new_without_default)] // a driver handle is created explicitly
     pub fn new() -> Self {
         Self { base: SAI4_BASE }
     }
@@ -117,6 +121,10 @@ impl Sai4Pdm {
     /// - 3 = I2S_CKIN
     /// - 4 = PER_CK
     pub fn enable_clock(&self, clock_source: u8) {
+        // SAFETY: `self.reg` yields a pointer into the SAI4 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             // Enable SAI4 in APB4ENR (bit 21)
             // RCC clock-gate access — covered by a future typed Rcc handle.
@@ -143,6 +151,10 @@ impl Sai4Pdm {
     ///   - NBSLOT = 0 (1 slot of 16 bits)
     ///   - F_SCK_A = F_PDM_CK * 2 * 1 (MICNBR+1)
     pub fn configure(&self, mckdiv: u8) {
+        // SAFETY: `self.reg` yields a pointer into the SAI4 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             // Disable sub-block A
             let acr1 = self.reg(ACR1);
@@ -196,6 +208,10 @@ impl Sai4Pdm {
 
     /// Enable SAI4 sub-block A (start PDM capture).
     pub fn enable(&self) {
+        // SAFETY: `self.reg` yields a pointer into the SAI4 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             let acr1 = self.reg(ACR1);
             acr1.write_volatile(acr1.read_volatile() | CR1_SAIEN);
@@ -204,6 +220,10 @@ impl Sai4Pdm {
 
     /// Disable SAI4 sub-block A (stop PDM capture).
     pub fn disable(&self) {
+        // SAFETY: `self.reg` yields a pointer into the SAI4 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             let acr1 = self.reg(ACR1);
             acr1.write_volatile(acr1.read_volatile() & !CR1_SAIEN);
@@ -216,6 +236,10 @@ impl Sai4Pdm {
 
     /// Enable DMA requests for sub-block A.
     pub fn enable_dma(&self) {
+        // SAFETY: `self.reg` yields a pointer into the SAI4 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             let acr1 = self.reg(ACR1);
             acr1.write_volatile(acr1.read_volatile() | CR1_DMAEN);
@@ -224,6 +248,10 @@ impl Sai4Pdm {
 
     /// Disable DMA requests for sub-block A.
     pub fn disable_dma(&self) {
+        // SAFETY: `self.reg` yields a pointer into the SAI4 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             let acr1 = self.reg(ACR1);
             acr1.write_volatile(acr1.read_volatile() & !CR1_DMAEN);
@@ -237,6 +265,10 @@ impl Sai4Pdm {
 
     /// Check and clear overrun flag. Returns `true` if overrun occurred.
     pub fn clear_overrun(&self) -> bool {
+        // SAFETY: `self.reg` yields a pointer into the SAI4 register block (or the
+        // fixed RCC enable register), always mapped and word aligned; the access
+        // is volatile. Exclusive use of the block by this driver is a correctness,
+        // not a soundness, need.
         unsafe {
             let sr = self.reg(ASR).read_volatile();
             if sr & SR_OVRUDR != 0 {

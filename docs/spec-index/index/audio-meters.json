@@ -1737,8 +1737,8 @@
       "doc": "docs/audio-meters/10-integration.md",
       "family": "audio-meters",
       "kind": "gate",
-      "line": 147,
-      "obj_id": "docs/audio-meters/10-integration.md:gate:147",
+      "line": 162,
+      "obj_id": "docs/audio-meters/10-integration.md:gate:162",
       "text": "Rust integration test passes: builds 4 widgets, drives 480"
     },
     {
@@ -1749,8 +1749,8 @@
       "doc": "docs/audio-meters/10-integration.md",
       "family": "audio-meters",
       "kind": "gate",
-      "line": 149,
-      "obj_id": "docs/audio-meters/10-integration.md:gate:149",
+      "line": 164,
+      "obj_id": "docs/audio-meters/10-integration.md:gate:164",
       "text": "TS integration test passes: same 4-widget assembly, same"
     },
     {
@@ -1761,8 +1761,8 @@
       "doc": "docs/audio-meters/10-integration.md",
       "family": "audio-meters",
       "kind": "gate",
-      "line": 151,
-      "obj_id": "docs/audio-meters/10-integration.md:gate:151",
+      "line": 166,
+      "obj_id": "docs/audio-meters/10-integration.md:gate:166",
       "text": "Three integration recipes documented (MicCapture, AudioWorklet,"
     },
     {
@@ -1773,8 +1773,8 @@
       "doc": "docs/audio-meters/10-integration.md",
       "family": "audio-meters",
       "kind": "gate",
-      "line": 153,
-      "obj_id": "docs/audio-meters/10-integration.md:gate:153",
+      "line": 168,
+      "obj_id": "docs/audio-meters/10-integration.md:gate:168",
       "text": "Cortex-M7 cross-compile clean (recipe uses `libm::log10f`,"
     },
     {
@@ -1799,8 +1799,8 @@
       "doc": "docs/audio-meters/10-integration.md",
       "family": "audio-meters",
       "kind": "amendment",
-      "line": 194,
-      "obj_id": "docs/audio-meters/10-integration.md#2026-04-26@194",
+      "line": 209,
+      "obj_id": "docs/audio-meters/10-integration.md#2026-04-26@209",
       "text": "**2026-04-26** — Initial ratification (AM-09). Kitchen-sink"
     },
     {

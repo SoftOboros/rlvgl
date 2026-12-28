@@ -80,8 +80,8 @@ impl Usart {
     ///
     /// See [`crate::hwcore::regs::i2c::I2c::new`].
     pub const unsafe fn new(base: usize) -> Self {
-        // SAFETY: caller contract.
         Self {
+            // SAFETY: caller contract (unaliased bank, clock enabled).
             base: unsafe { MmioAddr::new(base) },
         }
     }

@@ -83,9 +83,9 @@ impl CicFilter {
 
                     // Comb stages (differentiators)
                     let mut val = self.integrators[2];
-                    for stage in 0..3 {
-                        let prev = self.combs[stage];
-                        self.combs[stage] = val;
+                    for comb in self.combs.iter_mut() {
+                        let prev = *comb;
+                        *comb = val;
                         val = val.wrapping_sub(prev);
                     }
 

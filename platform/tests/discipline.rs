@@ -66,8 +66,11 @@ const RULES: &[Rule] = &[
         id: "static_mut",
         description: "static mut outside hwcore/isr.rs",
         matcher: |line| {
-            // Match the keyword pair anywhere in code (comment-stripped already).
-            line.contains("static mut ")
+            // Match a `static mut` item anywhere in code (comment-stripped
+            // already), but not the reference type `&'static mut T`, whose
+            // lifetime also spells `static mut` (DISCO ERRATA-004).
+            line.match_indices("static mut ")
+                .any(|(at, _)| !line[..at].ends_with('\''))
         },
         whitelist: &["platform/src/hwcore/isr.rs"],
     },
@@ -225,7 +228,8 @@ const BASELINE: &[(&str, &str)] = &[
     //  - cm4_main.rs / ipc.rs static muts are CM7↔CM4 inter-core IPC
     //    queues (different concurrency model from ISR rings).
     //  - disco-sim crawl_buffers.rs uses `&'static mut [u8]` slice
-    //    return types (false-positive of the regex).
+    //    return types (a false positive of the old matcher; the matcher
+    //    now skips `'static mut`, see `static_mut_rule_*` below).
     //
     // ── raw_dcache (DCB-00 §9 INV-D8) ──────────────────────────────
     //
@@ -268,6 +272,22 @@ const BASELINE: &[(&str, &str)] = &[
 ];
 
 // ─── Test entry point ───────────────────────────────────────────────────
+
+#[test]
+fn static_mut_rule_ignores_static_lifetime_references() {
+    let rule = RULES.iter().find(|r| r.id == "static_mut").unwrap();
+    // Real `static mut` items stay violations (negative control).
+    assert!((rule.matcher)("static mut COUNTER: u32 = 0;"));
+    assert!((rule.matcher)("    pub static mut BUF: [u8; 4] = [0; 4];"));
+    assert!((rule.matcher)(
+        "fn f(x: &'static mut [u8]) { static mut Y: u8 = 0; }"
+    ));
+    // `&'static mut T` is a reference type, not a `static mut` item.
+    assert!(!(rule.matcher)(
+        "    bufs: Option<[&'static mut [u16]; 2]>,"
+    ));
+    assert!(!(rule.matcher)("        pdm_buf0: &'static mut [u16],"));
+}
 
 #[test]
 fn discipline() {

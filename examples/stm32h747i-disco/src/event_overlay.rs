@@ -286,14 +286,20 @@ impl EventOverlay {
         };
         sync.note_start();
         sync.dma2d_active();
-        dma2d.start_blend_a8_color(
-            A8_BUF as *const u8,
-            A8_WIDTH,
-            A8_HEIGHT,
-            TEXT_FG,
-            dst,
-            self.fb_w * BPP,
-        );
+        // SAFETY: `A8_BUF` is the fixed D2 SRAM text layer (`A8_SIZE` bytes, at
+        // least `A8_WIDTH * A8_HEIGHT`); `dst` is the text-layer rows of the back buffer,
+        // whose stride is `fb_w * BPP`. The stage moves to `Stage::WaitBlend`, which polls
+        // `is_in_flight()` before either buffer is touched again.
+        unsafe {
+            dma2d.start_blend_a8_color(
+                A8_BUF as *const u8,
+                A8_WIDTH,
+                A8_HEIGHT,
+                TEXT_FG,
+                dst,
+                self.fb_w * BPP,
+            )
+        };
         self.stage = Stage::WaitBlend;
         StepResult::Pending
     }

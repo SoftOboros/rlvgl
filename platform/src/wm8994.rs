@@ -33,6 +33,9 @@
 //! comments for the load-bearing bench-iteration history that informed each
 //! register write.
 
+// Register offsets and fields are spelled out, zeros included, to mirror the
+// reference manual one-to-one.
+#![allow(clippy::identity_op)]
 use embedded_hal::i2c::{I2c, SevenBitAddress};
 
 // ---------------------------------------------------------------------------
@@ -519,8 +522,8 @@ where
     /// data line (sub-block B's SD on the H747I-DISCO wiring) at the
     /// configured Fs. The caller is responsible for starting SAI1 RX.
     ///
-    /// The implementation also brings up the AIF1DAC + DAC1L/R + MIXOUT
-    /// + HPOUT1 path so the headphone jack drives audio derived from
+    /// The implementation also brings up the AIF1DAC, DAC1L/R, MIXOUT and
+    /// HPOUT1 path so the headphone jack drives audio derived from
     /// the codec digital sidetone (ADCL/R → DAC1L/R) plus any AIF1DAC
     /// data the SAI1 TX side feeds in. This makes the live record path
     /// audible at CN11 without requiring a separate `init_playback`
@@ -1200,7 +1203,7 @@ where
         //   K = fractional part scaled to 16 bits = (remainder * 65536) / Fref
         let nk_x = (fll_output as u64) * (fll_fratio as u64);
         let n = (nk_x / mclk_hz as u64) as u16;
-        let remainder = (nk_x % mclk_hz as u64) as u64;
+        let remainder = nk_x % mclk_hz as u64;
         let k = ((remainder * 65536) / mclk_hz as u64) as u16;
 
         // FLL1_CTRL_2: N value, prescaler off

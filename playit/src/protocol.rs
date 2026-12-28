@@ -84,17 +84,18 @@ fn parse_key(bytes: &[u8]) -> Option<KeySpec> {
         "ArrowRight" | "Right" => KeySpec::ArrowRight,
         _ => {
             // F1–F12
-            if s.len() >= 2 && s.as_bytes()[0] == b'F' {
-                if let Ok(n) = s[1..].parse::<u8>() {
-                    return Some(KeySpec::Function(n));
-                }
+            if s.len() >= 2
+                && s.as_bytes()[0] == b'F'
+                && let Ok(n) = s[1..].parse::<u8>()
+            {
+                return Some(KeySpec::Function(n));
             }
             // Single character
             let mut chars = s.chars();
-            if let Some(c) = chars.next() {
-                if chars.next().is_none() {
-                    return Some(KeySpec::Character(c));
-                }
+            if let Some(c) = chars.next()
+                && chars.next().is_none()
+            {
+                return Some(KeySpec::Character(c));
             }
             return None;
         }

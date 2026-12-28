@@ -75,14 +75,16 @@ impl<T: Copy> Wo<T> {
     }
 }
 
-// Field wrappers are not `Sync` by default because of `UnsafeCell`. The
+// SAFETY: Field wrappers are not `Sync` by default because of `UnsafeCell`. The
 // register blocks they live in are wrapped by `MmioAddr<T>` whose
 // construction contract asserts unaliased MMIO ownership; that handle
 // is the synchronization boundary. Within a register block, `&self`
 // volatile access from multiple contexts (ISR + main) is the standard
 // pattern and is safe under the volatile-access ordering rules.
 unsafe impl<T: Copy + Sync> Sync for Rw<T> {}
+// SAFETY: as for `Rw<T>` above; `Ro` only reads.
 unsafe impl<T: Copy + Sync> Sync for Ro<T> {}
+// SAFETY: as for `Rw<T>` above; `Wo` only writes.
 unsafe impl<T: Copy + Sync> Sync for Wo<T> {}
 
 #[cfg(test)]

@@ -9,6 +9,9 @@
 //!
 //! Register definitions from RM0399 Rev 4, Section 17.6 (BDMA) and 18.6 (DMAMUX2).
 
+// Register offsets and fields are spelled out, zeros included, to mirror the
+// reference manual one-to-one.
+#![allow(clippy::identity_op)]
 // ---------------------------------------------------------------------------
 // BDMA register addresses (base 0x5802_5400)
 // ---------------------------------------------------------------------------
@@ -89,12 +92,16 @@ pub struct BdmaSai4Rx {
 
 impl BdmaSai4Rx {
     /// Create a new (unconfigured) driver instance.
+    #[allow(clippy::new_without_default)] // a driver handle is created explicitly
     pub fn new() -> Self {
         Self { ndtr: 0 }
     }
 
     /// Enable the BDMA peripheral clock.
     pub fn enable_clock(&self) {
+        // SAFETY: volatile access to BDMA channel 1 (or RCC AHB4ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the channel by this driver is a correctness, not a soundness, need.
         unsafe {
             let reg = RCC_AHB4ENR as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             reg.write_volatile(reg.read_volatile() | (1 << 21)); // bit 21 = BDMAEN
@@ -107,7 +114,16 @@ impl BdmaSai4Rx {
     /// - `periph_addr`: SAI4_A data register address
     /// - `buf0`, `buf1`: pointers to SRAM4 buffers (must be in `0x3800_xxxx`)
     /// - `buf_bytes`: size of each buffer in bytes (must be even; transfers are 16-bit)
-    pub fn configure(
+    ///
+    /// # Safety
+    ///
+    /// `buf0` and `buf1` must each be valid for writes of `buf_bytes` bytes,
+    /// 2-byte aligned and in SRAM4 (the only memory BDMA reaches). They must
+    /// stay valid until [`Self::stop`] returns, and while the channel runs the
+    /// CPU may read only the bank the engine is not targeting
+    /// ([`Self::current_target`]). `periph_addr` must be the SAI4 data register
+    /// (`Sai4Pdm::data_register_addr`). DISCO ERRATA-004 item A.
+    pub unsafe fn configure(
         &mut self,
         periph_addr: u32,
         buf0: *mut u16,
@@ -117,6 +133,9 @@ impl BdmaSai4Rx {
         let transfers = (buf_bytes / 2) as u16;
         self.ndtr = transfers;
 
+        // SAFETY: volatile writes to BDMA channel 1 and DMAMUX2 registers at their
+        // fixed RM0399 addresses. The buffer and peripheral addresses programmed
+        // here are guaranteed by this fn's `# Safety` contract.
         unsafe {
             // Disable channel
             let ccr = CH1_CCR as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
@@ -160,6 +179,9 @@ impl BdmaSai4Rx {
 
     /// Start BDMA transfer.
     pub fn start(&self) {
+        // SAFETY: volatile access to BDMA channel 1 (or RCC AHB4ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the channel by this driver is a correctness, not a soundness, need.
         unsafe {
             let ccr = CH1_CCR as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             ccr.write_volatile(ccr.read_volatile() | CCR_EN);
@@ -168,6 +190,9 @@ impl BdmaSai4Rx {
 
     /// Stop BDMA transfer.
     pub fn stop(&self) {
+        // SAFETY: volatile access to BDMA channel 1 (or RCC AHB4ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the channel by this driver is a correctness, not a soundness, need.
         unsafe {
             let ccr = CH1_CCR as *mut u32; // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             ccr.write_volatile(ccr.read_volatile() & !CCR_EN);
@@ -181,6 +206,9 @@ impl BdmaSai4Rx {
 
     /// Returns which buffer the BDMA is currently writing to (0 or 1).
     pub fn current_target(&self) -> u8 {
+        // SAFETY: volatile access to BDMA channel 1 (or RCC AHB4ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the channel by this driver is a correctness, not a soundness, need.
         unsafe {
             let ccr = (CH1_CCR as *const u32).read_volatile(); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
             if ccr & CCR_CT != 0 { 1 } else { 0 }
@@ -189,16 +217,21 @@ impl BdmaSai4Rx {
 
     /// Returns `true` if the transfer-complete flag is set.
     pub fn transfer_complete(&self) -> bool {
+        // SAFETY: volatile read of the BDMA ISR register at its fixed address.
         unsafe { (BDMA_ISR as *const u32).read_volatile() & ISR_TCIF1 != 0 } // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
     }
 
     /// Returns `true` if the half-transfer flag is set.
     pub fn half_transfer(&self) -> bool {
+        // SAFETY: volatile read of the BDMA ISR register at its fixed address.
         unsafe { (BDMA_ISR as *const u32).read_volatile() & ISR_HTIF1 != 0 } // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
     }
 
     /// Clear the transfer-complete flag.
     pub fn clear_transfer_complete(&self) {
+        // SAFETY: volatile access to BDMA channel 1 (or RCC AHB4ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the channel by this driver is a correctness, not a soundness, need.
         unsafe {
             (BDMA_IFCR as *mut u32).write_volatile(ISR_TCIF1); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         }
@@ -206,6 +239,9 @@ impl BdmaSai4Rx {
 
     /// Clear the half-transfer flag.
     pub fn clear_half_transfer(&self) {
+        // SAFETY: volatile access to BDMA channel 1 (or RCC AHB4ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the channel by this driver is a correctness, not a soundness, need.
         unsafe {
             (BDMA_IFCR as *mut u32).write_volatile(ISR_HTIF1); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         }
@@ -213,6 +249,9 @@ impl BdmaSai4Rx {
 
     /// Clear all channel 1 flags.
     pub fn clear_all_flags(&self) {
+        // SAFETY: volatile access to BDMA channel 1 (or RCC AHB4ENR) registers at
+        // their fixed RM0399 addresses: always mapped and word aligned. Exclusive
+        // use of the channel by this driver is a correctness, not a soundness, need.
         unsafe {
             (BDMA_IFCR as *mut u32).write_volatile(IFCR_ALL_CH1); // rlvgl-discipline: allow(raw_addr_cast) allow(raw_mmio_cast)
         }

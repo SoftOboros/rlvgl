@@ -1,6 +1,6 @@
 [package]
 name = "rlvgl-playit"
-version = "0.2.4"
+version = "0.2.5"
 authors = ["Ira Abbott <ira@softobotos.com>"]
 edition = "2024"
 license = "MIT"
@@ -12,7 +12,7 @@ documentation = "https://docs.rs/rlvgl-playit"
 keywords = ["embedded", "testing", "ui", "no_std", "automation"]
 categories = ["embedded", "development-tools::testing", "no-std"]
 publish = true
-rust-version = "1.85"
+rust-version = "1.88"
 
 [dependencies]
 rlvgl-core = { path = "../core", version = "0.2.4", default-features = false }

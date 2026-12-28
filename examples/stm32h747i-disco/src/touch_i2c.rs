@@ -57,6 +57,9 @@ impl RawTouchSample {
 
 /// Write a single FT5336 register via I2C4.
 unsafe fn write_reg(reg: u8, val: u8) {
+    // SAFETY: calls `i2c4_wait`, which needs exclusive use of I2C4; this module owns I2C4 on
+    // the FreeRTOS path (see `I2C4`), and its transactions are issued from the touch task one
+    // at a time.
     unsafe {
         I2C4.regs()
             .icr
@@ -84,6 +87,8 @@ unsafe fn write_reg(reg: u8, val: u8) {
 /// Note: CTRL may auto-revert to monitor mode; touch_task periodic
 /// re-check handles this.
 pub unsafe fn init_ctrl() {
+    // SAFETY: `write_reg` needs exclusive I2C4 use; `init_ctrl` runs from the touch task
+    // before it starts polling, so no other transaction is in flight.
     unsafe {
         write_reg(0x86, 0x00); // CTRL = keep active (not monitor)
     }
@@ -92,13 +97,13 @@ pub unsafe fn init_ctrl() {
 /// Non-blocking check: is PK7 (FT5336 INT) currently asserted low?
 #[inline]
 pub fn int_asserted() -> bool {
-    unsafe { GPIOK.regs().idr.read() & (1 << 7) == 0 }
+    GPIOK.regs().idr.read() & (1 << 7) == 0
 }
 
 /// Wait for bit `bit` in I2C4_ISR with NACK detection and timeout.
 #[inline]
 unsafe fn i2c4_wait(bit: u32) -> bool {
-    unsafe {
+    {
         for _ in 0..I2C_TIMEOUT {
             let isr = I2C4.regs().isr.read();
             if isr & (1 << 4) != 0 {
@@ -117,7 +122,7 @@ unsafe fn i2c4_wait(bit: u32) -> bool {
 /// Soft-reset I2C4 by toggling PE (Peripheral Enable) in CR1.
 /// Clears any stuck bus state from a failed transaction.
 pub unsafe fn i2c4_bus_recover() {
-    unsafe {
+    {
         let cr1 = I2C4.regs().cr1.read();
         I2C4.regs().cr1.write(cr1 & !1u32); // PE=0
         for _ in 0..10_000u32 {
@@ -133,6 +138,8 @@ pub unsafe fn i2c4_bus_recover() {
 /// Read one register from the FT5336 via I2C4.
 /// Returns `None` on timeout or NACK.
 pub unsafe fn read_reg(reg: u8) -> Option<u8> {
+    // SAFETY: as for `write_reg`: exclusive I2C4 use, one transaction at a time from the touch
+    // task.
     unsafe {
         I2C4.regs()
             .icr
@@ -175,6 +182,8 @@ pub unsafe fn read_reg(reg: u8) -> Option<u8> {
 /// called. In practice that is handled by the bare-metal init path in
 /// `main.rs` before the FreeRTOS scheduler starts.
 pub unsafe fn read_sample() -> RawTouchSample {
+    // SAFETY: as for `write_reg`: exclusive I2C4 use, one transaction at a time from the touch
+    // task.
     unsafe {
         // Clear stale status flags from any prior aborted transaction.
         // STOPCF=5, NACKCF=4, BERRCF=8, ARLOCF=9, OVRCF=10.
@@ -264,6 +273,9 @@ pub fn set_i2c4_sem(sem: *mut core::ffi::c_void) {
 /// # Safety
 /// Must not be called while a previous transaction is in flight.
 pub unsafe fn i2c4_irq_start(reg: u8, len: usize) {
+    // SAFETY: the `ISR_*` statics are shared only with `i2c4_ev_handler`. The caller
+    // guarantees no transaction is in flight (this fn's `# Safety`), so the I2C4 event
+    // interrupt cannot touch them until the START issued below arms it.
     unsafe {
         let n = len.min(31);
         ISR_REG = reg;
@@ -298,6 +310,9 @@ pub unsafe fn i2c4_irq_start(reg: u8, len: usize) {
 /// # Safety
 /// Must be called from a FreeRTOS task context after `i2c4_irq_start`.
 pub unsafe fn i2c4_irq_wait() -> Option<&'static [u8]> {
+    // SAFETY: blocks on the FreeRTOS semaphore the ISR gives when the transaction ends; after
+    // that the ISR is idle, so reading `ISR_OK`/`ISR_IDX`/`ISR_BUF` cannot race it (this fn's
+    // `# Safety`: task context, after `i2c4_irq_start`).
     unsafe {
         let sem = I2C4_DONE_SEM.load(core::sync::atomic::Ordering::Acquire);
         if sem.is_null() {
@@ -324,6 +339,8 @@ pub unsafe fn i2c4_irq_wait() -> Option<&'static [u8]> {
 /// Interrupt-driven read of 31 bytes from register 0x02, parsed as
 /// a multi-touch sample. Drop-in replacement for `read_sample()`.
 pub unsafe fn read_sample_irq() -> RawTouchSample {
+    // SAFETY: starts one transaction and waits for it from the touch task, which is what
+    // `i2c4_irq_start` and `i2c4_irq_wait` require.
     unsafe {
         i2c4_irq_start(0x02, 31);
         let Some(buf) = i2c4_irq_wait() else {
@@ -349,6 +366,9 @@ pub unsafe fn read_sample_irq() -> RawTouchSample {
 /// # Safety
 /// Must be called from ISR context only.
 pub unsafe fn i2c4_ev_handler() {
+    // SAFETY: runs only in the I2C4 event ISR (this fn's `# Safety`); the task writes the
+    // `ISR_*` statics only while no transaction is in flight, so during one the ISR is their
+    // sole user.
     unsafe {
         let isr = I2C4.regs().isr.read();
 
@@ -419,6 +439,8 @@ pub unsafe fn i2c4_ev_handler() {
 }
 
 unsafe fn give_i2c4_sem() {
+    // SAFETY: `sem` is the handle `freertos_entry::start` created and stored once in
+    // `I2C4_DONE_SEM`; `rlvgl_sem_give_from_isr` is the ISR-safe give for it.
     unsafe {
         let sem = I2C4_DONE_SEM.load(core::sync::atomic::Ordering::Relaxed);
         if !sem.is_null() {

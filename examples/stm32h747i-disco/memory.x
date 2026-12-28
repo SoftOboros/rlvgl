@@ -10,13 +10,22 @@ MEMORY
   FLASH : ORIGIN = 0x08000000, LENGTH = 1024K  /* Bank 1 (CM7 only) */
   /* STM32H747 CM7 DTCM RAM = 128K at 0x2000_0000 */
   RAM   : ORIGIN = 0x20000000, LENGTH = 128K
-  /* D1 AXI SRAM total 512K @ 0x2400_0000: split 3/4:1/4 between CM7 and CM4 */
-  D1_CM7  : ORIGIN = 0x24000000, LENGTH = 384K
-  D1_CM4  : ORIGIN = 0x24060000, LENGTH = 128K
+  /* D1 AXI SRAM total 512K @ 0x2400_0000: split 3/4:1/4 between CM7 and CM4.
+   * CM4's quarter excludes D1_DIAG, where rlvgl-platform's DISCO module writes
+   * LTDC/DSI diagnostics at fixed addresses (DISCO ERRATA-006). */
+  D1_CM7    : ORIGIN = 0x24000000, LENGTH = 384K
+  D1_CM4    : ORIGIN = 0x24060000, LENGTH = 64K
+  D1_DIAG   : ORIGIN = 0x24070000, LENGTH = 512
+  D1_CM4_HI : ORIGIN = 0x24070200, LENGTH = 65024
   /* Reserve a 1K cross-core mailbox in D2 SRAM3 for CM7<->CM4 */
   MAILBOX : ORIGIN = 0x30047000, LENGTH = 1K
-  /* D3 SRAM4 (64K) is owned by CM4 for low-power retention; declared for visibility */
-  D3_CM4  : ORIGIN = 0x38000000, LENGTH = 64K
+  /* D3 SRAM4 (64K): CM7 owns the first 8K at the addresses its code and probe
+   * tooling use (DISCO ERRATA-006); CM4 owns the rest for retention. */
+  D3_TELEM   : ORIGIN = 0x38000000, LENGTH = 2K   /* CM7 debug breadcrumbs */
+  D3_DMA     : ORIGIN = 0x38000800, LENGTH = 2K   /* BDMA PDM banks (.sram4_dma) */
+  D3_SCRATCH : ORIGIN = 0x38001000, LENGTH = 3K   /* PCM scratch (.sram4_scratch) */
+  D3_STATS   : ORIGIN = 0x38001C00, LENGTH = 1K   /* CPU statistics (cpu_stats.rs) */
+  D3_CM4     : ORIGIN = 0x38002000, LENGTH = 56K
   /* External QSPI flash (MT25TL01G Bank 1, 64 MB) memory-mapped via QUADSPI */
   QSPI_FLASH : ORIGIN = 0x90000000, LENGTH = 64M
   /* External SDRAM connected via FMC Bank1 (32 MB typical on H747I-DISCO) */
@@ -75,4 +84,20 @@ SECTIONS
   {
     *(.rlvgl_blit_scratch .rlvgl_blit_scratch.*)
   } > D1_CM7
+
+  /* CM7-owned SRAM4 buffers, handed out once through ClaimOnce
+   * (examples/stm32h747i-disco/src/sram4.rs, DISCO ERRATA-006). */
+  .sram4_dma (NOLOAD) : ALIGN(4)
+  {
+    *(.sram4_dma .sram4_dma.*)
+  } > D3_DMA
+
+  .sram4_scratch (NOLOAD) : ALIGN(4)
+  {
+    *(.sram4_scratch .sram4_scratch.*)
+  } > D3_SCRATCH
 } INSERT AFTER .uninit;
+
+/* Keep the documented addresses: probe tooling and earlier firmware use them. */
+ASSERT(SIZEOF(.sram4_dma) == 0 || ADDR(.sram4_dma) == 0x38000800, "PDM banks must start at 0x3800_0800");
+ASSERT(SIZEOF(.sram4_scratch) == 0 || ADDR(.sram4_scratch) == 0x38001000, "PCM scratch must start at 0x3800_1000");

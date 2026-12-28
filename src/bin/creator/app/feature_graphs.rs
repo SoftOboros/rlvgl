@@ -646,9 +646,10 @@ static H747_FREERTOS: ProngTemplate = ProngTemplate {
 //   (`freertos` is replaced by `zephyr`; `adapted_cmd` is omitted —
 //   the zephyr port uses video-mode DSI by default per the
 //   `disco-zephyr-guide`).
-// - `zephyr` feature expands to `[]` in the reference Cargo.toml
-//   (the staticlib emit / nested west project layout is what
-//   activates the prong; the Cargo feature is just a marker).
+// - `zephyr` feature expands to `["rlvgl-platform/zephyr"]` in the
+//   reference Cargo.toml. The forward makes the platform send a
+//   single panel reset pulse (DISCO ERRATA-003); the staticlib emit /
+//   nested west project layout is what activates the prong.
 // - The orchestrator emits `[lib] crate-type = ["staticlib"]` for
 //   the zephyr prong (already handled by `emit_cargo_toml`); the
 //   `bin_required_features` is irrelevant on staticlib but kept
@@ -660,7 +661,7 @@ static H747_ZEPHYR: ProngTemplate = ProngTemplate {
     build_deps: &[],
     feature_expansions: &[
         ("cm7", H747_CM7_EXPANSION),
-        ("zephyr", &[]),
+        ("zephyr", &["rlvgl-platform/zephyr"]),
         ("dma2d", &["rlvgl-platform/dma2d"]),
         ("splash", &["rlvgl-platform/splash"]),
         ("desktop", &[]),

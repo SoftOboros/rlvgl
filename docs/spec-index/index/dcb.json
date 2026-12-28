@@ -1,5 +1,5 @@
 {
-  "edge_count": 134,
+  "edge_count": 135,
   "edges": [
     {
       "edge_type": "cites",
@@ -578,6 +578,13 @@
     {
       "edge_type": "cites",
       "kind_provenance": "inferred",
+      "line": 1315,
+      "source": "docs/concepts/DCB-00-CONCEPTS.md",
+      "target": "EOQ-005-ERRATA-004"
+    },
+    {
+      "edge_type": "cites",
+      "kind_provenance": "inferred",
       "line": 4,
       "source": "docs/concepts/DCB-01b-A.md",
       "target": "INV-D15"
@@ -942,11 +949,11 @@
   ],
   "family": "dcb",
   "kind_counts": {
-    "amendment": 24,
+    "amendment": 25,
     "invariant": 16,
     "term": 16
   },
-  "object_count": 56,
+  "object_count": 57,
   "objects": [
     {
       "attrs": {
@@ -1611,6 +1618,32 @@
       "line": 1194,
       "obj_id": "docs/concepts/DCB-00-CONCEPTS.md#2026-05-03@1194",
       "text": "**2026-05-03 — DCB-04-B resolution: Option C (closure"
+    },
+    {
+      "attrs": {
+        "author": null,
+        "change_kind": null,
+        "chronological_rank": 11,
+        "commits": null,
+        "conformant_change_kind": null,
+        "conformant_status": null,
+        "date": "2026-11-14",
+        "doc_entries_out_of_order": false,
+        "field_provenance": "inferred",
+        "has_rationale": false,
+        "rationale_required": null,
+        "rev": null,
+        "shape": "legacy-bullet",
+        "status": null,
+        "summary": "**2026-11-14 — DCB-00i: bounds and source contract for the typed",
+        "touches": null
+      },
+      "doc": "docs/concepts/DCB-00-CONCEPTS.md",
+      "family": "dcb",
+      "kind": "amendment",
+      "line": 1313,
+      "obj_id": "docs/concepts/DCB-00-CONCEPTS.md#2026-11-14@1313",
+      "text": "**2026-11-14 — DCB-00i: bounds and source contract for the typed"
     },
     {
       "attrs": {

@@ -24,6 +24,8 @@ jobs:
       workflow_sha: ${{ steps.nightly.outputs.workflow_sha }}
       manifest_sha256: ${{ steps.nightly.outputs.manifest_sha256 }}
       artifact_id: ${{ steps.nightly_artifact.outputs.artifact-id }}
+      stable_manifest_sha256: ${{ steps.stable.outputs.manifest_sha256 }}
+      stable_artifact_id: ${{ steps.stable_artifact.outputs.artifact-id }}
 
     steps:
       - uses: actions/checkout@v4
@@ -48,6 +50,23 @@ jobs:
             ${{ runner.temp }}/rlvgl-nightly-cohort/channel-rust-nightly.toml
             ${{ runner.temp }}/rlvgl-nightly-cohort/cohort.json
           if-no-files-found: error
+      - name: Resolve immutable current stable cohort
+        id: stable
+        shell: bash
+        run: |
+          bash scripts/setup-ci-env.sh resolve --channel stable \
+            --output-dir "$RUNNER_TEMP/rlvgl-stable-cohort" \
+            --source-sha "$(git rev-parse HEAD)" \
+            --workflow-sha "$(git rev-parse HEAD)"
+      - name: Retain immutable stable cohort
+        id: stable_artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stable-cohort-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rlvgl-stable-cohort/channel-rust-stable.toml
+            ${{ runner.temp }}/rlvgl-stable-cohort/cohort.json
+          if-no-files-found: error
   gate-p:
     needs: resolve-release
     uses: ./.github/workflows/gate-p-shards.yml
@@ -56,3 +75,5 @@ jobs:
       workflow_sha: ${{ needs.resolve-release.outputs.workflow_sha }}
       nightly_artifact_id: ${{ needs.resolve-release.outputs.artifact_id }}
       manifest_sha256: ${{ needs.resolve-release.outputs.manifest_sha256 }}
+      stable_artifact_id: ${{ needs.resolve-release.outputs.stable_artifact_id }}
+      stable_manifest_sha256: ${{ needs.resolve-release.outputs.stable_manifest_sha256 }}

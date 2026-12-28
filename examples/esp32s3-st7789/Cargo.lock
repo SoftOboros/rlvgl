@@ -1269,7 +1269,7 @@ dependencies = [
 
 [[package]]
 name = "rlvgl-platform"
-version = "0.2.8"
+version = "0.3.0"
 dependencies = [
  "bitflags",
  "display-interface",
@@ -1282,7 +1282,7 @@ dependencies = [
 
 [[package]]
 name = "rlvgl-widgets"
-version = "0.2.7"
+version = "0.3.0"
 dependencies = [
  "libm",
  "rlvgl-audio-meters-core",

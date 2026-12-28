@@ -21,7 +21,7 @@ Invalidation: [LPAR-03-INVALIDATION-DISPLAY.md](LPAR-03-INVALIDATION-DISPLAY.md)
 | Existing decode plugins | `core/src/plugins/{png,jpeg,gif,apng,qrcode}.rs`, `core/src/plugins/fatfs.rs` | These plugins convert source bytes to pixel data. LPAR-09 owns source lookup; the plugins are CONSUMED by LPAR-09 after bytes are retrieved from a source, not replaced. |
 | LVGL filesystem reference | `lvgl/src/misc/lv_fs.c`, `lv_fs.h` @ LPAR-01 §2 pin | Source reference for drive-letter semantics, `lv_fs_drv_t` registration, and `lv_image_src_t` source-type enum (`LV_IMAGE_SRC_VARIABLE`, `LV_IMAGE_SRC_FILE`, `LV_IMAGE_SRC_SYMBOL`). Rust API differs where documented. |
 | LVGL image decoder reference | `lvgl/src/draw/lv_image_decoder.h` @ LPAR-01 §2 pin | Reference for the open/get-area/close decoder lifecycle and `lv_image_cache_data_t` cache key. LPAR-09 maps these concepts onto the Rust plugin model. |
-| BlockDevice implementors | `platform/src/stm32h747i_disco_sd.rs` (`DiscoSdBlockDevice`), `fs-sim/src/lib.rs` (`SimBlockDevice`) | These are the two concrete `BlockDevice` implementations; both import from `rlvgl_core::fs`. The FATFS adapter (`platform/src/sd_fatfs_adapter.rs`) wraps a `&mut BlockDevice` for the `fatfs` crate. LPAR-09 MUST NOT break these call sites. |
+| BlockDevice implementors | `platform/src/stm32h747i_disco_sd.rs` (`DiscoSdBlockDevice`), `fs-sim/src/lib.rs` (`SimBlockDevice`) | These are the two concrete `BlockDevice` implementations; both import from `rlvgl_core::fs`. LPAR-09 MUST NOT break these call sites. |
 | `no_std + alloc` contract | `core/` crate manifest, `core/src/lib.rs:12` | `core/` is `no_std` by default; the `fs` feature is a compile-time opt-in. All new `core/` types in LPAR-09 MUST compile under `no_std + alloc`. Host-filesystem / simulator sources MUST be gated behind `std` or a named feature. |
 | Invalidation planner | `core/src/invalidation.rs`, LPAR-03 §7 | Deferred asset loads that change visible pixels (decoded image becomes available) MUST report dirty rects through `InvalidationList`. LPAR-09 introduces no second repaint path. |
 
@@ -69,6 +69,8 @@ wired to a concrete source implementation above the `BlockDevice` level.
 `platform/src/sd_fatfs_adapter.rs:18` imports only `BlockDevice` from
 `rlvgl_core::fs`. `fs-sim/src/lib.rs:12` imports only `BlockDevice` and
 `FsError`. Neither crate creates an `AssetSource` or an `AssetManager`.
+(The adapter is withdrawn as existing code: it never compiled and is removed
+from `rlvgl-platform` in 0.3.0. See §15, 2026-12-24 and 2026-12-26.)
 
 The practical asset path in the current tree is: `include_bytes!` for embedded
 static assets (found in `examples/stm32h747i-disco/assets/disco-assets/src/lib.rs`,
@@ -80,9 +82,10 @@ image — bypassing `AssetSource` entirely. The `AssetSource` trait was intended
 to sit above these but has never been instantiated.
 
 LPAR-09 is primarily a **reconciliation and wiring** phase: the plumbing
-exists at the bottom (`BlockDevice`, `FatfsBlockStream`, `SimBlockDevice`,
-`mount_and_list_assets`); the upper connection to `AssetSource` and the bridge
-into `ImageDescriptor` are what is missing.
+exists at the bottom (`BlockDevice`, `SimBlockDevice`; the `FatfsBlockStream`
+and `mount_and_list_assets` named here at ratification are withdrawn, §15,
+2026-12-24); the upper connection to `AssetSource` and the bridge into
+`ImageDescriptor` are what is missing.
 
 ### 2.2 No `ImageData::Asset` variant bridges source lookup to the image pipeline
 
@@ -133,13 +136,13 @@ source type or requiring a runtime string prefix.
 | **`AssetSource`** | As defined in `core/src/fs.rs:64`; used without modification. The canonical source trait over which LPAR-09 lays the path-addressing and source-kind model. | `core/src/fs.rs` (existing) |
 | **`AssetRead`** | As defined in `core/src/fs.rs:49`; used without modification. Streaming byte reader with `read`, `seek`, `len`. | `core/src/fs.rs` (existing) |
 | **`AssetManager<S>`** | As defined in `core/src/fs.rs:87`; extended. Typed loading helper that wraps an `AssetSource`. LPAR-09 adds image-load and font-load helpers to it. | `core/src/fs.rs` (existing), extended by LPAR-09 |
-| **`BlockDevice`** | As defined in `core/src/fs.rs:22`; used without modification. Sector-based block storage; consumed by `FatfsBlockStream` to reach a FAT volume. | `core/src/fs.rs` (existing) |
+| **`BlockDevice`** | As defined in `core/src/fs.rs:22`; used without modification. Sector-based block storage; consumed by `FatfsAssetSource` to reach a FAT volume (§5.E; the `FatfsBlockStream` named here before is withdrawn, §15, 2026-12-24). | `core/src/fs.rs` (existing) |
 | **Source kind** | One of four compile-time-distinct asset source categories: `Embedded`, `Fatfs`, `Simulator`, `Memory`. See §5.B. | LPAR-09 |
 | **`AssetPath`** | A typed value that names an asset within a specific source kind: `AssetPath::Embedded(&str)`, `AssetPath::Fatfs(&str)`, `AssetPath::Sim(&str)` (std-gated), `AssetPath::Memory(&str)`. The drive-letter dispatch analog for Rust. See §5.B. | LPAR-09 |
 | **`AssetHandle`** | An opaque token combining a `CacheHandle` (LPAR-08) and an `AssetPath`, representing a source-backed image that has been registered with the cache but whose decoded pixels may or may not be present. Added as `ImageData::Asset(AssetHandle)` variant. See §5.C. | LPAR-09 |
 | **`ImageData::Asset`** | The reserved `#[non_exhaustive]` variant of `core::image::ImageData` that holds an `AssetHandle`. LPAR-08 mandated its existence as owned by LPAR-09; adding it requires a LPAR-08 §15 Standards Action amendment. | LPAR-09 (addition); LPAR-08 (registration gatekeeper) |
 | **Embedded source** | Static asset bytes linked into the binary via `include_bytes!`. Lookup is a `match` on a `&str` symbol name against a static table generated at build time. Infallible once compiled; `AssetError` cannot occur. | LPAR-09 |
-| **FATFS source** | Assets on a FAT volume reached through `BlockDevice` + `FatfsBlockStream` + `fatfs` crate. Fallible (device errors, file-not-found). `no_std + alloc`, gated behind the `fatfs` feature. | LPAR-09 |
+| **FATFS source** | Assets on a FAT volume reached through `BlockDevice` and a stream that `FatfsAssetSource` owns. Fallible (device errors, file-not-found). Whether it builds without `std` is not decided (§5.G). Gated behind the `fatfs` feature. | LPAR-09 |
 | **Simulator source** | Assets on the host filesystem, resolved via `std::fs::File`. Fallible. `std`-only; gated behind a `sim` or `std` feature. Intended for simulator builds only. | LPAR-09 |
 | **Memory source** | Assets in a statically or heap-allocated `&[(name, &[u8])]` map. Useful for in-test asset injection and for RAM-resident pre-loaded content. `no_std + alloc`. | LPAR-09 |
 | **`ImageCache` concrete** | The concrete `no_std + alloc` implementation of `ImageCache<'a>` from LPAR-08: a fixed-size LRU ring buffer keyed by `CacheHandle`, evicting the least-recently-used decoded entry when full. | LPAR-09 |
@@ -154,7 +157,7 @@ source type or requiring a runtime string prefix.
 | `FsError`, `BlockDevice`, `AssetError`, `AssetRead`, `AssetSource`, `AssetIter`, `AssetManager<S>` | `core/src/fs.rs` (existing; LPAR-09 extends `AssetManager`) |
 | `SimBlockDevice` (block-device over host file) | `fs-sim/src/lib.rs` |
 | `DiscoSdBlockDevice` (SDMMC block device) | `platform/src/stm32h747i_disco_sd.rs` |
-| `FatfsBlockStream` + `mount_and_list_assets` (fatfs adapter) | `platform/src/sd_fatfs_adapter.rs` |
+| `FatfsBlockStream` + `mount_and_list_assets` (fatfs adapter) | Withdrawn (§15, 2026-12-24). `platform/src/sd_fatfs_adapter.rs` never compiled and is removed from `rlvgl-platform` in 0.3.0. |
 | `core/src/plugins/fatfs.rs` (std-only FAT helpers: `list_dir`, `read_file`, etc.) | `core/src/plugins/fatfs.rs` |
 | `ImageDescriptor`, `ImageData` (`#[non_exhaustive]`), `PixelFormat`, `CacheHandle`, `ImageCache<'a>` | `core/src/image.rs` |
 | `AssetPath` enum (new — typed source-kind addressing) | Future `core/src/fs.rs` or `core/src/asset.rs` |
@@ -187,10 +190,10 @@ Evidence for the extend-not-replace call:
   (`fs-sim/src/lib.rs:12`), and the unnamed test devices in `platform/src/blit.rs:1472`.
   Both platform crates import from `rlvgl_core::fs`. A rename or restructure
   would break two external crates.
-- `FatfsBlockStream` (`platform/src/sd_fatfs_adapter.rs:18`) wraps a
-  `&mut BlockDevice` and provides `Read + Write + Seek` for the `fatfs` crate
-  in `no_std + alloc`. This is the only bridge between `BlockDevice` and the
-  FAT filesystem layer. It is correct and working; LPAR-09 reuses it.
+- No bridge between `BlockDevice` and a FAT filesystem layer builds today.
+  `FatfsAssetSource` provides its own (§5.E). The bullet that stood here said
+  that `FatfsBlockStream` (`platform/src/sd_fatfs_adapter.rs`) was "correct
+  and working" and that LPAR-09 reuses it; it is withdrawn (§15, 2026-12-24).
 
 **What LPAR-09 adds above the existing lower half:**
 
@@ -227,7 +230,7 @@ constrained to `'static` or borrowed lifetimes:
 | Source kind | Rust variant | `no_std` | Feature gate | Notes |
 |---|---|---|---|---|
 | `Embedded` | `AssetPath::Embedded(&'static str)` | Yes | `fs` (already gates `core::fs`) | `include_bytes!`-backed statics; symbol name is compile-time `'static`; infallible lookup |
-| `Fatfs` | `AssetPath::Fatfs(String)` | Yes (`no_std + alloc`) | `fatfs` | Runtime path; via `BlockDevice` + `FatfsBlockStream` + `fatfs` crate |
+| `Fatfs` | `AssetPath::Fatfs(String)` | Not decided (§5.G) | `fatfs` | Runtime path; via `BlockDevice` and a stream that `FatfsAssetSource` owns |
 | `Simulator` | `AssetPath::Sim(String)` | No (`std`-only) | `sim` or `std` | Runtime host filesystem path; simulator builds only |
 | `Memory` | `AssetPath::Memory(String)` | Yes (`no_std + alloc`) | `fs` | Runtime key into an in-RAM `&[(name, &[u8])]` map; test injection and RAM-resident data |
 
@@ -432,17 +435,18 @@ additionally requires `fatfs` or `sim` features respectively.
 #### FATFS source (`AssetPath::Fatfs`)
 
 - **`FatfsAssetSource`** holds a `&mut dyn BlockDevice` and mounts a FAT volume
-  via `FatfsBlockStream` + `fatfs::FileSystem`. Because `fatfs::FileSystem` takes
-  ownership of the stream, the source opens a new stream for each `open` call
-  (same pattern as `mount_and_list_assets` in `platform/src/sd_fatfs_adapter.rs:141`).
-- **`AssetSource::open`** for `Fatfs`: creates a `FatfsBlockStream`, opens the
-  FAT volume read-only, opens the named file, reads it into a `Vec<u8>`, and
+  read-only through a stream over `BlockDevice` that it owns. Because
+  `fatfs::FileSystem` takes ownership of the stream, the source opens a new
+  stream for each `open` call.
+- **`AssetSource::open`** for `Fatfs`: creates its stream, opens the FAT
+  volume read-only, opens the named file, reads it into a `Vec<u8>`, and
   returns a `Box<dyn AssetRead>` wrapping the vec.
-- **`AssetSource::list`** for `Fatfs`: uses `mount_and_list_assets` or an
-  equivalent internal helper; fills `AssetIter`.
+- **`AssetSource::list`** for `Fatfs`: uses an internal helper; fills
+  `AssetIter`.
 - **Error semantics:** all `FsError` variants are possible: `Device` (SDMMC
   failure), `InvalidPath` (malformed path), `NoSuchFile` (missing file).
-- **`no_std + alloc`:** Yes, behind the `fatfs` feature.
+- **`no_std + alloc`:** Not decided (§5.G). With the `fatfs` crate the source
+  builds only with `std`. Gated behind the `fatfs` feature.
 - **Relationship to `core/src/plugins/fatfs.rs`:** the existing `read_file`
   and `list_dir` free functions remain available for test and tooling use. They
   are not deprecated; the `FatfsAssetSource` is a compatible wrapper around the
@@ -514,7 +518,7 @@ repaint via any other path.
 | `BlockDevice` trait | Yes | No | `fs` |
 | `EmbeddedAssetSource` | Yes | No | `fs` |
 | `MemoryAssetSource` | Yes | No | `fs` |
-| `FatfsAssetSource` | Yes | No | `fatfs` |
+| `FatfsAssetSource` | Not decided | Yes with the `fatfs` crate | `fatfs` |
 | `SimAssetSource` | No | Yes | `sim` or `std` |
 | `SlotCache<N>` (concrete `ImageCache`) | Yes | No | `fs` |
 | `AssetPath` enum | Yes | No | `fs` |
@@ -522,6 +526,11 @@ repaint via any other path.
 | `AssetRegistry` | Yes | No | `fs` |
 | Decode plugins (`png`, `jpeg`, `gif`) | No (currently `std::io::Cursor`) | Yes | `png`, `jpeg`, `gif` |
 | Font-load helper (`load_packed_font`) | Yes | No | `fs` |
+
+With the `fatfs` crate, `FatfsAssetSource` builds only with `std`. A FAT
+implementation that builds without `std` MUST be chosen by a later §15
+amendment before a `no_std` FATFS source is implemented. None is chosen here
+(§15, 2026-12-24).
 
 The decode plugins currently use `std::io::Cursor`; making them `no_std + alloc`
 compatible is deferred-Safe. Until that lands, `resolve_image` with a non-embedded
@@ -553,7 +562,7 @@ its expanded scope is recorded in the §15 change log.
 | `ImageData::Asset(AssetHandle)` variant (new) | `core/src/image.rs` (added after LPAR-08 §15 amendment) |
 | `DiscoSdBlockDevice` | `platform/src/stm32h747i_disco_sd.rs` |
 | `SimBlockDevice` | `fs-sim/src/lib.rs` |
-| `FatfsBlockStream`, `mount_and_list_assets` | `platform/src/sd_fatfs_adapter.rs` |
+| `FatfsBlockStream`, `mount_and_list_assets` | Withdrawn (§15, 2026-12-24); removed from `rlvgl-platform` in 0.3.0 |
 | Decode plugins | `core/src/plugins/{png,jpeg,gif,apng,qrcode}.rs` |
 | LVGL reference | `lvgl/src/misc/lv_fs.h`, `lvgl/src/draw/lv_image_decoder.h` @ LPAR-01 §2 |
 | Invalidation dirty reports | `core/src/invalidation.rs` + LPAR-03 §7 |
@@ -566,7 +575,7 @@ its expanded scope is recorded in the §15 change log.
 | LPAR-08 §15 Standards Action amendment for `ImageData::Asset` | Required before any code that constructs `ImageData::Asset` lands. | `ImageData::Asset` variant |
 | LPAR-03 invalidation planner | Deferred async decode must report dirty rects through `InvalidationList`. | Async decode variant (deferred) |
 | `core/src/fs.rs` `BlockDevice` + `AssetSource` (existing) | LPAR-09 layers above these. They are not changed but their full contract is exercised for the first time. | All source implementations |
-| `platform/src/sd_fatfs_adapter.rs` `FatfsBlockStream` (existing) | `FatfsAssetSource` reuses this adapter. | FATFS source implementation |
+| A FAT implementation for `FatfsAssetSource` | The adapter named here before (`platform/src/sd_fatfs_adapter.rs`) is withdrawn (§15, 2026-12-24). With the `fatfs` crate the source builds only with `std`; a choice that builds without `std` needs a later §15 amendment (§5.G). | `no_std` FATFS source implementation |
 | Decode plugins (`core/src/plugins/png.rs`, etc.) | `resolve_image` calls these after obtaining bytes. | Image decode |
 | LPAR-01 baseline pin | Identifies the LVGL reference for path conventions and image source types. | Parity claim validity |
 | LPAR-12 (`ImageButton`) | Consumes `ImageData::Asset` and `AssetRegistry::resolve_image`. Cannot complete without LPAR-09. | LPAR-12 acceptance |
@@ -579,7 +588,7 @@ its expanded scope is recorded in the §15 change log.
 | **Existing `core::fs::AssetSource` vs LPAR-09 model** (named LPAR-00 §9) | Introducing a new asset model without reconciling the existing one would leave a dead abstraction and break future consumers who read the docs expecting `AssetSource` to be the entry point. | §5.A: `AssetSource` is the canonical lower-half trait. LPAR-09 extends it with concrete implementations and wires it upward via `AssetRegistry`. No replacement. No deprecation. |
 | **`ImageData` `#[non_exhaustive]` extension — non-breaking** (LPAR-08 §8 and §9) | Adding `ImageData::Asset` is a non-breaking addition to a `#[non_exhaustive]` enum — existing match arms with `_` compile without change. But it is a Standards Action and requires a LPAR-08 §15 amendment before code lands. | §5.C: Standards Action process is mandatory. The amendment records the variant shape, the `AssetHandle` type, and the `AssetRegistry::resolve_image` contract. |
 | **Decode-plugin boundary: LPAR-09 source vs plugin decode** | If decode plugins are invoked inside `AssetSource::open`, the source is now responsible for knowing the format. If decode is in `resolve_image`, the registry must select the plugin. | §5.C, §5.E: `AssetSource::open` returns raw bytes only; format detection and plugin dispatch live in `AssetRegistry::resolve_image`. No codec logic in any `AssetSource` implementation. |
-| **FATFS adapter reuse** | `platform/src/sd_fatfs_adapter.rs` is a concrete `BlockDevice` adapter; it is not an `AssetSource`. Re-wrapping it as one must not change its no_std/fatfs compile contract. | §5.E: `FatfsAssetSource` is a NEW type that wraps `&mut dyn BlockDevice` internally using `FatfsBlockStream`. The existing `FatfsBlockStream` and `mount_and_list_assets` are consumed, not modified. |
+| **FATFS adapter reuse** (withdrawn, §15, 2026-12-24) | The conflict assumed that `platform/src/sd_fatfs_adapter.rs` was working code to re-wrap. It never compiled and is removed from `rlvgl-platform` in 0.3.0. | §5.E: `FatfsAssetSource` is a NEW type that wraps `&mut dyn BlockDevice` and owns its stream. Nothing is consumed from the adapter. |
 | **Simulator host-FS feature gating** | If `SimAssetSource` is not feature-gated, it silently introduces `std` dependencies into `core/`, which is `no_std` by default. | §5.G: `SimAssetSource` is gated behind a `sim` or `std` feature. It MUST NOT compile on `target_os = "none"`. |
 | **Cache eviction determinism vs LPAR-16** | Non-deterministic eviction (e.g., a time-based or random policy) would make visual goldens frame-dependent. | §5.D: LRU with a monotonic `u32` counter; fully deterministic given a fixed call sequence. LPAR-16 tests use a fresh `SlotCache<N>` per fixture. |
 | **LVGL drive-letter scheme vs typed Rust registry** | Adopting LVGL's string-prefix dispatch would require runtime string parsing and a linked-list registry, adding latency and preventing the type system from rejecting malformed paths. | §5.B: `AssetPath` enum with source-kind variants. Drive letters are not adopted. The LVGL `lv_fs_drv_t` role is served by `AssetRegistry`. |
@@ -600,7 +609,7 @@ its expanded scope is recorded in the §15 change log.
 | Primitive | Relationship | Decision |
 |---|---|---|
 | `core/src/fs.rs` `AssetSource`, `AssetRead`, `AssetError`, `AssetManager<S>`, `BlockDevice` | **Extended** by LPAR-09. All types preserved; new `AssetManager<S>` helper methods added; new implementors (`EmbeddedAssetSource`, `FatfsAssetSource`, `SimAssetSource`, `MemoryAssetSource`) added. | Additive; no breaking change. |
-| `platform/src/sd_fatfs_adapter.rs` `FatfsBlockStream` + `mount_and_list_assets` | **Consumed** by `FatfsAssetSource` internally. Not modified. | As-is; new consumer only. |
+| `platform/src/sd_fatfs_adapter.rs` `FatfsBlockStream` + `mount_and_list_assets` | **Withdrawn.** | Removed from `rlvgl-platform` in 0.3.0 under CRATES-CI-00 §15 0.1.51 (PCDN-55). Not a building block. |
 | `platform/src/stm32h747i_disco_sd.rs` `DiscoSdBlockDevice` | **Consumed** as the `BlockDevice` argument to `FatfsAssetSource`. Not modified. | As-is. |
 | `fs-sim/src/lib.rs` `SimBlockDevice` | **Coexists** with `SimAssetSource`. They serve different access patterns: `SimBlockDevice` for testing the FATFS path over an image file; `SimAssetSource` for direct host-FS access. | Both preserved; `SimAssetSource` is additive. |
 | `core/src/plugins/fatfs.rs` free functions | **Coexist** as test/tooling utilities. Not deprecated. | As-is. |
@@ -651,9 +660,9 @@ LPAR-09 implementation is complete only when:
       compiles; `AssetSource::open` returns borrowed slice for found entries,
       `AssetError::Fs(FsError::NoSuchFile)` for missing entries.
 - [ ] `MemoryAssetSource` compiles; `no_std + alloc`; same contract as embedded.
-- [ ] `FatfsAssetSource` wraps `&mut dyn BlockDevice`; gated behind `fatfs`
-      feature; existing `FatfsBlockStream` and `mount_and_list_assets` are
-      consumed, not forked.
+- [ ] `FatfsAssetSource` wraps `&mut dyn BlockDevice`; gated behind the `fatfs`
+      feature; builds with `std`. A `no_std` build is out of scope until §5.G
+      names a FAT implementation.
 - [ ] `SimAssetSource` compiles behind `sim`/`std` feature; does NOT compile
       with `target_os = "none"`.
 - [ ] `SlotCache<N>` implements `ImageCache<'static>` (or lifetime-erased
@@ -695,7 +704,8 @@ LPAR-09 implementation is complete only when:
 - `core/src/plugins/png.rs` — `decode(&[u8])` (:12). (std-only via `Cursor`.)
 - `core/src/plugins/jpeg.rs` — `decode(&[u8])` (:9). (std-only via `Cursor`.)
 - `platform/src/sd_fatfs_adapter.rs` — `FatfsBlockStream` (:23),
-  `mount_and_list_assets` (:141).
+  `mount_and_list_assets` (:141). (Withdrawn, §15, 2026-12-24; the file is
+  removed from `rlvgl-platform` in 0.3.0.)
 - `platform/src/stm32h747i_disco_sd.rs` — `DiscoSdBlockDevice` (:40).
 - `fs-sim/src/lib.rs` — `SimBlockDevice` (:15).
 - `examples/stm32h747i-disco/assets/disco-assets/src/lib.rs` — embedded
@@ -774,8 +784,8 @@ LPAR-09 implementation is complete only when:
   commitment before a Standards Action amendment adds the variant.
 - **Write / save support:** writing assets back through `AssetSource`
   (FATFS write path, host-FS write). Coupled to `BlockDevice::write_blocks`
-  lifetime model and to the FatFS adapter's read-only mount assumption
-  (`FsOptions::read_only(true)` in `mount_and_list_assets`). Must not be
+  lifetime model and to `FatfsAssetSource`'s read-only mount assumption (§5.E;
+  before §15, 2026-12-24 it belonged to the withdrawn adapter). Must not be
   introduced silently; a separate §15 amendment required.
 
 ### Deferred — Abandoned
@@ -804,3 +814,78 @@ None at this time.
   Evidence verified: `AssetSource`/`AssetManager`/`AssetRead` have zero
   consumers (safe to extend); `BlockDevice` is locked by the platform SD
   adapters. Implementation unblocked.
+- **2026-12-24** — **Drafted, not ratified.** Proposed amendment for owner
+  decision `EOQ-001-ERRATA-001` ([LPAR ERRATA-001](LPAR-ERRATA.md)). Change kind:
+  semantic. Until the owner ratifies it, §0 to §14 stand as written and nothing
+  below takes effect.
+
+  *Finding.* The FATFS adapter this document builds on,
+  `platform/src/sd_fatfs_adapter.rs` (`FatfsBlockStream`,
+  `mount_and_list_assets`), has never compiled. It needs `fatfs` 0.3 without
+  `std`, which requires `core_io`, and `core_io`'s build script rejects every
+  compiler newer than March 2021. The one CI job that builds it masked its exit
+  status until the 0.3.0 line. The 2026-06-12 entry above took the file's presence
+  as evidence that it worked. LPAR ERRATA-001 has the citations.
+
+  *Proposed changes, applied to the sections only on ratification:*
+
+  1. **§0, "BlockDevice implementors" row.** The sentence about the FATFS adapter
+     is removed. `DiscoSdBlockDevice` and `SimBlockDevice` remain the call sites
+     LPAR-09 MUST NOT break.
+  2. **§5.A, the `FatfsBlockStream` bullet.** It says the adapter "is correct and
+     working; LPAR-09 reuses it". That bullet is withdrawn. In its place: no
+     bridge between `BlockDevice` and a FAT filesystem layer builds today, and
+     `FatfsAssetSource` provides its own (§5.E).
+  3. **§5.B, `Fatfs` row, and §3, "FATFS source" row.** The `no_std` claim changes
+     from "Yes (`no_std + alloc`)" to "Not decided (§5.G)". The notes read
+     "Runtime path; via `BlockDevice` and a stream that `FatfsAssetSource` owns".
+     The variant `AssetPath::Fatfs(String)` and its feature gate are unchanged.
+  4. **§5.E, FATFS source.** `FatfsAssetSource` still holds a
+     `&mut dyn BlockDevice`, mounts the FAT volume read-only, opens a new stream
+     for each `open` call and returns the file as a `Vec<u8>`. It owns its stream
+     over `BlockDevice`; the references to `FatfsBlockStream` and
+     `mount_and_list_assets` are removed. Its error semantics are unchanged.
+  5. **§5.G, `FatfsAssetSource` row.** `no_std + alloc` changes from "Yes" to "Not
+     decided". With the `fatfs` crate the source builds only with `std`. A FAT
+     implementation that builds without `std` MUST be chosen by a later §15
+     amendment before a `no_std` FATFS source is implemented. This amendment
+     chooses none.
+  6. **§10, adapter row.** Relationship becomes "Withdrawn"; decision becomes
+     "Removed from `rlvgl-platform` in 0.3.0 under CRATES-CI-00 §15 0.1.51
+     (PCDN-55). Not a building block."
+  7. **§12, `FatfsAssetSource` item.** It reads: "`FatfsAssetSource` wraps
+     `&mut dyn BlockDevice`; gated behind the `fatfs` feature; builds with `std`.
+     A `no_std` build is out of scope until §5.G names a FAT implementation."
+  8. **§2.1, §3 (`BlockDevice` row), §4, §6, §7, §8, §13 and §14.** Mentions of
+     the adapter as existing code are marked as withdrawn, with a pointer to this
+     entry. §14's write-support item keeps its meaning: the read-only mount
+     assumption now belongs to `FatfsAssetSource`. No other meaning changes.
+
+  *Unchanged.* `BlockDevice`, `AssetSource`, `AssetRead`, `AssetManager`,
+  `AssetPath::Fatfs`, `SourceKind::Fatfs`, every other source kind, the cache
+  policy, `core/src/plugins/fatfs.rs`, and the `fatfs` features of `rlvgl-core`,
+  `rlvgl-platform` and `rlvgl`. No frozen enum gains or loses a value.
+
+  *Dependency.* This amendment and CRATES-CI-00 §15 0.1.51 are ratified together
+  or not at all: 0.1.51 removes the code, and this entry removes the document's
+  reliance on it. If either is refused, the adapter and the quarantine job stay
+  as they are and LPAR ERRATA-001 stays open.
+
+  *Not claimed.* No code, manifest or test changes here. `FatfsAssetSource`
+  remains unimplemented, and LPAR-16's FATFS fixture remains open.
+- **2026-12-26** — **Ratified.** The owner was asked: "Do you ratify PCDN-55
+  together with the LPAR-09 amendment, as drafted?" The owner answered on
+  2026-12-26: "Ratify". The entry of 2026-12-24 above is accepted as it stands
+  at commit `5fecf65`, together with CRATES-CI-00 §15 0.1.51 (acceptance
+  recorded there as 0.1.52). Change kind: semantic.
+
+  *Applied in this commit.* Changes 1 to 8 are made to §0 to §14. One line
+  follows from change 5 and is made with it: the "`no_std + alloc`" bullet of
+  §5.E's FATFS source read "Yes" and now reads "Not decided (§5.G)".
+  [LPAR ERRATA-001](LPAR-ERRATA.md) moves to 🟡 and `EOQ-001-ERRATA-001` is
+  closed.
+
+  *Not claimed.* The adapter is still in the tree at this commit. CRATES-CI
+  owns its removal, which lands in later commits. `FatfsAssetSource` remains
+  unimplemented, no FAT implementation that builds without `std` is chosen,
+  and LPAR-16's FATFS fixture remains open.

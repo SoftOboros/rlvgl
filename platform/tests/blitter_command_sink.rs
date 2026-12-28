@@ -29,7 +29,7 @@ const STRIDE: usize = (W * 4) as usize;
 fn fresh_argb_buf() -> Vec<u8> {
     let mut buf = vec![0u8; STRIDE * H as usize];
     // Initialize to opaque black so blend math has well-defined background.
-    for px in buf.chunks_exact_mut(4) {
+    for px in buf.as_chunks_mut::<4>().0 {
         px[3] = 0xff;
     }
     buf

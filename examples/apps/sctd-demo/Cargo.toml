@@ -14,9 +14,9 @@ crate-type = ["rlib"]
 
 [dependencies]
 rlvgl-core = { path = "../../../core", version = "0.2.4", default-features = false }
-rlvgl-widgets = { path = "../../../widgets", version = "0.2.4", default-features = false }
-rlvgl-ui = { path = "../../../ui", version = "0.2.6", default-features = false }
-rlvgl-platform = { path = "../../../platform", version = "0.2.4", default-features = false }
+rlvgl-widgets = { path = "../../../widgets", version = "0.3.0", default-features = false }
+rlvgl-ui = { path = "../../../ui", version = "0.3.0", default-features = false }
+rlvgl-platform = { path = "../../../platform", version = "0.3.0", default-features = false }
 rlvgl-decomp = { path = "../../../rlvgl-decomp", version = "0.2.3" }
 media-player = { path = "machines/media-player", default-features = false, features = [] }
 dining-philosophers-interactive = { path = "machines/dining-philosophers-interactive", default-features = false, features = [] }

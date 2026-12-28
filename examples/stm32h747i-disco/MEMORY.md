@@ -22,16 +22,25 @@ This document explains how the dual‑core example partitions memory across CM7 
 - D1 AXI SRAM (shared domain, split 3/4:1/4)
   - Total: 512 KB at `0x2400_0000`.
   - CM7 slice `D1_CM7`: `0x2400_0000`..`0x2405_FFFF` (384 KB).
-  - CM4 slice `D1_CM4`: `0x2406_0000`..`0x2407_FFFF` (128 KB).
-  - Currently declared but not yet used by sections; reserve for framebuffers, shared pools, etc.
+  - CM4 slice: `0x2406_0000`..`0x2407_FFFF` (128 KB) minus `D1_DIAG`, declared as
+    `D1_CM4` (`0x2406_0000`, 64 KB) and `D1_CM4_HI` (`0x2407_0200`, 65,024 bytes).
+  - `D1_DIAG`: `0x2407_0000`..`0x2407_01FF` (512 B), written by CM7: `rlvgl-platform`'s
+    DISCO module stores LTDC/DSI diagnostics there at fixed addresses (DISCO ERRATA-006).
+  - Not yet used by CM4 sections; reserve for framebuffers, shared pools, etc.
 
 - D2 SRAM (CM4 domain, mailbox reserved)
 - CM4 `RAM`: `0x3000_0000`..`0x3003_FFFF` (accounted as 255 KB general RAM + 1 KB mailbox = 256 KB total).
   The 1 KB mailbox lives at `0x3004_7000` and must be accessed separately from the general RAM window.
   - Mailbox (shared): `0x3004_7000`..`0x3004_73FF` (1 KB) in both linker scripts.
 
-- D3 SRAM4 (CM4 retention)
-  - `D3_CM4`: `0x3800_0000`..`0x3800_FFFF` (64 KB) declared for retention/low power.
+- D3 SRAM4 (64 KB): CM7 owns the first 8 KB, CM4 the rest (DISCO ERRATA-006)
+  - `D3_TELEM` `0x3800_0000`..`0x07FF`: CM7 debug breadcrumbs read with probe-rs.
+  - `D3_DMA` `0x3800_0800`..`0x0FFF`: microphone PDM banks (`.sram4_dma`); BDMA reaches only SRAM4.
+  - `D3_SCRATCH` `0x3800_1000`..`0x1BFF`: PCM scratch (`.sram4_scratch`).
+  - `D3_STATS` `0x3800_1C00`..`0x1FFF`: CPU and engine statistics (`cpu_stats.rs`).
+  - `D3_CM4` `0x3800_2000`..`0x3800_FFFF` (56 KB): CM4 retention/low power.
+  - The two buffers are handed out once through `ClaimOnce` (`src/sram4.rs`); never build
+    slices over these addresses directly.
 
 ## Region Table
 
@@ -39,10 +48,16 @@ This document explains how the dual‑core example partitions memory across CM7 
 |------------|--------|--------|--------------|--------|----------------------------------------------|
 | RAM        | CM7    | DTCM   | `0x2000_0000`| 128 KB | CM7 default stack/data (fast TCM, non-shared) |
 | D1_CM7     | CM7    | D1 AXI | `0x2400_0000`| 384 KB | CM7 AXI SRAM slice (large buffers, FB, etc.)  |
-| D1_CM4     | CM4    | D1 AXI | `0x2406_0000`| 128 KB | CM4 AXI SRAM slice                            |
+| D1_CM4     | CM4    | D1 AXI | `0x2406_0000`| 64 KB  | CM4 AXI SRAM slice (lower half)               |
+| D1_DIAG    | CM7    | D1 AXI | `0x2407_0000`| 512 B  | Platform LTDC/DSI diagnostics (fixed)         |
+| D1_CM4_HI  | CM4    | D1 AXI | `0x2407_0200`| 65,024 B | CM4 AXI SRAM slice (upper half)             |
 | RAM (CM4)  | CM4    | D2     | `0x3000_0000`| 255 KB | CM4 default stack/data (general RAM)           |
 | MAILBOX    | Shared | D2     | `0x3004_7000`| 1 KB   | Cross-core mailbox; semaphore at `+0x000`     |
-| D3_CM4     | CM4    | D3     | `0x3800_0000`| 64 KB  | Retention/low-power region                    |
+| D3_TELEM   | CM7    | D3     | `0x3800_0000`| 2 KB   | Debug breadcrumbs                             |
+| D3_DMA     | CM7    | D3     | `0x3800_0800`| 2 KB   | PDM banks (BDMA), `ClaimOnce`                 |
+| D3_SCRATCH | CM7    | D3     | `0x3800_1000`| 3 KB   | PCM scratch, `ClaimOnce`                      |
+| D3_STATS   | CM7    | D3     | `0x3800_1C00`| 1 KB   | CPU statistics                                |
+| D3_CM4     | CM4    | D3     | `0x3800_2000`| 56 KB  | Retention/low-power region                    |
 
 ## Mailbox (Shared)
 

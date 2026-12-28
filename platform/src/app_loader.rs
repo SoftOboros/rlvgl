@@ -44,6 +44,9 @@ impl LoadedApp {
     /// The dylib must have been compiled with the same `rustc` and
     /// `rlvgl-core` version as the host.
     pub unsafe fn load(path: impl AsRef<Path>) -> Result<Self, libloading::Error> {
+        // SAFETY: this fn's `# Safety` contract: the dylib was built with the same
+        // rustc and rlvgl-core as the host, so its `create`/`destroy` symbols have
+        // the declared signatures and the returned trait object is ABI-compatible.
         unsafe {
             let library = Library::new(path.as_ref().as_os_str())?;
 
@@ -65,17 +68,22 @@ impl LoadedApp {
 
     /// Get a shared reference to the loaded application.
     pub fn app(&self) -> &dyn Application {
+        // SAFETY: `app` came from the plugin's `create` in `load` and stays valid
+        // until `drop` passes it to `destroy`; `_library` keeps the code mapped.
         unsafe { &*self.app }
     }
 
     /// Get a mutable reference to the loaded application.
     pub fn app_mut(&mut self) -> &mut dyn Application {
+        // SAFETY: as for `app`; `&mut self` makes this the only reference.
         unsafe { &mut *self.app }
     }
 }
 
 impl Drop for LoadedApp {
     fn drop(&mut self) {
+        // SAFETY: `app` is the pointer `create` returned and is destroyed exactly
+        // once, here, while `_library` (dropped after this) still maps the plugin.
         unsafe {
             // Call destroy before the library is unloaded (library drops after this field).
             (self.destroy_fn)(self.app);
